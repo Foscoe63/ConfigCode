@@ -843,35 +843,35 @@ class VersionChecker:
 # ==================== 基础页面类 ====================
 class BasePage(QWidget):
     """页面基类 - 所有页面继承此类"""
-    
+
     def __init__(self, title: str, parent=None):
         super().__init__(parent)
-        self.setObjectName(title.replace(' ', '_').lower())
+        self.setObjectName(title.replace(" ", "_").lower())
         self._init_ui(title)
-    
+
     def _init_ui(self, title: str):
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(36, 20, 36, 20)
         self.layout.setSpacing(16)
-        
+
         # 页面标题
         self.title_label = TitleLabel(title, self)
         self.layout.addWidget(self.title_label)
-    
+
     def add_card(self, title: str = None) -> SimpleCardWidget:
         """添加一个卡片容器"""
         card = SimpleCardWidget(self)
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(20, 16, 20, 16)
         card_layout.setSpacing(12)
-        
+
         if title:
             card_title = SubtitleLabel(title, card)
             card_layout.addWidget(card_title)
-        
+
         self.layout.addWidget(card)
         return card
-    
+
     def show_success(self, title: str, content: str):
         """显示成功提示"""
         InfoBar.success(
@@ -881,9 +881,9 @@ class BasePage(QWidget):
             isClosable=True,
             position=InfoBarPosition.TOP,
             duration=3000,
-            parent=self
+            parent=self,
         )
-    
+
     def show_error(self, title: str, content: str):
         """显示错误提示"""
         InfoBar.error(
@@ -893,9 +893,9 @@ class BasePage(QWidget):
             isClosable=True,
             position=InfoBarPosition.TOP,
             duration=5000,
-            parent=self
+            parent=self,
         )
-    
+
     def show_warning(self, title: str, content: str):
         """显示警告提示"""
         InfoBar.warning(
@@ -905,93 +905,101 @@ class BasePage(QWidget):
             isClosable=True,
             position=InfoBarPosition.TOP,
             duration=4000,
-            parent=self
+            parent=self,
         )
 
 
 # ==================== Provider 页面 ====================
 class ProviderPage(BasePage):
     """Provider 管理页面"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__("Provider 管理", parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_data()
-    
+
     def _setup_ui(self):
         # 工具栏
         toolbar = QHBoxLayout()
-        
+
         self.add_btn = PrimaryPushButton(FIF.ADD, "添加 Provider", self)
         self.add_btn.clicked.connect(self._on_add)
         toolbar.addWidget(self.add_btn)
-        
+
         self.edit_btn = PushButton(FIF.EDIT, "编辑", self)
         self.edit_btn.clicked.connect(self._on_edit)
         toolbar.addWidget(self.edit_btn)
-        
+
         self.delete_btn = PushButton(FIF.DELETE, "删除", self)
         self.delete_btn.clicked.connect(self._on_delete)
         toolbar.addWidget(self.delete_btn)
-        
+
         toolbar.addStretch()
         self.layout.addLayout(toolbar)
-        
+
         # Provider 列表
         self.table = TableWidget(self)
         self.table.setColumnCount(5)
-        self.table.setHorizontalHeaderLabels(["名称", "显示名称", "SDK", "API地址", "模型数"])
+        self.table.setHorizontalHeaderLabels(
+            ["名称", "显示名称", "SDK", "API地址", "模型数"]
+        )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.layout.addWidget(self.table)
-    
+
     def _load_data(self):
         """加载 Provider 数据"""
         self.table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         providers = config.get("provider", {})
-        
+
         for name, data in providers.items():
             row = self.table.rowCount()
             self.table.insertRow(row)
             self.table.setItem(row, 0, QTableWidgetItem(name))
             self.table.setItem(row, 1, QTableWidgetItem(data.get("name", "")))
             self.table.setItem(row, 2, QTableWidgetItem(data.get("npm", "")))
-            self.table.setItem(row, 3, QTableWidgetItem(data.get("options", {}).get("baseURL", "")))
-            self.table.setItem(row, 4, QTableWidgetItem(str(len(data.get("models", {})))))
-    
+            self.table.setItem(
+                row, 3, QTableWidgetItem(data.get("options", {}).get("baseURL", ""))
+            )
+            self.table.setItem(
+                row, 4, QTableWidgetItem(str(len(data.get("models", {}))))
+            )
+
     def _on_add(self):
         """添加 Provider"""
         dialog = ProviderDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "Provider 已添加")
-    
+
     def _on_edit(self):
         """编辑 Provider"""
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个 Provider")
             return
-        
+
         name = self.table.item(row, 0).text()
         dialog = ProviderDialog(self.main_window, provider_name=name, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "Provider 已更新")
-    
+
     def _on_delete(self):
         """删除 Provider"""
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个 Provider")
             return
-        
+
         name = self.table.item(row, 0).text()
-        w = FluentMessageBox("确认删除", f'确定要删除 Provider "{name}" 吗？\n此操作不可恢复。', self)
+        w = FluentMessageBox(
+            "确认删除", f'确定要删除 Provider "{name}" 吗？\n此操作不可恢复。', self
+        )
         if w.exec_():
             config = self.main_window.opencode_config or {}
             if "provider" in config and name in config["provider"]:
@@ -1003,24 +1011,24 @@ class ProviderPage(BasePage):
 
 class ProviderDialog(QDialog):
     """Provider 编辑对话框"""
-    
+
     def __init__(self, main_window, provider_name: str = None, parent=None):
         super().__init__(parent)
         self.main_window = main_window
         self.provider_name = provider_name
         self.is_edit = provider_name is not None
-        
+
         self.setWindowTitle("编辑 Provider" if self.is_edit else "添加 Provider")
         self.setMinimumWidth(500)
         self._setup_ui()
-        
+
         if self.is_edit:
             self._load_provider_data()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
-        
+
         # Provider 名称
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel("Provider 名称:", self))
@@ -1030,7 +1038,7 @@ class ProviderDialog(QDialog):
             self.name_edit.setEnabled(False)
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
-        
+
         # 显示名称
         display_layout = QHBoxLayout()
         display_layout.addWidget(BodyLabel("显示名称:", self))
@@ -1038,7 +1046,7 @@ class ProviderDialog(QDialog):
         self.display_edit.setPlaceholderText("如: Anthropic (Claude)")
         display_layout.addWidget(self.display_edit)
         layout.addLayout(display_layout)
-        
+
         # SDK 选择
         sdk_layout = QHBoxLayout()
         sdk_layout.addWidget(BodyLabel("SDK:", self))
@@ -1046,7 +1054,7 @@ class ProviderDialog(QDialog):
         self.sdk_combo.addItems(PRESET_SDKS)
         sdk_layout.addWidget(self.sdk_combo)
         layout.addLayout(sdk_layout)
-        
+
         # API 地址
         url_layout = QHBoxLayout()
         url_layout.addWidget(BodyLabel("API 地址:", self))
@@ -1054,7 +1062,7 @@ class ProviderDialog(QDialog):
         self.url_edit.setPlaceholderText("留空使用默认地址")
         url_layout.addWidget(self.url_edit)
         layout.addLayout(url_layout)
-        
+
         # API 密钥
         key_layout = QHBoxLayout()
         key_layout.addWidget(BodyLabel("API 密钥:", self))
@@ -1062,26 +1070,26 @@ class ProviderDialog(QDialog):
         self.key_edit.setPlaceholderText("支持环境变量: {env:API_KEY}")
         self.key_edit.setEchoMode(LineEdit.Password)
         key_layout.addWidget(self.key_edit)
-        
+
         self.show_key_btn = ToolButton(FIF.VIEW, self)
         self.show_key_btn.clicked.connect(self._toggle_key_visibility)
         key_layout.addWidget(self.show_key_btn)
         layout.addLayout(key_layout)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.save_btn = PrimaryPushButton("保存", self)
         self.save_btn.clicked.connect(self._on_save)
         btn_layout.addWidget(self.save_btn)
-        
+
         layout.addLayout(btn_layout)
-    
+
     def _toggle_key_visibility(self):
         if self.key_edit.echoMode() == LineEdit.Password:
             self.key_edit.setEchoMode(LineEdit.Normal)
@@ -1089,41 +1097,41 @@ class ProviderDialog(QDialog):
         else:
             self.key_edit.setEchoMode(LineEdit.Password)
             self.show_key_btn.setIcon(FIF.VIEW)
-    
+
     def _load_provider_data(self):
         config = self.main_window.opencode_config or {}
         provider = config.get("provider", {}).get(self.provider_name, {})
-        
+
         self.name_edit.setText(self.provider_name)
         self.display_edit.setText(provider.get("name", ""))
-        
+
         sdk = provider.get("npm", "")
         if sdk in PRESET_SDKS:
             self.sdk_combo.setCurrentText(sdk)
-        
+
         options = provider.get("options", {})
         self.url_edit.setText(options.get("baseURL", ""))
         self.key_edit.setText(options.get("apiKey", ""))
-    
+
     def _on_save(self):
         name = self.name_edit.text().strip()
         if not name:
             InfoBar.error("错误", "请输入 Provider 名称", parent=self)
             return
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "provider" not in config:
             config["provider"] = {}
-        
+
         # 检查名称冲突
         if not self.is_edit and name in config["provider"]:
             InfoBar.error("错误", f'Provider "{name}" 已存在', parent=self)
             return
-        
+
         # 保存数据
         provider_data = config["provider"].get(name, {"models": {}})
         provider_data["npm"] = self.sdk_combo.currentText()
@@ -1132,7 +1140,7 @@ class ProviderDialog(QDialog):
             "baseURL": self.url_edit.text().strip(),
             "apiKey": self.key_edit.text().strip(),
         }
-        
+
         config["provider"][name] = provider_data
         self.main_window.save_opencode_config()
         self.accept()
@@ -1141,13 +1149,13 @@ class ProviderDialog(QDialog):
 # ==================== Model 页面 ====================
 class ModelPage(BasePage):
     """Model 管理页面"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__("Model 管理", parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_providers()
-    
+
     def _setup_ui(self):
         # Provider 选择
         provider_layout = QHBoxLayout()
@@ -1157,39 +1165,41 @@ class ModelPage(BasePage):
         provider_layout.addWidget(self.provider_combo)
         provider_layout.addStretch()
         self.layout.addLayout(provider_layout)
-        
+
         # 工具栏
         toolbar = QHBoxLayout()
-        
+
         self.add_btn = PrimaryPushButton(FIF.ADD, "添加模型", self)
         self.add_btn.clicked.connect(self._on_add)
         toolbar.addWidget(self.add_btn)
-        
+
         self.preset_btn = PushButton(FIF.LIBRARY, "从预设添加", self)
         self.preset_btn.clicked.connect(self._on_add_preset)
         toolbar.addWidget(self.preset_btn)
-        
+
         self.edit_btn = PushButton(FIF.EDIT, "编辑", self)
         self.edit_btn.clicked.connect(self._on_edit)
         toolbar.addWidget(self.edit_btn)
-        
+
         self.delete_btn = PushButton(FIF.DELETE, "删除", self)
         self.delete_btn.clicked.connect(self._on_delete)
         toolbar.addWidget(self.delete_btn)
-        
+
         toolbar.addStretch()
         self.layout.addLayout(toolbar)
-        
+
         # Model 列表
         self.table = TableWidget(self)
         self.table.setColumnCount(5)
-        self.table.setHorizontalHeaderLabels(["模型ID", "显示名称", "上下文", "输出", "附件"])
+        self.table.setHorizontalHeaderLabels(
+            ["模型ID", "显示名称", "上下文", "输出", "附件"]
+        )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.layout.addWidget(self.table)
-    
+
     def _load_providers(self):
         """加载 Provider 列表"""
         self.provider_combo.clear()
@@ -1197,21 +1207,21 @@ class ModelPage(BasePage):
         providers = config.get("provider", {})
         for name in providers.keys():
             self.provider_combo.addItem(name)
-    
+
     def _on_provider_changed(self, provider_name: str):
         """Provider 切换时刷新模型列表"""
         self._load_models(provider_name)
-    
+
     def _load_models(self, provider_name: str):
         """加载指定 Provider 的模型列表"""
         self.table.setRowCount(0)
         if not provider_name:
             return
-        
+
         config = self.main_window.opencode_config or {}
         provider = config.get("provider", {}).get(provider_name, {})
         models = provider.get("models", {})
-        
+
         for model_id, data in models.items():
             row = self.table.rowCount()
             self.table.insertRow(row)
@@ -1220,8 +1230,10 @@ class ModelPage(BasePage):
             limit = data.get("limit", {})
             self.table.setItem(row, 2, QTableWidgetItem(str(limit.get("context", ""))))
             self.table.setItem(row, 3, QTableWidgetItem(str(limit.get("output", ""))))
-            self.table.setItem(row, 4, QTableWidgetItem("✓" if data.get("attachment") else ""))
-    
+            self.table.setItem(
+                row, 4, QTableWidgetItem("✓" if data.get("attachment") else "")
+            )
+
     def _on_add(self):
         """添加模型"""
         provider = self.provider_combo.currentText()
@@ -1232,7 +1244,7 @@ class ModelPage(BasePage):
         if dialog.exec_():
             self._load_models(provider)
             self.show_success("成功", "模型已添加")
-    
+
     def _on_add_preset(self):
         """从预设添加模型"""
         provider = self.provider_combo.currentText()
@@ -1243,7 +1255,7 @@ class ModelPage(BasePage):
         if dialog.exec_():
             self._load_models(provider)
             self.show_success("成功", "预设模型已添加")
-    
+
     def _on_edit(self):
         """编辑模型"""
         provider = self.provider_combo.currentText()
@@ -1256,7 +1268,7 @@ class ModelPage(BasePage):
         if dialog.exec_():
             self._load_models(provider)
             self.show_success("成功", "模型已更新")
-    
+
     def _on_delete(self):
         """删除模型"""
         provider = self.provider_combo.currentText()
@@ -1264,7 +1276,7 @@ class ModelPage(BasePage):
         if row < 0:
             self.show_warning("提示", "请先选择一个模型")
             return
-        
+
         model_id = self.table.item(row, 0).text()
         w = FluentMessageBox("确认删除", f'确定要删除模型 "{model_id}" 吗？', self)
         if w.exec_():
@@ -1280,25 +1292,27 @@ class ModelPage(BasePage):
 
 class ModelDialog(QDialog):
     """模型编辑对话框"""
-    
-    def __init__(self, main_window, provider_name: str, model_id: str = None, parent=None):
+
+    def __init__(
+        self, main_window, provider_name: str, model_id: str = None, parent=None
+    ):
         super().__init__(parent)
         self.main_window = main_window
         self.provider_name = provider_name
         self.model_id = model_id
         self.is_edit = model_id is not None
-        
+
         self.setWindowTitle("编辑模型" if self.is_edit else "添加模型")
         self.setMinimumSize(600, 500)
         self._setup_ui()
-        
+
         if self.is_edit:
             self._load_model_data()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        
+
         # 模型ID
         id_layout = QHBoxLayout()
         id_layout.addWidget(BodyLabel("模型 ID:", self))
@@ -1308,18 +1322,18 @@ class ModelDialog(QDialog):
             self.id_edit.setEnabled(False)
         id_layout.addWidget(self.id_edit)
         layout.addLayout(id_layout)
-        
+
         # 显示名称
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel("显示名称:", self))
         self.name_edit = LineEdit(self)
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
-        
+
         # 支持附件
         self.attachment_check = CheckBox("支持附件 (图片/文档)", self)
         layout.addWidget(self.attachment_check)
-        
+
         # 上下文窗口
         context_layout = QHBoxLayout()
         context_layout.addWidget(BodyLabel("上下文窗口:", self))
@@ -1328,7 +1342,7 @@ class ModelDialog(QDialog):
         self.context_spin.setValue(200000)
         context_layout.addWidget(self.context_spin)
         layout.addLayout(context_layout)
-        
+
         # 最大输出
         output_layout = QHBoxLayout()
         output_layout.addWidget(BodyLabel("最大输出:", self))
@@ -1337,62 +1351,70 @@ class ModelDialog(QDialog):
         self.output_spin.setValue(16000)
         output_layout.addWidget(self.output_spin)
         layout.addLayout(output_layout)
-        
+
         # Options (JSON)
         layout.addWidget(BodyLabel("Options (JSON):", self))
         self.options_edit = TextEdit(self)
-        self.options_edit.setPlaceholderText('{"thinking": {"type": "enabled", "budgetTokens": 16000}}')
+        self.options_edit.setPlaceholderText(
+            '{"thinking": {"type": "enabled", "budgetTokens": 16000}}'
+        )
         self.options_edit.setMaximumHeight(100)
         layout.addWidget(self.options_edit)
-        
+
         # Variants (JSON)
         layout.addWidget(BodyLabel("Variants (JSON):", self))
         self.variants_edit = TextEdit(self)
-        self.variants_edit.setPlaceholderText('{"high": {"thinking": {"budgetTokens": 32000}}}')
+        self.variants_edit.setPlaceholderText(
+            '{"high": {"thinking": {"budgetTokens": 32000}}}'
+        )
         self.variants_edit.setMaximumHeight(100)
         layout.addWidget(self.variants_edit)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.save_btn = PrimaryPushButton("保存", self)
         self.save_btn.clicked.connect(self._on_save)
         btn_layout.addWidget(self.save_btn)
-        
+
         layout.addLayout(btn_layout)
-    
+
     def _load_model_data(self):
         config = self.main_window.opencode_config or {}
         provider = config.get("provider", {}).get(self.provider_name, {})
         model = provider.get("models", {}).get(self.model_id, {})
-        
+
         self.id_edit.setText(self.model_id)
         self.name_edit.setText(model.get("name", ""))
         self.attachment_check.setChecked(model.get("attachment", False))
-        
+
         limit = model.get("limit", {})
         self.context_spin.setValue(limit.get("context", 200000))
         self.output_spin.setValue(limit.get("output", 16000))
-        
+
         options = model.get("options", {})
         if options:
-            self.options_edit.setPlainText(json.dumps(options, indent=2, ensure_ascii=False))
-        
+            self.options_edit.setPlainText(
+                json.dumps(options, indent=2, ensure_ascii=False)
+            )
+
         variants = model.get("variants", {})
         if variants:
-            self.variants_edit.setPlainText(json.dumps(variants, indent=2, ensure_ascii=False))
-    
+            self.variants_edit.setPlainText(
+                json.dumps(variants, indent=2, ensure_ascii=False)
+            )
+
     def _on_save(self):
         model_id = self.id_edit.text().strip()
         if not model_id:
             InfoBar.error("错误", "请输入模型 ID", parent=self)
             return
-        
+
         # 解析 JSON
         options = {}
         options_text = self.options_edit.toPlainText().strip()
@@ -1402,7 +1424,7 @@ class ModelDialog(QDialog):
             except json.JSONDecodeError as e:
                 InfoBar.error("错误", f"Options JSON 格式错误: {e}", parent=self)
                 return
-        
+
         variants = {}
         variants_text = self.variants_edit.toPlainText().strip()
         if variants_text:
@@ -1411,26 +1433,26 @@ class ModelDialog(QDialog):
             except json.JSONDecodeError as e:
                 InfoBar.error("错误", f"Variants JSON 格式错误: {e}", parent=self)
                 return
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "provider" not in config:
             config["provider"] = {}
         if self.provider_name not in config["provider"]:
             config["provider"][self.provider_name] = {"models": {}}
         if "models" not in config["provider"][self.provider_name]:
             config["provider"][self.provider_name]["models"] = {}
-        
+
         models = config["provider"][self.provider_name]["models"]
-        
+
         # 检查名称冲突
         if not self.is_edit and model_id in models:
             InfoBar.error("错误", f'模型 "{model_id}" 已存在', parent=self)
             return
-        
+
         # 保存数据
         model_data = {
             "name": self.name_edit.text().strip(),
@@ -1444,7 +1466,7 @@ class ModelDialog(QDialog):
             model_data["options"] = options
         if variants:
             model_data["variants"] = variants
-        
+
         models[model_id] = model_data
         self.main_window.save_opencode_config()
         self.accept()
@@ -1452,20 +1474,20 @@ class ModelDialog(QDialog):
 
 class PresetModelDialog(QDialog):
     """预设模型选择对话框"""
-    
+
     def __init__(self, main_window, provider_name: str, parent=None):
         super().__init__(parent)
         self.main_window = main_window
         self.provider_name = provider_name
-        
+
         self.setWindowTitle("从预设添加模型")
         self.setMinimumSize(500, 400)
         self._setup_ui()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        
+
         # 模型系列选择
         series_layout = QHBoxLayout()
         series_layout.addWidget(BodyLabel("模型系列:", self))
@@ -1474,67 +1496,67 @@ class PresetModelDialog(QDialog):
         self.series_combo.currentTextChanged.connect(self._on_series_changed)
         series_layout.addWidget(self.series_combo)
         layout.addLayout(series_layout)
-        
+
         # 模型列表
         layout.addWidget(BodyLabel("选择模型:", self))
         self.model_list = ListWidget(self)
         self.model_list.setSelectionMode(QAbstractItemView.MultiSelection)
         layout.addWidget(self.model_list)
-        
+
         # 模型描述
         self.desc_label = CaptionLabel("", self)
         self.desc_label.setWordWrap(True)
         layout.addWidget(self.desc_label)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.add_btn = PrimaryPushButton("添加选中模型", self)
         self.add_btn.clicked.connect(self._on_add)
         btn_layout.addWidget(self.add_btn)
-        
+
         layout.addLayout(btn_layout)
-        
+
         # 初始化
         self._on_series_changed(self.series_combo.currentText())
-    
+
     def _on_series_changed(self, series: str):
         self.model_list.clear()
         if series in PRESET_MODEL_CONFIGS:
             models = PRESET_MODEL_CONFIGS[series]["models"]
             for model_id, data in models.items():
                 self.model_list.addItem(f"{model_id} - {data.get('name', '')}")
-    
+
     def _on_add(self):
         selected = self.model_list.selectedItems()
         if not selected:
             InfoBar.warning("提示", "请选择至少一个模型", parent=self)
             return
-        
+
         series = self.series_combo.currentText()
         series_data = PRESET_MODEL_CONFIGS.get(series, {})
         models_data = series_data.get("models", {})
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "provider" not in config:
             config["provider"] = {}
         if self.provider_name not in config["provider"]:
             config["provider"][self.provider_name] = {"models": {}}
         if "models" not in config["provider"][self.provider_name]:
             config["provider"][self.provider_name]["models"] = {}
-        
+
         models = config["provider"][self.provider_name]["models"]
         added = 0
-        
+
         for item in selected:
             model_id = item.text().split(" - ")[0]
             if model_id in models_data:
@@ -1547,7 +1569,7 @@ class PresetModelDialog(QDialog):
                     "variants": preset.get("variants", {}),
                 }
                 added += 1
-        
+
         self.main_window.save_opencode_config()
         InfoBar.success("成功", f"已添加 {added} 个模型", parent=self)
         self.accept()
@@ -1556,94 +1578,104 @@ class PresetModelDialog(QDialog):
 # ==================== MCP 页面 ====================
 class MCPPage(BasePage):
     """MCP 服务器管理页面"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__("MCP 服务器", parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_data()
-    
+
     def _setup_ui(self):
         # 工具栏
         toolbar = QHBoxLayout()
-        
+
         self.add_local_btn = PrimaryPushButton(FIF.ADD, "添加 Local MCP", self)
         self.add_local_btn.clicked.connect(lambda: self._on_add("local"))
         toolbar.addWidget(self.add_local_btn)
-        
+
         self.add_remote_btn = PushButton(FIF.CLOUD, "添加 Remote MCP", self)
         self.add_remote_btn.clicked.connect(lambda: self._on_add("remote"))
         toolbar.addWidget(self.add_remote_btn)
-        
+
         self.edit_btn = PushButton(FIF.EDIT, "编辑", self)
         self.edit_btn.clicked.connect(self._on_edit)
         toolbar.addWidget(self.edit_btn)
-        
+
         self.delete_btn = PushButton(FIF.DELETE, "删除", self)
         self.delete_btn.clicked.connect(self._on_delete)
         toolbar.addWidget(self.delete_btn)
-        
+
         toolbar.addStretch()
         self.layout.addLayout(toolbar)
-        
+
         # MCP 列表
         self.table = TableWidget(self)
         self.table.setColumnCount(5)
-        self.table.setHorizontalHeaderLabels(["名称", "类型", "命令/URL", "启用", "超时"])
+        self.table.setHorizontalHeaderLabels(
+            ["名称", "类型", "命令/URL", "启用", "超时"]
+        )
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.layout.addWidget(self.table)
-    
+
     def _load_data(self):
         self.table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         mcps = config.get("mcp", {})
-        
+
         for name, data in mcps.items():
             row = self.table.rowCount()
             self.table.insertRow(row)
             self.table.setItem(row, 0, QTableWidgetItem(name))
-            
+
             mcp_type = "remote" if "url" in data else "local"
             self.table.setItem(row, 1, QTableWidgetItem(mcp_type))
-            
+
             if mcp_type == "local":
                 cmd = data.get("command", [])
-                self.table.setItem(row, 2, QTableWidgetItem(" ".join(cmd) if isinstance(cmd, list) else str(cmd)))
+                self.table.setItem(
+                    row,
+                    2,
+                    QTableWidgetItem(
+                        " ".join(cmd) if isinstance(cmd, list) else str(cmd)
+                    ),
+                )
             else:
                 self.table.setItem(row, 2, QTableWidgetItem(data.get("url", "")))
-            
+
             enabled = data.get("enabled", True)
             self.table.setItem(row, 3, QTableWidgetItem("✓" if enabled else "✗"))
             self.table.setItem(row, 4, QTableWidgetItem(str(data.get("timeout", 5000))))
-    
+
     def _on_add(self, mcp_type: str):
         dialog = MCPDialog(self.main_window, mcp_type=mcp_type, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "MCP 服务器已添加")
-    
+
     def _on_edit(self):
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个 MCP 服务器")
             return
-        
+
         name = self.table.item(row, 0).text()
         mcp_type = self.table.item(row, 1).text()
-        dialog = MCPDialog(self.main_window, mcp_name=name, mcp_type=mcp_type, parent=self)
+        dialog = MCPDialog(
+            self.main_window, mcp_name=name, mcp_type=mcp_type, parent=self
+        )
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "MCP 服务器已更新")
-    
+
     def _on_delete(self):
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个 MCP 服务器")
             return
-        
+
         name = self.table.item(row, 0).text()
         w = FluentMessageBox("确认删除", f'确定要删除 MCP "{name}" 吗？', self)
         if w.exec_():
@@ -1657,25 +1689,29 @@ class MCPPage(BasePage):
 
 class MCPDialog(QDialog):
     """MCP 编辑对话框"""
-    
-    def __init__(self, main_window, mcp_name: str = None, mcp_type: str = "local", parent=None):
+
+    def __init__(
+        self, main_window, mcp_name: str = None, mcp_type: str = "local", parent=None
+    ):
         super().__init__(parent)
         self.main_window = main_window
         self.mcp_name = mcp_name
         self.mcp_type = mcp_type
         self.is_edit = mcp_name is not None
-        
-        self.setWindowTitle("编辑 MCP" if self.is_edit else f"添加 {mcp_type.title()} MCP")
+
+        self.setWindowTitle(
+            "编辑 MCP" if self.is_edit else f"添加 {mcp_type.title()} MCP"
+        )
         self.setMinimumWidth(550)
         self._setup_ui()
-        
+
         if self.is_edit:
             self._load_mcp_data()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        
+
         # MCP 名称
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel("MCP 名称:", self))
@@ -1685,12 +1721,12 @@ class MCPDialog(QDialog):
             self.name_edit.setEnabled(False)
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
-        
+
         # 启用状态
         self.enabled_check = CheckBox("启用此 MCP 服务器", self)
         self.enabled_check.setChecked(True)
         layout.addWidget(self.enabled_check)
-        
+
         if self.mcp_type == "local":
             # 启动命令
             layout.addWidget(BodyLabel("启动命令 (JSON数组):", self))
@@ -1698,7 +1734,7 @@ class MCPDialog(QDialog):
             self.command_edit.setPlaceholderText('["npx", "-y", "@mcp/server"]')
             self.command_edit.setMaximumHeight(80)
             layout.addWidget(self.command_edit)
-            
+
             # 环境变量
             layout.addWidget(BodyLabel("环境变量 (JSON对象):", self))
             self.env_edit = TextEdit(self)
@@ -1713,14 +1749,14 @@ class MCPDialog(QDialog):
             self.url_edit.setPlaceholderText("https://mcp.example.com/mcp")
             url_layout.addWidget(self.url_edit)
             layout.addLayout(url_layout)
-            
+
             # Headers
             layout.addWidget(BodyLabel("请求头 (JSON对象):", self))
             self.headers_edit = TextEdit(self)
             self.headers_edit.setPlaceholderText('{"Authorization": "Bearer xxx"}')
             self.headers_edit.setMaximumHeight(80)
             layout.addWidget(self.headers_edit)
-        
+
         # 超时
         timeout_layout = QHBoxLayout()
         timeout_layout.addWidget(BodyLabel("超时 (ms):", self))
@@ -1729,65 +1765,69 @@ class MCPDialog(QDialog):
         self.timeout_spin.setValue(5000)
         timeout_layout.addWidget(self.timeout_spin)
         layout.addLayout(timeout_layout)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.save_btn = PrimaryPushButton("保存", self)
         self.save_btn.clicked.connect(self._on_save)
         btn_layout.addWidget(self.save_btn)
-        
+
         layout.addLayout(btn_layout)
-    
+
     def _load_mcp_data(self):
         config = self.main_window.opencode_config or {}
         mcp = config.get("mcp", {}).get(self.mcp_name, {})
-        
+
         self.name_edit.setText(self.mcp_name)
         self.enabled_check.setChecked(mcp.get("enabled", True))
         self.timeout_spin.setValue(mcp.get("timeout", 5000))
-        
+
         if self.mcp_type == "local":
             cmd = mcp.get("command", [])
             if cmd:
                 self.command_edit.setPlainText(json.dumps(cmd, ensure_ascii=False))
             env = mcp.get("environment", {})
             if env:
-                self.env_edit.setPlainText(json.dumps(env, indent=2, ensure_ascii=False))
+                self.env_edit.setPlainText(
+                    json.dumps(env, indent=2, ensure_ascii=False)
+                )
         else:
             self.url_edit.setText(mcp.get("url", ""))
             headers = mcp.get("headers", {})
             if headers:
-                self.headers_edit.setPlainText(json.dumps(headers, indent=2, ensure_ascii=False))
-    
+                self.headers_edit.setPlainText(
+                    json.dumps(headers, indent=2, ensure_ascii=False)
+                )
+
     def _on_save(self):
         name = self.name_edit.text().strip()
         if not name:
             InfoBar.error("错误", "请输入 MCP 名称", parent=self)
             return
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "mcp" not in config:
             config["mcp"] = {}
-        
+
         if not self.is_edit and name in config["mcp"]:
             InfoBar.error("错误", f'MCP "{name}" 已存在', parent=self)
             return
-        
+
         mcp_data = {
             "enabled": self.enabled_check.isChecked(),
             "timeout": self.timeout_spin.value(),
         }
-        
+
         if self.mcp_type == "local":
             cmd_text = self.command_edit.toPlainText().strip()
             if cmd_text:
@@ -1796,7 +1836,7 @@ class MCPDialog(QDialog):
                 except json.JSONDecodeError as e:
                     InfoBar.error("错误", f"命令 JSON 格式错误: {e}", parent=self)
                     return
-            
+
             env_text = self.env_edit.toPlainText().strip()
             if env_text:
                 try:
@@ -1810,7 +1850,7 @@ class MCPDialog(QDialog):
                 InfoBar.error("错误", "请输入服务器 URL", parent=self)
                 return
             mcp_data["url"] = url
-            
+
             headers_text = self.headers_edit.toPlainText().strip()
             if headers_text:
                 try:
@@ -1818,7 +1858,7 @@ class MCPDialog(QDialog):
                 except json.JSONDecodeError as e:
                     InfoBar.error("错误", f"请求头 JSON 格式错误: {e}", parent=self)
                     return
-        
+
         config["mcp"][name] = mcp_data
         self.main_window.save_opencode_config()
         self.accept()
@@ -1827,36 +1867,36 @@ class MCPDialog(QDialog):
 # ==================== OpenCode Agent 页面 ====================
 class OpenCodeAgentPage(BasePage):
     """OpenCode 原生 Agent 配置页面"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__("OpenCode Agent", parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_data()
-    
+
     def _setup_ui(self):
         # 工具栏
         toolbar = QHBoxLayout()
-        
+
         self.add_btn = PrimaryPushButton(FIF.ADD, "添加 Agent", self)
         self.add_btn.clicked.connect(self._on_add)
         toolbar.addWidget(self.add_btn)
-        
+
         self.preset_btn = PushButton(FIF.LIBRARY, "从预设添加", self)
         self.preset_btn.clicked.connect(self._on_add_preset)
         toolbar.addWidget(self.preset_btn)
-        
+
         self.edit_btn = PushButton(FIF.EDIT, "编辑", self)
         self.edit_btn.clicked.connect(self._on_edit)
         toolbar.addWidget(self.edit_btn)
-        
+
         self.delete_btn = PushButton(FIF.DELETE, "删除", self)
         self.delete_btn.clicked.connect(self._on_delete)
         toolbar.addWidget(self.delete_btn)
-        
+
         toolbar.addStretch()
         self.layout.addLayout(toolbar)
-        
+
         # Agent 列表
         self.table = TableWidget(self)
         self.table.setColumnCount(4)
@@ -1866,50 +1906,54 @@ class OpenCodeAgentPage(BasePage):
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.layout.addWidget(self.table)
-    
+
     def _load_data(self):
         self.table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         agents = config.get("agent", {})
-        
+
         for name, data in agents.items():
             row = self.table.rowCount()
             self.table.insertRow(row)
             self.table.setItem(row, 0, QTableWidgetItem(name))
             self.table.setItem(row, 1, QTableWidgetItem(data.get("mode", "subagent")))
-            self.table.setItem(row, 2, QTableWidgetItem(str(data.get("temperature", ""))))
-            self.table.setItem(row, 3, QTableWidgetItem(data.get("description", "")[:50]))
-    
+            self.table.setItem(
+                row, 2, QTableWidgetItem(str(data.get("temperature", "")))
+            )
+            self.table.setItem(
+                row, 3, QTableWidgetItem(data.get("description", "")[:50])
+            )
+
     def _on_add(self):
         dialog = OpenCodeAgentDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "Agent 已添加")
-    
+
     def _on_add_preset(self):
         dialog = PresetOpenCodeAgentDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "预设 Agent 已添加")
-    
+
     def _on_edit(self):
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个 Agent")
             return
-        
+
         name = self.table.item(row, 0).text()
         dialog = OpenCodeAgentDialog(self.main_window, agent_name=name, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "Agent 已更新")
-    
+
     def _on_delete(self):
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个 Agent")
             return
-        
+
         name = self.table.item(row, 0).text()
         w = FluentMessageBox("确认删除", f'确定要删除 Agent "{name}" 吗？', self)
         if w.exec_():
@@ -1923,24 +1967,24 @@ class OpenCodeAgentPage(BasePage):
 
 class OpenCodeAgentDialog(QDialog):
     """OpenCode Agent 编辑对话框"""
-    
+
     def __init__(self, main_window, agent_name: str = None, parent=None):
         super().__init__(parent)
         self.main_window = main_window
         self.agent_name = agent_name
         self.is_edit = agent_name is not None
-        
+
         self.setWindowTitle("编辑 Agent" if self.is_edit else "添加 Agent")
         self.setMinimumSize(550, 450)
         self._setup_ui()
-        
+
         if self.is_edit:
             self._load_agent_data()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        
+
         # Agent 名称
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel("Agent 名称:", self))
@@ -1950,7 +1994,7 @@ class OpenCodeAgentDialog(QDialog):
             self.name_edit.setEnabled(False)
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
-        
+
         # 模式
         mode_layout = QHBoxLayout()
         mode_layout.addWidget(BodyLabel("模式:", self))
@@ -1958,7 +2002,7 @@ class OpenCodeAgentDialog(QDialog):
         self.mode_combo.addItems(["primary", "subagent", "all"])
         mode_layout.addWidget(self.mode_combo)
         layout.addLayout(mode_layout)
-        
+
         # Temperature
         temp_layout = QHBoxLayout()
         temp_layout.addWidget(BodyLabel("Temperature:", self))
@@ -1966,91 +2010,93 @@ class OpenCodeAgentDialog(QDialog):
         self.temp_slider.setRange(0, 200)
         self.temp_slider.setValue(70)
         self.temp_label = BodyLabel("0.7", self)
-        self.temp_slider.valueChanged.connect(lambda v: self.temp_label.setText(f"{v/100:.1f}"))
+        self.temp_slider.valueChanged.connect(
+            lambda v: self.temp_label.setText(f"{v / 100:.1f}")
+        )
         temp_layout.addWidget(self.temp_slider)
         temp_layout.addWidget(self.temp_label)
         layout.addLayout(temp_layout)
-        
+
         # 描述
         layout.addWidget(BodyLabel("描述:", self))
         self.desc_edit = TextEdit(self)
         self.desc_edit.setMaximumHeight(60)
         layout.addWidget(self.desc_edit)
-        
+
         # 系统提示词
         layout.addWidget(BodyLabel("系统提示词:", self))
         self.prompt_edit = TextEdit(self)
         self.prompt_edit.setMaximumHeight(80)
         layout.addWidget(self.prompt_edit)
-        
+
         # 隐藏
         self.hidden_check = CheckBox("在 @ 自动完成中隐藏", self)
         layout.addWidget(self.hidden_check)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.save_btn = PrimaryPushButton("保存", self)
         self.save_btn.clicked.connect(self._on_save)
         btn_layout.addWidget(self.save_btn)
-        
+
         layout.addLayout(btn_layout)
-    
+
     def _load_agent_data(self):
         config = self.main_window.opencode_config or {}
         agent = config.get("agent", {}).get(self.agent_name, {})
-        
+
         self.name_edit.setText(self.agent_name)
-        
+
         mode = agent.get("mode", "subagent")
         self.mode_combo.setCurrentText(mode)
-        
+
         temp = agent.get("temperature", 0.7)
         self.temp_slider.setValue(int(temp * 100))
-        
+
         self.desc_edit.setPlainText(agent.get("description", ""))
         self.prompt_edit.setPlainText(agent.get("prompt", ""))
         self.hidden_check.setChecked(agent.get("hidden", False))
-    
+
     def _on_save(self):
         name = self.name_edit.text().strip()
         if not name:
             InfoBar.error("错误", "请输入 Agent 名称", parent=self)
             return
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "agent" not in config:
             config["agent"] = {}
-        
+
         if not self.is_edit and name in config["agent"]:
             InfoBar.error("错误", f'Agent "{name}" 已存在', parent=self)
             return
-        
+
         agent_data = {
             "mode": self.mode_combo.currentText(),
             "temperature": self.temp_slider.value() / 100,
         }
-        
+
         desc = self.desc_edit.toPlainText().strip()
         if desc:
             agent_data["description"] = desc
-        
+
         prompt = self.prompt_edit.toPlainText().strip()
         if prompt:
             agent_data["prompt"] = prompt
-        
+
         if self.hidden_check.isChecked():
             agent_data["hidden"] = True
-        
+
         config["agent"][name] = agent_data
         self.main_window.save_opencode_config()
         self.accept()
@@ -2058,55 +2104,55 @@ class OpenCodeAgentDialog(QDialog):
 
 class PresetOpenCodeAgentDialog(QDialog):
     """预设 OpenCode Agent 选择对话框"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
         self.main_window = main_window
-        
+
         self.setWindowTitle("从预设添加 Agent")
         self.setMinimumSize(450, 350)
         self._setup_ui()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        
+
         layout.addWidget(BodyLabel("选择预设 Agent:", self))
-        
+
         self.agent_list = ListWidget(self)
         self.agent_list.setSelectionMode(QAbstractItemView.MultiSelection)
         for name, data in PRESET_OPENCODE_AGENTS.items():
             self.agent_list.addItem(f"{name} - {data.get('description', '')[:40]}")
         layout.addWidget(self.agent_list)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.add_btn = PrimaryPushButton("添加选中", self)
         self.add_btn.clicked.connect(self._on_add)
         btn_layout.addWidget(self.add_btn)
-        
+
         layout.addLayout(btn_layout)
-    
+
     def _on_add(self):
         selected = self.agent_list.selectedItems()
         if not selected:
             InfoBar.warning("提示", "请选择至少一个 Agent", parent=self)
             return
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "agent" not in config:
             config["agent"] = {}
-        
+
         added = 0
         for item in selected:
             name = item.text().split(" - ")[0]
@@ -2121,7 +2167,7 @@ class PresetOpenCodeAgentDialog(QDialog):
                 if "permission" in preset:
                     config["agent"][name]["permission"] = preset["permission"]
                 added += 1
-        
+
         self.main_window.save_opencode_config()
         InfoBar.success("成功", f"已添加 {added} 个 Agent", parent=self)
         self.accept()
@@ -2130,35 +2176,35 @@ class PresetOpenCodeAgentDialog(QDialog):
 # ==================== Permission 页面 ====================
 class PermissionPage(BasePage):
     """权限管理页面"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__("权限管理", parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_data()
-    
+
     def _setup_ui(self):
         # 工具栏
         toolbar = QHBoxLayout()
-        
+
         self.add_btn = PrimaryPushButton(FIF.ADD, "添加权限", self)
         self.add_btn.clicked.connect(self._on_add)
         toolbar.addWidget(self.add_btn)
-        
+
         self.delete_btn = PushButton(FIF.DELETE, "删除", self)
         self.delete_btn.clicked.connect(self._on_delete)
         toolbar.addWidget(self.delete_btn)
-        
+
         toolbar.addStretch()
-        
+
         # 快捷按钮
         for tool in ["Bash", "Read", "Write", "Edit", "WebFetch"]:
             btn = PushButton(tool, self)
             btn.clicked.connect(lambda checked, t=tool: self._quick_add(t))
             toolbar.addWidget(btn)
-        
+
         self.layout.addLayout(toolbar)
-        
+
         # 权限列表
         self.table = TableWidget(self)
         self.table.setColumnCount(2)
@@ -2168,44 +2214,44 @@ class PermissionPage(BasePage):
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.layout.addWidget(self.table)
-    
+
     def _load_data(self):
         self.table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         permissions = config.get("permission", {})
-        
+
         for tool, level in permissions.items():
             row = self.table.rowCount()
             self.table.insertRow(row)
             self.table.setItem(row, 0, QTableWidgetItem(tool))
             self.table.setItem(row, 1, QTableWidgetItem(str(level)))
-    
+
     def _on_add(self):
         dialog = PermissionDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_data()
             self.show_success("成功", "权限已添加")
-    
+
     def _quick_add(self, tool: str):
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "permission" not in config:
             config["permission"] = {}
-        
+
         config["permission"][tool] = "allow"
         self.main_window.save_opencode_config()
         self._load_data()
-        self.show_success("成功", f'已添加 {tool} = allow')
-    
+        self.show_success("成功", f"已添加 {tool} = allow")
+
     def _on_delete(self):
         row = self.table.currentRow()
         if row < 0:
             self.show_warning("提示", "请先选择一个权限")
             return
-        
+
         tool = self.table.item(row, 0).text()
         config = self.main_window.opencode_config or {}
         if "permission" in config and tool in config["permission"]:
@@ -2217,19 +2263,19 @@ class PermissionPage(BasePage):
 
 class PermissionDialog(QDialog):
     """权限编辑对话框"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
         self.main_window = main_window
-        
+
         self.setWindowTitle("添加权限")
         self.setMinimumWidth(400)
         self._setup_ui()
-    
+
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        
+
         # 工具名称
         tool_layout = QHBoxLayout()
         tool_layout.addWidget(BodyLabel("工具名称:", self))
@@ -2237,7 +2283,7 @@ class PermissionDialog(QDialog):
         self.tool_edit.setPlaceholderText("如: Bash, Read, mcp_*")
         tool_layout.addWidget(self.tool_edit)
         layout.addLayout(tool_layout)
-        
+
         # 权限级别
         level_layout = QHBoxLayout()
         level_layout.addWidget(BodyLabel("权限级别:", self))
@@ -2245,35 +2291,35 @@ class PermissionDialog(QDialog):
         self.level_combo.addItems(["allow", "ask", "deny"])
         level_layout.addWidget(self.level_combo)
         layout.addLayout(level_layout)
-        
+
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        
+
         self.cancel_btn = PushButton("取消", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
-        
+
         self.save_btn = PrimaryPushButton("保存", self)
         self.save_btn.clicked.connect(self._on_save)
         btn_layout.addWidget(self.save_btn)
-        
+
         layout.addLayout(btn_layout)
-    
+
     def _on_save(self):
         tool = self.tool_edit.text().strip()
         if not tool:
             InfoBar.error("错误", "请输入工具名称", parent=self)
             return
-        
+
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
-        
+
         if "permission" not in config:
             config["permission"] = {}
-        
+
         config["permission"][tool] = self.level_combo.currentText()
         self.main_window.save_opencode_config()
         self.accept()
@@ -2282,32 +2328,39 @@ class PermissionDialog(QDialog):
 # ==================== Help 页面 ====================
 class HelpPage(BasePage):
     """帮助页面"""
-    
+
     def __init__(self, main_window, parent=None):
         super().__init__("帮助", parent)
         self.main_window = main_window
         self._setup_ui()
-    
+
     def _setup_ui(self):
         # 关于卡片
         about_card = self.add_card("关于")
         about_layout = about_card.layout()
-        
-        about_layout.addWidget(TitleLabel(f"OpenCode Config Manager v{APP_VERSION}", about_card))
-        about_layout.addWidget(BodyLabel("一个可视化的GUI工具，用于管理OpenCode和Oh My OpenCode的配置文件", about_card))
+
+        about_layout.addWidget(
+            TitleLabel(f"OpenCode Config Manager v{APP_VERSION}", about_card)
+        )
+        about_layout.addWidget(
+            BodyLabel(
+                "一个可视化的GUI工具，用于管理OpenCode和Oh My OpenCode的配置文件",
+                about_card,
+            )
+        )
         about_layout.addWidget(BodyLabel(f"作者: {AUTHOR_NAME}", about_card))
-        
+
         link_layout = QHBoxLayout()
         github_btn = PushButton(FIF.GITHUB, "GitHub", about_card)
         github_btn.clicked.connect(lambda: webbrowser.open(GITHUB_URL))
         link_layout.addWidget(github_btn)
         link_layout.addStretch()
         about_layout.addLayout(link_layout)
-        
+
         # 配置优先级卡片
         priority_card = self.add_card("配置优先级（从高到低）")
         priority_layout = priority_card.layout()
-        
+
         priorities = [
             "1. 远程配置 (Remote) - 通过 .well-known/opencode 获取",
             "2. 全局配置 (Global) - ~/.config/opencode/opencode.json",
@@ -2316,94 +2369,154 @@ class HelpPage(BasePage):
             "5. .opencode 目录 - <项目>/.opencode/config.json",
             "6. 内联配置 (Inline) - OPENCODE_CONFIG_CONTENT 环境变量",
         ]
-        
+
         for p in priorities:
             priority_layout.addWidget(BodyLabel(p, priority_card))
-        
+
         # 配置文件路径卡片
         paths_card = self.add_card("配置文件路径")
         paths_layout = paths_card.layout()
-        
-        paths_layout.addWidget(BodyLabel(f"OpenCode: {ConfigPaths.get_opencode_config()}", paths_card))
-        paths_layout.addWidget(BodyLabel(f"Oh My OpenCode: {ConfigPaths.get_ohmyopencode_config()}", paths_card))
-        paths_layout.addWidget(BodyLabel(f"备份目录: {ConfigPaths.get_backup_dir()}", paths_card))
-        
+
+        paths_layout.addWidget(
+            BodyLabel(f"OpenCode: {ConfigPaths.get_opencode_config()}", paths_card)
+        )
+        paths_layout.addWidget(
+            BodyLabel(
+                f"Oh My OpenCode: {ConfigPaths.get_ohmyopencode_config()}", paths_card
+            )
+        )
+        paths_layout.addWidget(
+            BodyLabel(f"备份目录: {ConfigPaths.get_backup_dir()}", paths_card)
+        )
+
         self.layout.addStretch()
 
 
 # ==================== 主窗口 ====================
 class MainWindow(FluentWindow):
     """主窗口"""
-    
+
     def __init__(self):
         super().__init__()
-        
+
         # 加载配置
-        self.opencode_config = ConfigManager.load_json(ConfigPaths.get_opencode_config())
-        self.ohmyopencode_config = ConfigManager.load_json(ConfigPaths.get_ohmyopencode_config())
-        
+        self.opencode_config = ConfigManager.load_json(
+            ConfigPaths.get_opencode_config()
+        )
+        self.ohmyopencode_config = ConfigManager.load_json(
+            ConfigPaths.get_ohmyopencode_config()
+        )
+
         if self.opencode_config is None:
             self.opencode_config = {}
         if self.ohmyopencode_config is None:
             self.ohmyopencode_config = {}
-        
+
         # 备份管理器
         self.backup_manager = BackupManager()
-        
+
         # 版本检查器
         self.version_checker = VersionChecker(callback=self._on_version_check)
-        
+
         self._init_window()
         self._init_navigation()
-        
+
         # 异步检查更新
         QTimer.singleShot(1000, self.version_checker.check_update_async)
-    
+
     def _init_window(self):
         self.setWindowTitle(f"OpenCode Config Manager v{APP_VERSION}")
         self.setMinimumSize(1000, 700)
         self.resize(1200, 800)
-        
+
         # 设置主题
         setTheme(Theme.AUTO)
-    
+
     def _init_navigation(self):
+        # ===== OpenCode 配置 =====
         # Provider 页面
         self.provider_page = ProviderPage(self)
         self.addSubInterface(self.provider_page, FIF.PEOPLE, "Provider")
-        
+
         # Model 页面
         self.model_page = ModelPage(self)
         self.addSubInterface(self.model_page, FIF.ROBOT, "Model")
-        
+
         # MCP 页面
         self.mcp_page = MCPPage(self)
         self.addSubInterface(self.mcp_page, FIF.CLOUD, "MCP")
-        
+
         # OpenCode Agent 页面
         self.opencode_agent_page = OpenCodeAgentPage(self)
         self.addSubInterface(self.opencode_agent_page, FIF.COMMAND_PROMPT, "Agent")
-        
+
         # Permission 页面
         self.permission_page = PermissionPage(self)
         self.addSubInterface(self.permission_page, FIF.CERTIFICATE, "Permission")
-        
+
+        # Skill 页面
+        self.skill_page = SkillPage(self)
+        self.addSubInterface(self.skill_page, FIF.BOOK_SHELF, "Skill")
+
+        # Rules 页面
+        self.rules_page = RulesPage(self)
+        self.addSubInterface(self.rules_page, FIF.DOCUMENT, "Rules")
+
+        # Compaction 页面
+        self.compaction_page = CompactionPage(self)
+        self.addSubInterface(self.compaction_page, FIF.ZIP_FOLDER, "Compaction")
+
+        # ===== Oh My OpenCode 配置 =====
+        # Oh My Agent 页面
+        self.ohmy_agent_page = OhMyAgentPage(self)
+        self.addSubInterface(self.ohmy_agent_page, FIF.EMOJI_TAB_SYMBOLS, "Oh My Agent")
+
+        # Category 页面
+        self.category_page = CategoryPage(self)
+        self.addSubInterface(self.category_page, FIF.TAG, "Category")
+
+        # ===== 工具 =====
+        # Import 页面
+        self.import_page = ImportPage(self)
+        self.addSubInterface(self.import_page, FIF.DOWNLOAD, "Import")
+
+        # ===== 底部导航 =====
+        # Backup 按钮
+        self.navigationInterface.addItem(
+            routeKey="backup",
+            icon=FIF.HISTORY,
+            text="Backup",
+            onClick=self._show_backup_dialog,
+            position=NavigationItemPosition.BOTTOM,
+        )
+
         # Help 页面 (底部)
         self.help_page = HelpPage(self)
-        self.addSubInterface(self.help_page, FIF.HELP, "Help", NavigationItemPosition.BOTTOM)
-    
+        self.addSubInterface(
+            self.help_page, FIF.HELP, "Help", NavigationItemPosition.BOTTOM
+        )
+
+    def _show_backup_dialog(self):
+        """显示备份管理对话框"""
+        dialog = BackupDialog(self, parent=self)
+        dialog.exec_()
+
     def save_opencode_config(self):
         """保存 OpenCode 配置"""
-        if ConfigManager.save_json(ConfigPaths.get_opencode_config(), self.opencode_config):
+        if ConfigManager.save_json(
+            ConfigPaths.get_opencode_config(), self.opencode_config
+        ):
             return True
         return False
-    
+
     def save_ohmyopencode_config(self):
         """保存 Oh My OpenCode 配置"""
-        if ConfigManager.save_json(ConfigPaths.get_ohmyopencode_config(), self.ohmyopencode_config):
+        if ConfigManager.save_json(
+            ConfigPaths.get_ohmyopencode_config(), self.ohmyopencode_config
+        ):
             return True
         return False
-    
+
     def _on_version_check(self, latest_version: str, release_url: str):
         """版本检查回调"""
         if VersionChecker.compare_versions(APP_VERSION, latest_version):
@@ -2414,8 +2527,1499 @@ class MainWindow(FluentWindow):
                 isClosable=True,
                 position=InfoBarPosition.TOP_RIGHT,
                 duration=10000,
-                parent=self
+                parent=self,
             )
+
+
+# ==================== Oh My Agent 页面 ====================
+class OhMyAgentPage(BasePage):
+    """Oh My OpenCode Agent 管理页面"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__("Oh My Agent", parent)
+        self.main_window = main_window
+        self._setup_ui()
+        self._load_data()
+
+    def _setup_ui(self):
+        # 工具栏
+        toolbar = QHBoxLayout()
+
+        self.add_btn = PrimaryPushButton(FIF.ADD, "添加 Agent", self)
+        self.add_btn.clicked.connect(self._on_add)
+        toolbar.addWidget(self.add_btn)
+
+        self.preset_btn = PushButton(FIF.LIBRARY, "从预设添加", self)
+        self.preset_btn.clicked.connect(self._on_add_preset)
+        toolbar.addWidget(self.preset_btn)
+
+        self.edit_btn = PushButton(FIF.EDIT, "编辑", self)
+        self.edit_btn.clicked.connect(self._on_edit)
+        toolbar.addWidget(self.edit_btn)
+
+        self.delete_btn = PushButton(FIF.DELETE, "删除", self)
+        self.delete_btn.clicked.connect(self._on_delete)
+        toolbar.addWidget(self.delete_btn)
+
+        toolbar.addStretch()
+        self.layout.addLayout(toolbar)
+
+        # Agent 列表
+        self.table = TableWidget(self)
+        self.table.setColumnCount(3)
+        self.table.setHorizontalHeaderLabels(["名称", "绑定模型", "描述"])
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.layout.addWidget(self.table)
+
+    def _load_data(self):
+        """加载 Agent 数据"""
+        self.table.setRowCount(0)
+        config = self.main_window.ohmyopencode_config or {}
+        agents = config.get("agents", {})
+
+        for name, data in agents.items():
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            self.table.setItem(row, 0, QTableWidgetItem(name))
+            self.table.setItem(row, 1, QTableWidgetItem(data.get("model", "")))
+            self.table.setItem(
+                row, 2, QTableWidgetItem(data.get("description", "")[:50])
+            )
+
+    def _on_add(self):
+        """添加 Agent"""
+        dialog = OhMyAgentDialog(self.main_window, parent=self)
+        if dialog.exec_():
+            self._load_data()
+            self.show_success("成功", "Agent 已添加")
+
+    def _on_add_preset(self):
+        """从预设添加 Agent"""
+        dialog = PresetOhMyAgentDialog(self.main_window, parent=self)
+        if dialog.exec_():
+            self._load_data()
+            self.show_success("成功", "预设 Agent 已添加")
+
+    def _on_edit(self):
+        """编辑 Agent"""
+        row = self.table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择一个 Agent")
+            return
+
+        name = self.table.item(row, 0).text()
+        dialog = OhMyAgentDialog(self.main_window, agent_name=name, parent=self)
+        if dialog.exec_():
+            self._load_data()
+            self.show_success("成功", "Agent 已更新")
+
+    def _on_delete(self):
+        """删除 Agent"""
+        row = self.table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择一个 Agent")
+            return
+
+        name = self.table.item(row, 0).text()
+        w = FluentMessageBox("确认删除", f'确定要删除 Agent "{name}" 吗？', self)
+        if w.exec_():
+            config = self.main_window.ohmyopencode_config or {}
+            if "agents" in config and name in config["agents"]:
+                del config["agents"][name]
+                self.main_window.save_ohmyopencode_config()
+                self._load_data()
+                self.show_success("成功", f'Agent "{name}" 已删除')
+
+
+class OhMyAgentDialog(QDialog):
+    """Oh My Agent 编辑对话框"""
+
+    def __init__(self, main_window, agent_name: str = None, parent=None):
+        super().__init__(parent)
+        self.main_window = main_window
+        self.agent_name = agent_name
+        self.is_edit = agent_name is not None
+
+        self.setWindowTitle("编辑 Agent" if self.is_edit else "添加 Agent")
+        self.setMinimumWidth(450)
+        self._setup_ui()
+
+        if self.is_edit:
+            self._load_agent_data()
+
+    def _setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setSpacing(16)
+
+        # Agent 名称
+        name_layout = QHBoxLayout()
+        name_layout.addWidget(BodyLabel("Agent 名称:", self))
+        self.name_edit = LineEdit(self)
+        self.name_edit.setPlaceholderText("如: oracle, librarian, explore")
+        if self.is_edit:
+            self.name_edit.setEnabled(False)
+        name_layout.addWidget(self.name_edit)
+        layout.addLayout(name_layout)
+
+        # 绑定模型
+        model_layout = QHBoxLayout()
+        model_layout.addWidget(BodyLabel("绑定模型:", self))
+        self.model_combo = ComboBox(self)
+        self._load_models()
+        model_layout.addWidget(self.model_combo)
+        layout.addLayout(model_layout)
+
+        # 描述
+        layout.addWidget(BodyLabel("描述:", self))
+        self.desc_edit = TextEdit(self)
+        self.desc_edit.setPlaceholderText("描述 Agent 的功能和适用场景")
+        self.desc_edit.setMaximumHeight(100)
+        layout.addWidget(self.desc_edit)
+
+        # 按钮
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+
+        self.cancel_btn = PushButton("取消", self)
+        self.cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(self.cancel_btn)
+
+        self.save_btn = PrimaryPushButton("保存", self)
+        self.save_btn.clicked.connect(self._on_save)
+        btn_layout.addWidget(self.save_btn)
+
+        layout.addLayout(btn_layout)
+
+    def _load_models(self):
+        """加载可用模型列表"""
+        self.model_combo.clear()
+        registry = ModelRegistry(self.main_window.opencode_config)
+        models = registry.get_all_models()
+        self.model_combo.addItems(models)
+
+    def _load_agent_data(self):
+        config = self.main_window.ohmyopencode_config or {}
+        agent = config.get("agents", {}).get(self.agent_name, {})
+
+        self.name_edit.setText(self.agent_name)
+
+        model = agent.get("model", "")
+        if model:
+            self.model_combo.setCurrentText(model)
+
+        self.desc_edit.setPlainText(agent.get("description", ""))
+
+    def _on_save(self):
+        name = self.name_edit.text().strip()
+        if not name:
+            InfoBar.error("错误", "请输入 Agent 名称", parent=self)
+            return
+
+        config = self.main_window.ohmyopencode_config
+        if config is None:
+            config = {}
+            self.main_window.ohmyopencode_config = config
+
+        if "agents" not in config:
+            config["agents"] = {}
+
+        # 检查名称冲突
+        if not self.is_edit and name in config["agents"]:
+            InfoBar.error("错误", f'Agent "{name}" 已存在', parent=self)
+            return
+
+        # 保存数据
+        config["agents"][name] = {
+            "model": self.model_combo.currentText(),
+            "description": self.desc_edit.toPlainText().strip(),
+        }
+
+        self.main_window.save_ohmyopencode_config()
+        self.accept()
+
+
+class PresetOhMyAgentDialog(QDialog):
+    """预设 Oh My Agent 选择对话框"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__(parent)
+        self.main_window = main_window
+
+        self.setWindowTitle("从预设添加 Agent")
+        self.setMinimumWidth(500)
+        self._setup_ui()
+
+    def _setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setSpacing(16)
+
+        layout.addWidget(SubtitleLabel("选择预设 Agent", self))
+
+        # 预设列表
+        self.list_widget = ListWidget(self)
+        for name, desc in PRESET_AGENTS.items():
+            self.list_widget.addItem(f"{name} - {desc}")
+        layout.addWidget(self.list_widget)
+
+        # 绑定模型
+        model_layout = QHBoxLayout()
+        model_layout.addWidget(BodyLabel("绑定模型:", self))
+        self.model_combo = ComboBox(self)
+        self._load_models()
+        model_layout.addWidget(self.model_combo)
+        layout.addLayout(model_layout)
+
+        # 按钮
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+
+        self.cancel_btn = PushButton("取消", self)
+        self.cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(self.cancel_btn)
+
+        self.add_btn = PrimaryPushButton("添加", self)
+        self.add_btn.clicked.connect(self._on_add)
+        btn_layout.addWidget(self.add_btn)
+
+        layout.addLayout(btn_layout)
+
+    def _load_models(self):
+        self.model_combo.clear()
+        registry = ModelRegistry(self.main_window.opencode_config)
+        models = registry.get_all_models()
+        self.model_combo.addItems(models)
+
+    def _on_add(self):
+        current = self.list_widget.currentItem()
+        if not current:
+            InfoBar.warning("提示", "请选择一个预设 Agent", parent=self)
+            return
+
+        # 解析选中的预设
+        text = current.text()
+        name = text.split(" - ")[0]
+        desc = PRESET_AGENTS.get(name, "")
+
+        config = self.main_window.ohmyopencode_config
+        if config is None:
+            config = {}
+            self.main_window.ohmyopencode_config = config
+
+        if "agents" not in config:
+            config["agents"] = {}
+
+        if name in config["agents"]:
+            InfoBar.warning("提示", f'Agent "{name}" 已存在', parent=self)
+            return
+
+        config["agents"][name] = {
+            "model": self.model_combo.currentText(),
+            "description": desc,
+        }
+
+        self.main_window.save_ohmyopencode_config()
+        self.accept()
+
+
+# ==================== Category 页面 ====================
+class CategoryPage(BasePage):
+    """Category 管理页面"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__("Category 管理", parent)
+        self.main_window = main_window
+        self._setup_ui()
+        self._load_data()
+
+    def _setup_ui(self):
+        # 工具栏
+        toolbar = QHBoxLayout()
+
+        self.add_btn = PrimaryPushButton(FIF.ADD, "添加 Category", self)
+        self.add_btn.clicked.connect(self._on_add)
+        toolbar.addWidget(self.add_btn)
+
+        self.preset_btn = PushButton(FIF.LIBRARY, "从预设添加", self)
+        self.preset_btn.clicked.connect(self._on_add_preset)
+        toolbar.addWidget(self.preset_btn)
+
+        self.edit_btn = PushButton(FIF.EDIT, "编辑", self)
+        self.edit_btn.clicked.connect(self._on_edit)
+        toolbar.addWidget(self.edit_btn)
+
+        self.delete_btn = PushButton(FIF.DELETE, "删除", self)
+        self.delete_btn.clicked.connect(self._on_delete)
+        toolbar.addWidget(self.delete_btn)
+
+        toolbar.addStretch()
+        self.layout.addLayout(toolbar)
+
+        # Category 列表
+        self.table = TableWidget(self)
+        self.table.setColumnCount(4)
+        self.table.setHorizontalHeaderLabels(
+            ["名称", "绑定模型", "Temperature", "描述"]
+        )
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.layout.addWidget(self.table)
+
+    def _load_data(self):
+        """加载 Category 数据"""
+        self.table.setRowCount(0)
+        config = self.main_window.ohmyopencode_config or {}
+        categories = config.get("categories", {})
+
+        for name, data in categories.items():
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            self.table.setItem(row, 0, QTableWidgetItem(name))
+            self.table.setItem(row, 1, QTableWidgetItem(data.get("model", "")))
+            self.table.setItem(
+                row, 2, QTableWidgetItem(str(data.get("temperature", 0.7)))
+            )
+            self.table.setItem(
+                row, 3, QTableWidgetItem(data.get("description", "")[:30])
+            )
+
+    def _on_add(self):
+        dialog = CategoryDialog(self.main_window, parent=self)
+        if dialog.exec_():
+            self._load_data()
+            self.show_success("成功", "Category 已添加")
+
+    def _on_add_preset(self):
+        dialog = PresetCategoryDialog(self.main_window, parent=self)
+        if dialog.exec_():
+            self._load_data()
+            self.show_success("成功", "预设 Category 已添加")
+
+    def _on_edit(self):
+        row = self.table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择一个 Category")
+            return
+
+        name = self.table.item(row, 0).text()
+        dialog = CategoryDialog(self.main_window, category_name=name, parent=self)
+        if dialog.exec_():
+            self._load_data()
+            self.show_success("成功", "Category 已更新")
+
+    def _on_delete(self):
+        row = self.table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择一个 Category")
+            return
+
+        name = self.table.item(row, 0).text()
+        w = FluentMessageBox("确认删除", f'确定要删除 Category "{name}" 吗？', self)
+        if w.exec_():
+            config = self.main_window.ohmyopencode_config or {}
+            if "categories" in config and name in config["categories"]:
+                del config["categories"][name]
+                self.main_window.save_ohmyopencode_config()
+                self._load_data()
+                self.show_success("成功", f'Category "{name}" 已删除')
+
+
+class CategoryDialog(QDialog):
+    """Category 编辑对话框"""
+
+    def __init__(self, main_window, category_name: str = None, parent=None):
+        super().__init__(parent)
+        self.main_window = main_window
+        self.category_name = category_name
+        self.is_edit = category_name is not None
+
+        self.setWindowTitle("编辑 Category" if self.is_edit else "添加 Category")
+        self.setMinimumWidth(450)
+        self._setup_ui()
+
+        if self.is_edit:
+            self._load_category_data()
+
+    def _setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setSpacing(16)
+
+        # Category 名称
+        name_layout = QHBoxLayout()
+        name_layout.addWidget(BodyLabel("Category 名称:", self))
+        self.name_edit = LineEdit(self)
+        self.name_edit.setPlaceholderText("如: visual, business-logic")
+        if self.is_edit:
+            self.name_edit.setEnabled(False)
+        name_layout.addWidget(self.name_edit)
+        layout.addLayout(name_layout)
+
+        # 绑定模型
+        model_layout = QHBoxLayout()
+        model_layout.addWidget(BodyLabel("绑定模型:", self))
+        self.model_combo = ComboBox(self)
+        self._load_models()
+        model_layout.addWidget(self.model_combo)
+        layout.addLayout(model_layout)
+
+        # Temperature 滑块
+        temp_layout = QHBoxLayout()
+        temp_layout.addWidget(BodyLabel("Temperature:", self))
+        self.temp_slider = Slider(Qt.Horizontal, self)
+        self.temp_slider.setRange(0, 200)  # 0.0 - 2.0
+        self.temp_slider.setValue(70)  # 默认 0.7
+        self.temp_slider.valueChanged.connect(self._on_temp_changed)
+        temp_layout.addWidget(self.temp_slider)
+        self.temp_label = BodyLabel("0.7", self)
+        self.temp_label.setMinimumWidth(40)
+        temp_layout.addWidget(self.temp_label)
+        layout.addLayout(temp_layout)
+
+        # 描述
+        layout.addWidget(BodyLabel("描述:", self))
+        self.desc_edit = TextEdit(self)
+        self.desc_edit.setPlaceholderText("描述该分类的用途和适用场景")
+        self.desc_edit.setMaximumHeight(80)
+        layout.addWidget(self.desc_edit)
+
+        # 按钮
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+
+        self.cancel_btn = PushButton("取消", self)
+        self.cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(self.cancel_btn)
+
+        self.save_btn = PrimaryPushButton("保存", self)
+        self.save_btn.clicked.connect(self._on_save)
+        btn_layout.addWidget(self.save_btn)
+
+        layout.addLayout(btn_layout)
+
+    def _on_temp_changed(self, value):
+        self.temp_label.setText(f"{value / 100:.1f}")
+
+    def _load_models(self):
+        self.model_combo.clear()
+        registry = ModelRegistry(self.main_window.opencode_config)
+        models = registry.get_all_models()
+        self.model_combo.addItems(models)
+
+    def _load_category_data(self):
+        config = self.main_window.ohmyopencode_config or {}
+        category = config.get("categories", {}).get(self.category_name, {})
+
+        self.name_edit.setText(self.category_name)
+
+        model = category.get("model", "")
+        if model:
+            self.model_combo.setCurrentText(model)
+
+        temp = category.get("temperature", 0.7)
+        self.temp_slider.setValue(int(temp * 100))
+        self.temp_label.setText(f"{temp:.1f}")
+
+        self.desc_edit.setPlainText(category.get("description", ""))
+
+    def _on_save(self):
+        name = self.name_edit.text().strip()
+        if not name:
+            InfoBar.error("错误", "请输入 Category 名称", parent=self)
+            return
+
+        config = self.main_window.ohmyopencode_config
+        if config is None:
+            config = {}
+            self.main_window.ohmyopencode_config = config
+
+        if "categories" not in config:
+            config["categories"] = {}
+
+        if not self.is_edit and name in config["categories"]:
+            InfoBar.error("错误", f'Category "{name}" 已存在', parent=self)
+            return
+
+        config["categories"][name] = {
+            "model": self.model_combo.currentText(),
+            "temperature": round(self.temp_slider.value() / 100, 1),
+            "description": self.desc_edit.toPlainText().strip(),
+        }
+
+        self.main_window.save_ohmyopencode_config()
+        self.accept()
+
+
+class PresetCategoryDialog(QDialog):
+    """预设 Category 选择对话框"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__(parent)
+        self.main_window = main_window
+
+        self.setWindowTitle("从预设添加 Category")
+        self.setMinimumWidth(500)
+        self._setup_ui()
+
+    def _setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setSpacing(16)
+
+        layout.addWidget(SubtitleLabel("选择预设 Category", self))
+
+        # 预设列表
+        self.list_widget = ListWidget(self)
+        for name, data in PRESET_CATEGORIES.items():
+            temp = data.get("temperature", 0.7)
+            desc = data.get("description", "")
+            self.list_widget.addItem(f"{name} (temp={temp}) - {desc}")
+        layout.addWidget(self.list_widget)
+
+        # 绑定模型
+        model_layout = QHBoxLayout()
+        model_layout.addWidget(BodyLabel("绑定模型:", self))
+        self.model_combo = ComboBox(self)
+        self._load_models()
+        model_layout.addWidget(self.model_combo)
+        layout.addLayout(model_layout)
+
+        # 按钮
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+
+        self.cancel_btn = PushButton("取消", self)
+        self.cancel_btn.clicked.connect(self.reject)
+        btn_layout.addWidget(self.cancel_btn)
+
+        self.add_btn = PrimaryPushButton("添加", self)
+        self.add_btn.clicked.connect(self._on_add)
+        btn_layout.addWidget(self.add_btn)
+
+        layout.addLayout(btn_layout)
+
+    def _load_models(self):
+        self.model_combo.clear()
+        registry = ModelRegistry(self.main_window.opencode_config)
+        models = registry.get_all_models()
+        self.model_combo.addItems(models)
+
+    def _on_add(self):
+        current = self.list_widget.currentItem()
+        if not current:
+            InfoBar.warning("提示", "请选择一个预设 Category", parent=self)
+            return
+
+        text = current.text()
+        name = text.split(" (temp=")[0]
+        preset = PRESET_CATEGORIES.get(name, {})
+
+        config = self.main_window.ohmyopencode_config
+        if config is None:
+            config = {}
+            self.main_window.ohmyopencode_config = config
+
+        if "categories" not in config:
+            config["categories"] = {}
+
+        if name in config["categories"]:
+            InfoBar.warning("提示", f'Category "{name}" 已存在', parent=self)
+            return
+
+        config["categories"][name] = {
+            "model": self.model_combo.currentText(),
+            "temperature": preset.get("temperature", 0.7),
+            "description": preset.get("description", ""),
+        }
+
+        self.main_window.save_ohmyopencode_config()
+        self.accept()
+
+
+# ==================== Skill 页面 ====================
+class SkillPage(BasePage):
+    """Skill 权限配置和 SKILL.md 创建页面"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__("Skill 管理", parent)
+        self.main_window = main_window
+        self._setup_ui()
+        self._load_data()
+
+    def _setup_ui(self):
+        # 说明卡片
+        desc_card = self.add_card("Skill 权限配置")
+        desc_layout = desc_card.layout()
+        desc_layout.addWidget(
+            BodyLabel(
+                "配置 Skill 的加载权限。Skill 是可复用的指令文件，Agent 可按需加载。",
+                desc_card,
+            )
+        )
+
+        # 权限列表工具栏
+        toolbar = QHBoxLayout()
+
+        self.add_btn = PrimaryPushButton(FIF.ADD, "添加权限", self)
+        self.add_btn.clicked.connect(self._on_add)
+        toolbar.addWidget(self.add_btn)
+
+        self.delete_btn = PushButton(FIF.DELETE, "删除", self)
+        self.delete_btn.clicked.connect(self._on_delete)
+        toolbar.addWidget(self.delete_btn)
+
+        toolbar.addStretch()
+        self.layout.addLayout(toolbar)
+
+        # 权限列表
+        self.table = TableWidget(self)
+        self.table.setColumnCount(2)
+        self.table.setHorizontalHeaderLabels(["模式", "权限"])
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.itemSelectionChanged.connect(self._on_select)
+        self.layout.addWidget(self.table)
+
+        # 编辑区域
+        edit_card = self.add_card("编辑权限")
+        edit_layout = edit_card.layout()
+
+        # 模式输入
+        pattern_layout = QHBoxLayout()
+        pattern_layout.addWidget(BodyLabel("模式:", edit_card))
+        self.pattern_edit = LineEdit(edit_card)
+        self.pattern_edit.setPlaceholderText("如: *, internal-*, my-skill")
+        pattern_layout.addWidget(self.pattern_edit)
+        edit_layout.addLayout(pattern_layout)
+
+        # 权限选择
+        perm_layout = QHBoxLayout()
+        perm_layout.addWidget(BodyLabel("权限:", edit_card))
+        self.perm_combo = ComboBox(edit_card)
+        self.perm_combo.addItems(["allow", "ask", "deny"])
+        perm_layout.addWidget(self.perm_combo)
+        perm_layout.addStretch()
+        edit_layout.addLayout(perm_layout)
+
+        # 保存按钮
+        save_btn = PrimaryPushButton("保存权限", edit_card)
+        save_btn.clicked.connect(self._on_save)
+        edit_layout.addWidget(save_btn)
+
+        # 创建 SKILL.md 卡片
+        create_card = self.add_card("创建 SKILL.md")
+        create_layout = create_card.layout()
+
+        # Skill 名称
+        name_layout = QHBoxLayout()
+        name_layout.addWidget(BodyLabel("Skill 名称:", create_card))
+        self.skill_name_edit = LineEdit(create_card)
+        self.skill_name_edit.setPlaceholderText(
+            "小写字母、数字、连字符，如: git-release"
+        )
+        name_layout.addWidget(self.skill_name_edit)
+        create_layout.addLayout(name_layout)
+
+        # Skill 描述
+        desc_layout2 = QHBoxLayout()
+        desc_layout2.addWidget(BodyLabel("描述:", create_card))
+        self.skill_desc_edit = LineEdit(create_card)
+        self.skill_desc_edit.setPlaceholderText("描述 Skill 的功能")
+        desc_layout2.addWidget(self.skill_desc_edit)
+        create_layout.addLayout(desc_layout2)
+
+        # Skill 内容
+        create_layout.addWidget(BodyLabel("Skill 内容 (Markdown):", create_card))
+        self.skill_content_edit = TextEdit(create_card)
+        self.skill_content_edit.setPlaceholderText(
+            "## What I do\n- 描述功能\n\n## Instructions\n- 具体指令"
+        )
+        self.skill_content_edit.setMaximumHeight(150)
+        create_layout.addWidget(self.skill_content_edit)
+
+        # 保存位置
+        loc_layout = QHBoxLayout()
+        loc_layout.addWidget(BodyLabel("保存位置:", create_card))
+        self.global_radio = RadioButton("全局 (~/.config/opencode/skill/)", create_card)
+        self.global_radio.setChecked(True)
+        loc_layout.addWidget(self.global_radio)
+        self.project_radio = RadioButton("项目 (.opencode/skill/)", create_card)
+        loc_layout.addWidget(self.project_radio)
+        loc_layout.addStretch()
+        create_layout.addLayout(loc_layout)
+
+        # 创建按钮
+        create_btn = PrimaryPushButton("创建 SKILL.md", create_card)
+        create_btn.clicked.connect(self._on_create_skill)
+        create_layout.addWidget(create_btn)
+
+        self.layout.addStretch()
+
+    def _load_data(self):
+        """加载 Skill 权限数据"""
+        self.table.setRowCount(0)
+        config = self.main_window.opencode_config or {}
+        permissions = config.get("permission", {}).get("skill", {})
+
+        if isinstance(permissions, dict):
+            for pattern, perm in permissions.items():
+                row = self.table.rowCount()
+                self.table.insertRow(row)
+                self.table.setItem(row, 0, QTableWidgetItem(pattern))
+                self.table.setItem(row, 1, QTableWidgetItem(perm))
+        elif isinstance(permissions, str):
+            row = self.table.rowCount()
+            self.table.insertRow(row)
+            self.table.setItem(row, 0, QTableWidgetItem("*"))
+            self.table.setItem(row, 1, QTableWidgetItem(permissions))
+
+    def _on_select(self):
+        row = self.table.currentRow()
+        if row >= 0:
+            pattern_item = self.table.item(row, 0)
+            perm_item = self.table.item(row, 1)
+            if pattern_item:
+                self.pattern_edit.setText(pattern_item.text())
+            if perm_item:
+                self.perm_combo.setCurrentText(perm_item.text())
+
+    def _on_add(self):
+        self.pattern_edit.setText("")
+        self.perm_combo.setCurrentText("ask")
+
+    def _on_delete(self):
+        row = self.table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择一个权限")
+            return
+
+        pattern = self.table.item(row, 0).text()
+        w = FluentMessageBox(
+            "确认删除", f'确定要删除 Skill 权限 "{pattern}" 吗？', self
+        )
+        if w.exec_():
+            config = self.main_window.opencode_config or {}
+            skill_perms = config.get("permission", {}).get("skill", {})
+            if isinstance(skill_perms, dict) and pattern in skill_perms:
+                del skill_perms[pattern]
+                self.main_window.save_opencode_config()
+                self._load_data()
+                self.show_success("成功", f'权限 "{pattern}" 已删除')
+
+    def _on_save(self):
+        pattern = self.pattern_edit.text().strip()
+        if not pattern:
+            self.show_warning("提示", "请输入模式")
+            return
+
+        config = self.main_window.opencode_config
+        if config is None:
+            config = {}
+            self.main_window.opencode_config = config
+
+        if "permission" not in config:
+            config["permission"] = {}
+        if "skill" not in config["permission"] or not isinstance(
+            config["permission"]["skill"], dict
+        ):
+            config["permission"]["skill"] = {}
+
+        config["permission"]["skill"][pattern] = self.perm_combo.currentText()
+        self.main_window.save_opencode_config()
+        self._load_data()
+        self.show_success("成功", f'Skill 权限 "{pattern}" 已保存')
+
+    def _on_create_skill(self):
+        name = self.skill_name_edit.text().strip()
+        desc = self.skill_desc_edit.text().strip()
+        content = self.skill_content_edit.toPlainText().strip()
+
+        if not name:
+            self.show_warning("提示", "请输入 Skill 名称")
+            return
+        if not desc:
+            self.show_warning("提示", "请输入 Skill 描述")
+            return
+
+        # 验证名称格式
+        import re
+
+        if not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", name):
+            self.show_error("错误", "Skill 名称格式错误！要求：小写字母、数字、连字符")
+            return
+
+        # 确定保存路径
+        if self.global_radio.isChecked():
+            base_path = Path.home() / ".config" / "opencode" / "skill"
+        else:
+            base_path = Path.cwd() / ".opencode" / "skill"
+
+        skill_dir = base_path / name
+        skill_file = skill_dir / "SKILL.md"
+
+        try:
+            skill_dir.mkdir(parents=True, exist_ok=True)
+            default_content = "## What I do\n- 描述功能\n\n## Instructions\n- 具体指令"
+            skill_content = f"""---
+name: {name}
+description: {desc}
+---
+
+{content if content else default_content}
+"""
+            with open(skill_file, "w", encoding="utf-8") as f:
+                f.write(skill_content)
+
+            self.show_success("成功", f"Skill 已创建: {skill_file}")
+        except Exception as e:
+            self.show_error("错误", f"创建失败: {e}")
+
+
+# ==================== Rules 页面 ====================
+class RulesPage(BasePage):
+    """Rules/Instructions 管理和 AGENTS.md 编辑页面"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__("Rules 管理", parent)
+        self.main_window = main_window
+        self._setup_ui()
+        self._load_data()
+
+    def _setup_ui(self):
+        # Instructions 配置卡片
+        inst_card = self.add_card("Instructions 配置")
+        inst_layout = inst_card.layout()
+
+        inst_layout.addWidget(
+            BodyLabel(
+                "配置额外的指令文件，这些文件会与 AGENTS.md 合并加载。", inst_card
+            )
+        )
+
+        # Instructions 列表
+        self.inst_list = ListWidget(inst_card)
+        self.inst_list.setMaximumHeight(120)
+        inst_layout.addWidget(self.inst_list)
+
+        # 添加输入
+        add_layout = QHBoxLayout()
+        self.inst_path_edit = LineEdit(inst_card)
+        self.inst_path_edit.setPlaceholderText(
+            "文件路径，如: CONTRIBUTING.md, docs/*.md"
+        )
+        add_layout.addWidget(self.inst_path_edit)
+
+        add_btn = PushButton(FIF.ADD, "添加", inst_card)
+        add_btn.clicked.connect(self._on_add_instruction)
+        add_layout.addWidget(add_btn)
+
+        del_btn = PushButton(FIF.DELETE, "删除", inst_card)
+        del_btn.clicked.connect(self._on_delete_instruction)
+        add_layout.addWidget(del_btn)
+
+        inst_layout.addLayout(add_layout)
+
+        # 快捷路径
+        quick_layout = QHBoxLayout()
+        quick_layout.addWidget(BodyLabel("快捷:", inst_card))
+        for path in ["CONTRIBUTING.md", "docs/*.md", ".cursor/rules/*.md"]:
+            btn = PushButton(path, inst_card)
+            btn.clicked.connect(lambda checked, p=path: self.inst_path_edit.setText(p))
+            quick_layout.addWidget(btn)
+        quick_layout.addStretch()
+        inst_layout.addLayout(quick_layout)
+
+        # 保存按钮
+        save_inst_btn = PrimaryPushButton("保存 Instructions", inst_card)
+        save_inst_btn.clicked.connect(self._on_save_instructions)
+        inst_layout.addWidget(save_inst_btn)
+
+        # AGENTS.md 编辑卡片
+        agents_card = self.add_card("AGENTS.md 编辑")
+        agents_layout = agents_card.layout()
+
+        # 位置选择
+        loc_layout = QHBoxLayout()
+        loc_layout.addWidget(BodyLabel("编辑位置:", agents_card))
+        self.global_radio = RadioButton("全局", agents_card)
+        self.global_radio.setChecked(True)
+        self.global_radio.clicked.connect(self._load_agents_md)
+        loc_layout.addWidget(self.global_radio)
+        self.project_radio = RadioButton("项目", agents_card)
+        self.project_radio.clicked.connect(self._load_agents_md)
+        loc_layout.addWidget(self.project_radio)
+        loc_layout.addStretch()
+        agents_layout.addLayout(loc_layout)
+
+        # 路径显示
+        self.path_label = CaptionLabel("", agents_card)
+        agents_layout.addWidget(self.path_label)
+
+        # 编辑器
+        self.agents_edit = TextEdit(agents_card)
+        self.agents_edit.setMinimumHeight(200)
+        agents_layout.addWidget(self.agents_edit)
+
+        # 按钮
+        btn_layout = QHBoxLayout()
+        save_btn = PrimaryPushButton("保存 AGENTS.md", agents_card)
+        save_btn.clicked.connect(self._on_save_agents_md)
+        btn_layout.addWidget(save_btn)
+
+        reload_btn = PushButton("重新加载", agents_card)
+        reload_btn.clicked.connect(self._load_agents_md)
+        btn_layout.addWidget(reload_btn)
+
+        template_btn = PushButton("使用模板", agents_card)
+        template_btn.clicked.connect(self._use_template)
+        btn_layout.addWidget(template_btn)
+
+        btn_layout.addStretch()
+        agents_layout.addLayout(btn_layout)
+
+        self.layout.addStretch()
+
+        # 初始加载
+        self._load_agents_md()
+
+    def _load_data(self):
+        """加载 Instructions 列表"""
+        self.inst_list.clear()
+        config = self.main_window.opencode_config or {}
+        instructions = config.get("instructions", [])
+        for path in instructions:
+            self.inst_list.addItem(path)
+
+    def _on_add_instruction(self):
+        path = self.inst_path_edit.text().strip()
+        if not path:
+            self.show_warning("提示", "请输入文件路径")
+            return
+
+        config = self.main_window.opencode_config
+        if config is None:
+            config = {}
+            self.main_window.opencode_config = config
+
+        instructions = config.setdefault("instructions", [])
+        if path not in instructions:
+            instructions.append(path)
+            self._load_data()
+            self.inst_path_edit.setText("")
+
+    def _on_delete_instruction(self):
+        current = self.inst_list.currentItem()
+        if not current:
+            self.show_warning("提示", "请先选择一个路径")
+            return
+
+        path = current.text()
+        config = self.main_window.opencode_config or {}
+        instructions = config.get("instructions", [])
+        if path in instructions:
+            instructions.remove(path)
+            self._load_data()
+
+    def _on_save_instructions(self):
+        self.main_window.save_opencode_config()
+        self.show_success("成功", "Instructions 配置已保存")
+
+    def _get_agents_path(self) -> Path:
+        if self.global_radio.isChecked():
+            return Path.home() / ".config" / "opencode" / "AGENTS.md"
+        else:
+            return Path.cwd() / "AGENTS.md"
+
+    def _load_agents_md(self):
+        path = self._get_agents_path()
+        self.path_label.setText(f"路径: {path}")
+
+        if path.exists():
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    content = f.read()
+                self.agents_edit.setPlainText(content)
+            except Exception as e:
+                self.agents_edit.setPlainText(f"# 读取失败: {e}")
+        else:
+            self.agents_edit.setPlainText(
+                '# AGENTS.md 文件不存在\n# 点击"使用模板"创建新文件'
+            )
+
+    def _on_save_agents_md(self):
+        path = self._get_agents_path()
+        content = self.agents_edit.toPlainText()
+
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(content)
+            self.show_success("成功", f"AGENTS.md 已保存: {path}")
+        except Exception as e:
+            self.show_error("错误", f"保存失败: {e}")
+
+    def _use_template(self):
+        template = """# Project Rules
+
+This is a project-specific rules file for OpenCode.
+
+## Project Structure
+- `src/` - Source code
+- `tests/` - Test files
+- `docs/` - Documentation
+
+## Code Standards
+- Use TypeScript with strict mode enabled
+- Follow existing code patterns
+- Write tests for new features
+
+## Conventions
+- Use meaningful variable names
+- Add comments for complex logic
+- Keep functions small and focused
+"""
+        self.agents_edit.setPlainText(template)
+
+
+# ==================== Compaction 页面 ====================
+class CompactionPage(BasePage):
+    """上下文压缩配置页面"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__("Compaction 配置", parent)
+        self.main_window = main_window
+        self._setup_ui()
+        self._load_data()
+
+    def _setup_ui(self):
+        # 说明卡片
+        desc_card = self.add_card("上下文压缩 (Compaction)")
+        desc_layout = desc_card.layout()
+
+        desc_layout.addWidget(
+            BodyLabel(
+                "上下文压缩用于在会话上下文接近满时自动压缩，以节省 tokens 并保持会话连续性。",
+                desc_card,
+            )
+        )
+
+        # auto 选项
+        self.auto_check = CheckBox(
+            "自动压缩 (auto) - 当上下文已满时自动压缩会话", desc_card
+        )
+        self.auto_check.setChecked(True)
+        desc_layout.addWidget(self.auto_check)
+
+        # prune 选项
+        self.prune_check = CheckBox(
+            "修剪旧输出 (prune) - 删除旧的工具输出以节省 tokens", desc_card
+        )
+        self.prune_check.setChecked(True)
+        desc_layout.addWidget(self.prune_check)
+
+        # 保存按钮
+        save_btn = PrimaryPushButton("保存设置", desc_card)
+        save_btn.clicked.connect(self._on_save)
+        desc_layout.addWidget(save_btn)
+
+        # 配置预览卡片
+        preview_card = self.add_card("配置预览")
+        preview_layout = preview_card.layout()
+
+        self.preview_edit = TextEdit(preview_card)
+        self.preview_edit.setReadOnly(True)
+        self.preview_edit.setMaximumHeight(150)
+        preview_layout.addWidget(self.preview_edit)
+
+        self.layout.addStretch()
+
+        # 连接信号更新预览
+        self.auto_check.stateChanged.connect(self._update_preview)
+        self.prune_check.stateChanged.connect(self._update_preview)
+
+    def _load_data(self):
+        """加载 Compaction 配置"""
+        config = self.main_window.opencode_config or {}
+        compaction = config.get("compaction", {})
+
+        self.auto_check.setChecked(compaction.get("auto", True))
+        self.prune_check.setChecked(compaction.get("prune", True))
+
+        self._update_preview()
+
+    def _update_preview(self):
+        """更新配置预览"""
+        import json
+
+        config = {
+            "compaction": {
+                "auto": self.auto_check.isChecked(),
+                "prune": self.prune_check.isChecked(),
+            }
+        }
+        self.preview_edit.setPlainText(json.dumps(config, indent=2, ensure_ascii=False))
+
+    def _on_save(self):
+        config = self.main_window.opencode_config
+        if config is None:
+            config = {}
+            self.main_window.opencode_config = config
+
+        config["compaction"] = {
+            "auto": self.auto_check.isChecked(),
+            "prune": self.prune_check.isChecked(),
+        }
+
+        self.main_window.save_opencode_config()
+        self._update_preview()
+        self.show_success("成功", "上下文压缩配置已保存")
+
+
+# ==================== Import 页面 ====================
+class ImportPage(BasePage):
+    """外部配置导入页面"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__("外部导入", parent)
+        self.main_window = main_window
+        self.import_service = ImportService()
+        self._setup_ui()
+
+    def _setup_ui(self):
+        # 检测到的配置卡片
+        detect_card = self.add_card("检测到的外部配置")
+        detect_layout = detect_card.layout()
+
+        # 刷新按钮
+        refresh_btn = PrimaryPushButton(FIF.SYNC, "刷新检测", detect_card)
+        refresh_btn.clicked.connect(self._refresh_scan)
+        detect_layout.addWidget(refresh_btn)
+
+        # 配置列表
+        self.config_table = TableWidget(detect_card)
+        self.config_table.setColumnCount(3)
+        self.config_table.setHorizontalHeaderLabels(["来源", "配置路径", "状态"])
+        self.config_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.config_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.config_table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.config_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.config_table.itemSelectionChanged.connect(self._on_select)
+        self.config_table.setMaximumHeight(180)
+        detect_layout.addWidget(self.config_table)
+
+        # 预览卡片
+        preview_card = self.add_card("配置预览与转换结果")
+        preview_layout = preview_card.layout()
+
+        # 原始配置预览
+        preview_layout.addWidget(BodyLabel("原始配置:", preview_card))
+        self.preview_edit = TextEdit(preview_card)
+        self.preview_edit.setReadOnly(True)
+        self.preview_edit.setMaximumHeight(120)
+        preview_layout.addWidget(self.preview_edit)
+
+        # 转换结果预览
+        preview_layout.addWidget(BodyLabel("转换为 OpenCode 格式:", preview_card))
+        self.convert_edit = TextEdit(preview_card)
+        self.convert_edit.setReadOnly(True)
+        self.convert_edit.setMaximumHeight(120)
+        preview_layout.addWidget(self.convert_edit)
+
+        # 按钮
+        btn_layout = QHBoxLayout()
+
+        preview_btn = PushButton("预览转换", preview_card)
+        preview_btn.clicked.connect(self._preview_convert)
+        btn_layout.addWidget(preview_btn)
+
+        import_btn = PrimaryPushButton("导入到 OpenCode", preview_card)
+        import_btn.clicked.connect(self._import_selected)
+        btn_layout.addWidget(import_btn)
+
+        btn_layout.addStretch()
+        preview_layout.addLayout(btn_layout)
+
+        self.layout.addStretch()
+
+        # 初始扫描
+        self._refresh_scan()
+
+    def _refresh_scan(self):
+        """刷新扫描外部配置"""
+        self.config_table.setRowCount(0)
+        results = self.import_service.scan_external_configs()
+
+        for key, info in results.items():
+            row = self.config_table.rowCount()
+            self.config_table.insertRow(row)
+            self.config_table.setItem(row, 0, QTableWidgetItem(key))
+            self.config_table.setItem(row, 1, QTableWidgetItem(info["path"]))
+            status = "已检测" if info["exists"] else "未找到"
+            self.config_table.setItem(row, 2, QTableWidgetItem(status))
+
+    def _on_select(self):
+        """选中配置时显示预览"""
+        row = self.config_table.currentRow()
+        if row < 0:
+            return
+
+        source = self.config_table.item(row, 0).text()
+        results = self.import_service.scan_external_configs()
+
+        if source in results and results[source]["data"]:
+            import json
+
+            self.preview_edit.setPlainText(
+                json.dumps(results[source]["data"], indent=2, ensure_ascii=False)
+            )
+            self.convert_edit.setPlainText("")
+        else:
+            self.preview_edit.setPlainText("无数据")
+            self.convert_edit.setPlainText("")
+
+    def _preview_convert(self):
+        """预览转换结果"""
+        row = self.config_table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择要转换的配置")
+            return
+
+        source = self.config_table.item(row, 0).text()
+        results = self.import_service.scan_external_configs()
+
+        if source in results and results[source]["data"]:
+            source_type = results[source].get("type", "")
+            converted = self.import_service.convert_to_opencode(
+                source_type, results[source]["data"]
+            )
+            if converted:
+                import json
+
+                self.convert_edit.setPlainText(
+                    json.dumps(converted, indent=2, ensure_ascii=False)
+                )
+            else:
+                self.show_warning("提示", "无法转换此配置格式")
+
+    def _import_selected(self):
+        """导入选中的配置"""
+        row = self.config_table.currentRow()
+        if row < 0:
+            self.show_warning("提示", "请先选择要导入的配置")
+            return
+
+        source = self.config_table.item(row, 0).text()
+        results = self.import_service.scan_external_configs()
+
+        if source not in results or not results[source]["data"]:
+            self.show_warning("提示", "所选配置不存在或为空")
+            return
+
+        source_type = results[source].get("type", "")
+        converted = self.import_service.convert_to_opencode(
+            source_type, results[source]["data"]
+        )
+
+        if not converted:
+            self.show_warning("提示", "无法转换此配置格式")
+            return
+
+        # 确认导入
+        provider_count = len(converted.get("provider", {}))
+        perm_count = len(converted.get("permission", {}))
+
+        w = FluentMessageBox(
+            "确认导入",
+            f"将导入以下配置:\n• Provider: {provider_count} 个\n• 权限: {perm_count} 个\n\n是否继续?",
+            self,
+        )
+        if not w.exec_():
+            return
+
+        # 合并配置
+        config = self.main_window.opencode_config
+        if config is None:
+            config = {}
+            self.main_window.opencode_config = config
+
+        for provider_name, provider_data in converted.get("provider", {}).items():
+            if provider_name in config.get("provider", {}):
+                w2 = FluentMessageBox(
+                    "冲突", f'Provider "{provider_name}" 已存在，是否覆盖?', self
+                )
+                if not w2.exec_():
+                    continue
+            config.setdefault("provider", {})[provider_name] = provider_data
+
+        for tool, perm in converted.get("permission", {}).items():
+            config.setdefault("permission", {})[tool] = perm
+
+        # 保存
+        if self.main_window.save_opencode_config():
+            self.show_success("成功", f"已导入 {source} 的配置")
+
+
+# ==================== Backup 对话框 ====================
+class BackupDialog(QDialog):
+    """备份恢复对话框"""
+
+    def __init__(self, main_window, parent=None):
+        super().__init__(parent)
+        self.main_window = main_window
+        self.backup_manager = main_window.backup_manager
+
+        self.setWindowTitle("备份管理")
+        self.setMinimumSize(600, 400)
+        self._setup_ui()
+        self._load_backups()
+
+    def _setup_ui(self):
+        layout = QVBoxLayout(self)
+        layout.setSpacing(16)
+
+        # 工具栏
+        toolbar = QHBoxLayout()
+
+        backup_opencode_btn = PrimaryPushButton(FIF.SAVE, "备份 OpenCode", self)
+        backup_opencode_btn.clicked.connect(self._backup_opencode)
+        toolbar.addWidget(backup_opencode_btn)
+
+        backup_ohmy_btn = PushButton(FIF.SAVE, "备份 Oh My OpenCode", self)
+        backup_ohmy_btn.clicked.connect(self._backup_ohmyopencode)
+        toolbar.addWidget(backup_ohmy_btn)
+
+        toolbar.addStretch()
+
+        refresh_btn = PushButton(FIF.SYNC, "刷新", self)
+        refresh_btn.clicked.connect(self._load_backups)
+        toolbar.addWidget(refresh_btn)
+
+        layout.addLayout(toolbar)
+
+        # 备份列表
+        layout.addWidget(SubtitleLabel("备份列表", self))
+
+        self.backup_table = TableWidget(self)
+        self.backup_table.setColumnCount(4)
+        self.backup_table.setHorizontalHeaderLabels(
+            ["配置文件", "时间", "标签", "路径"]
+        )
+        self.backup_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.backup_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.backup_table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.backup_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        layout.addWidget(self.backup_table)
+
+        # 操作按钮
+        btn_layout = QHBoxLayout()
+
+        restore_btn = PrimaryPushButton("恢复选中备份", self)
+        restore_btn.clicked.connect(self._restore_backup)
+        btn_layout.addWidget(restore_btn)
+
+        delete_btn = PushButton(FIF.DELETE, "删除备份", self)
+        delete_btn.clicked.connect(self._delete_backup)
+        btn_layout.addWidget(delete_btn)
+
+        btn_layout.addStretch()
+
+        close_btn = PushButton("关闭", self)
+        close_btn.clicked.connect(self.accept)
+        btn_layout.addWidget(close_btn)
+
+        layout.addLayout(btn_layout)
+
+    def _load_backups(self):
+        """加载备份列表"""
+        self.backup_table.setRowCount(0)
+        backups = self.backup_manager.list_backups()
+
+        for backup in backups:
+            row = self.backup_table.rowCount()
+            self.backup_table.insertRow(row)
+            self.backup_table.setItem(row, 0, QTableWidgetItem(backup["name"]))
+            self.backup_table.setItem(row, 1, QTableWidgetItem(backup["timestamp"]))
+            self.backup_table.setItem(row, 2, QTableWidgetItem(backup["tag"]))
+            self.backup_table.setItem(row, 3, QTableWidgetItem(str(backup["path"])))
+
+    def _backup_opencode(self):
+        """备份 OpenCode 配置"""
+        path = self.backup_manager.backup(
+            ConfigPaths.get_opencode_config(), tag="manual"
+        )
+        if path:
+            InfoBar.success("成功", f"已备份到: {path}", parent=self)
+            self._load_backups()
+        else:
+            InfoBar.error("错误", "备份失败", parent=self)
+
+    def _backup_ohmyopencode(self):
+        """备份 Oh My OpenCode 配置"""
+        path = self.backup_manager.backup(
+            ConfigPaths.get_ohmyopencode_config(), tag="manual"
+        )
+        if path:
+            InfoBar.success("成功", f"已备份到: {path}", parent=self)
+            self._load_backups()
+        else:
+            InfoBar.error("错误", "备份失败", parent=self)
+
+    def _restore_backup(self):
+        """恢复备份"""
+        row = self.backup_table.currentRow()
+        if row < 0:
+            InfoBar.warning("提示", "请先选择一个备份", parent=self)
+            return
+
+        backup_path = Path(self.backup_table.item(row, 3).text())
+        config_name = self.backup_table.item(row, 0).text()
+
+        # 确定目标路径
+        if "opencode" in config_name and "oh-my" not in config_name:
+            target_path = ConfigPaths.get_opencode_config()
+        else:
+            target_path = ConfigPaths.get_ohmyopencode_config()
+
+        w = FluentMessageBox(
+            "确认恢复",
+            f"确定要恢复此备份吗？\n当前配置将被覆盖（会先自动备份）。",
+            self,
+        )
+        if w.exec_():
+            if self.backup_manager.restore(backup_path, target_path):
+                InfoBar.success("成功", "备份已恢复", parent=self)
+                # 重新加载配置
+                if target_path == ConfigPaths.get_opencode_config():
+                    self.main_window.opencode_config = ConfigManager.load_json(
+                        target_path
+                    )
+                else:
+                    self.main_window.ohmyopencode_config = ConfigManager.load_json(
+                        target_path
+                    )
+            else:
+                InfoBar.error("错误", "恢复失败", parent=self)
+
+    def _delete_backup(self):
+        """删除备份"""
+        row = self.backup_table.currentRow()
+        if row < 0:
+            InfoBar.warning("提示", "请先选择一个备份", parent=self)
+            return
+
+        backup_path = Path(self.backup_table.item(row, 3).text())
+
+        w = FluentMessageBox("确认删除", "确定要删除此备份吗？", self)
+        if w.exec_():
+            if self.backup_manager.delete_backup(backup_path):
+                InfoBar.success("成功", "备份已删除", parent=self)
+                self._load_backups()
+            else:
+                InfoBar.error("错误", "删除失败", parent=self)
 
 
 # ==================== 程序入口 ====================
@@ -2426,14 +4030,14 @@ def main():
     )
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_EnableHighDpiScaling)
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_UseHighDpiPixmaps)
-    
+
     app = QApplication(sys.argv)
     app.setApplicationName("OpenCode Config Manager")
     app.setApplicationVersion(APP_VERSION)
-    
+
     window = MainWindow()
     window.show()
-    
+
     sys.exit(app.exec_())
 
 
