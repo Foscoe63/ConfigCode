@@ -13157,7 +13157,7 @@ class SkillDiscovery:
 class SkillMarket:
     """Skill 市场 - 内置常用 Skills 列表"""
 
-    # 内置 Skill 列表（综合版 - Anthropic官方 + ComposioHQ + 社区）
+    # 内置 Skill 列表（仅 Anthropic 官方 Skills - 已验证可用）
     FEATURED_SKILLS = [
         # UI/UX 和设计类
         {
@@ -13217,14 +13217,6 @@ class SkillMarket:
             "tags": ["skill", "creator", "development"],
             "path": "skills/skill-creator",
         },
-        {
-            "name": "changelog-generator",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "changelog_generator_desc",
-            "category": "dev_tools",
-            "tags": ["changelog", "git", "automation"],
-            "path": "changelog-generator",
-        },
         # 创意和媒体类
         {
             "name": "algorithmic-art",
@@ -13241,22 +13233,6 @@ class SkillMarket:
             "category": "creative",
             "tags": ["slack", "gif", "creative"],
             "path": "skills/slack-gif-creator",
-        },
-        {
-            "name": "image-enhancer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "image_enhancer_desc",
-            "category": "media",
-            "tags": ["image", "enhancement", "quality"],
-            "path": "image-enhancer",
-        },
-        {
-            "name": "video-downloader",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "video_downloader_desc",
-            "category": "media",
-            "tags": ["video", "download", "youtube"],
-            "path": "video-downloader",
         },
         # 文档和沟通类
         {
@@ -13282,90 +13258,6 @@ class SkillMarket:
             "category": "documentation",
             "tags": ["communication", "internal", "team"],
             "path": "skills/internal-comms",
-        },
-        {
-            "name": "content-research-writer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "content_research_writer_desc",
-            "category": "communication",
-            "tags": ["content", "research", "writing"],
-            "path": "content-research-writer",
-        },
-        {
-            "name": "meeting-insights-analyzer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "meeting_insights_analyzer_desc",
-            "category": "communication",
-            "tags": ["meeting", "insights", "analysis"],
-            "path": "meeting-insights-analyzer",
-        },
-        {
-            "name": "twitter-algorithm-optimizer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "twitter_algorithm_optimizer_desc",
-            "category": "communication",
-            "tags": ["twitter", "social", "optimization"],
-            "path": "twitter-algorithm-optimizer",
-        },
-        # 商业和营销类
-        {
-            "name": "competitive-ads-extractor",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "competitive_ads_extractor_desc",
-            "category": "business",
-            "tags": ["competitive", "ads", "marketing"],
-            "path": "competitive-ads-extractor",
-        },
-        {
-            "name": "domain-name-brainstormer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "domain_name_brainstormer_desc",
-            "category": "business",
-            "tags": ["domain", "naming", "brainstorm"],
-            "path": "domain-name-brainstormer",
-        },
-        # 生产力和组织类
-        {
-            "name": "file-organizer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "file_organizer_desc",
-            "category": "productivity",
-            "tags": ["file", "organization", "management"],
-            "path": "file-organizer",
-        },
-        {
-            "name": "invoice-organizer",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "invoice_organizer_desc",
-            "category": "productivity",
-            "tags": ["invoice", "finance", "organization"],
-            "path": "invoice-organizer",
-        },
-        {
-            "name": "raffle-winner-picker",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "raffle_winner_picker_desc",
-            "category": "productivity",
-            "tags": ["raffle", "random", "picker"],
-            "path": "raffle-winner-picker",
-        },
-        # 职业发展类
-        {
-            "name": "tailored-resume-generator",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "tailored_resume_generator_desc",
-            "category": "career",
-            "tags": ["resume", "career", "job"],
-            "path": "tailored-resume-generator",
-        },
-        # 集成和连接类
-        {
-            "name": "connect-apps",
-            "repo": "ComposioHQ/awesome-claude-skills",
-            "description": "connect_apps_desc",
-            "category": "integration",
-            "tags": ["integration", "apps", "automation"],
-            "path": "connect-apps",
         },
     ]
 
@@ -13474,11 +13366,21 @@ class SkillMarketDialog(MessageBoxBase):
         browse_more_layout = QHBoxLayout()
         browse_more_layout.addStretch()
 
-        browse_more_label = HyperlinkLabel(self.widget)
-        browse_more_label.setUrl("https://skillsmp.com/")
-        browse_more_label.setText(tr("skill.market_dialog.browse_more"))
-        browse_more_label.setToolTip("访问 SkillsMP.com 浏览更多社区技能")
-        browse_more_layout.addWidget(browse_more_label)
+        # SkillsMP 链接
+        skillsmp_label = HyperlinkLabel(self.widget)
+        skillsmp_label.setUrl("https://skillsmp.com/")
+        skillsmp_label.setText("🌐 SkillsMP.com")
+        skillsmp_label.setToolTip("访问 SkillsMP.com 浏览更多社区技能")
+        browse_more_layout.addWidget(skillsmp_label)
+
+        browse_more_layout.addSpacing(20)
+
+        # ComposioHQ 链接
+        composio_label = HyperlinkLabel(self.widget)
+        composio_label.setUrl("https://github.com/ComposioHQ/awesome-claude-skills")
+        composio_label.setText("🌐 ComposioHQ Skills")
+        composio_label.setToolTip("访问 ComposioHQ 浏览更多社区技能")
+        browse_more_layout.addWidget(composio_label)
 
         browse_more_layout.addStretch()
 
