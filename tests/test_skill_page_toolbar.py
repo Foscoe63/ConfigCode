@@ -29,22 +29,22 @@ def skill_module(monkeypatch):
     from PyQt5.QtWidgets import QApplication
 
     app = QApplication.instance() or QApplication([])
-    import opencode_config_manager_fluent as occm
+    import configcode_fluent as configcode
 
     monkeypatch.setattr(
-        occm.SkillDiscovery, "discover_all", classmethod(lambda cls: [])
+        configcode.SkillDiscovery, "discover_all", classmethod(lambda cls: [])
     )
-    return app, occm
+    return app, configcode
 
 
 def test_skill_page_toolbar_buttons_fit_at_narrow_width(skill_module):
-    app, occm = skill_module
+    app, configcode = skill_module
     from qfluentwidgets import FlowLayout, PushButton
 
-    previous_language = occm._lang_manager._current_language
-    occm._lang_manager._current_language = "en_US"
+    previous_language = configcode._lang_manager._current_language
+    configcode._lang_manager._current_language = "en_US"
     try:
-        page = occm.SkillPage(
+        page = configcode.SkillPage(
             SimpleNamespace(opencode_config={}, ohmyopencode_config={})
         )
         page.resize(540, 650)
@@ -53,10 +53,10 @@ def test_skill_page_toolbar_buttons_fit_at_narrow_width(skill_module):
             app.processEvents()
         try:
             expected = {
-                occm.tr("skill.skill_market"),
-                occm.tr("skill.install_skill"),
-                occm.tr("skill.check_updates"),
-                occm.tr("skill.refresh"),
+                configcode.tr("skill.skill_market"),
+                configcode.tr("skill.install_skill"),
+                configcode.tr("skill.check_updates"),
+                configcode.tr("skill.refresh"),
             }
             buttons = [
                 button
@@ -73,4 +73,4 @@ def test_skill_page_toolbar_buttons_fit_at_narrow_width(skill_module):
         finally:
             page.close()
     finally:
-        occm._lang_manager._current_language = previous_language
+        configcode._lang_manager._current_language = previous_language

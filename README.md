@@ -1,7 +1,7 @@
-# OpenCode Config Manager
+# ConfigCode
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/fe4b0399-1cf8-4617-b45d-469cd656f8e0" alt="OCCM Logo" width="180" height="180">
+  <img src="https://github.com/user-attachments/assets/fe4b0399-1cf8-4617-b45d-469cd656f8e0" alt="ConfigCode Logo" width="180" height="180">
 </p>
 
 <p align="center">
@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/releases"><img src="https://img.shields.io/github/v/release/icysaintdx/OpenCode-Config-Manager?style=flat-square&color=blue" alt="Release"></a>
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/blob/main/LICENSE"><img src="https://img.shields.io/github/license/icysaintdx/OpenCode-Config-Manager?style=flat-square" alt="License"></a>
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/stargazers"><img src="https://img.shields.io/github/stars/icysaintdx/OpenCode-Config-Manager?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/releases/latest"><img src="https://img.shields.io/github/downloads/icysaintdx/OpenCode-Config-Manager/total?style=flat-square&color=green" alt="Downloads"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/releases"><img src="https://img.shields.io/github/v/release/Foscoe63/OpenCodeConfig?style=flat-square&color=blue" alt="Release"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Foscoe63/OpenCodeConfig?style=flat-square" alt="License"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/stargazers"><img src="https://img.shields.io/github/stars/Foscoe63/OpenCodeConfig?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/releases/latest"><img src="https://img.shields.io/github/downloads/Foscoe63/OpenCodeConfig/total?style=flat-square&color=green" alt="Downloads"></a>
 </p>
 
 <p align="center">
@@ -48,13 +48,13 @@
 - **macOS Stability** — Robust config saves, JSONC parsing with trailing-comma tolerance, and comment-preserving in-place edits
 - **Unified Provider/Model Flows** — Consistent model management across desktop and web with clearer fetch error messages (Cloudflare 1010 vs. invalid API key)
 - **Regression Tests** — Added tests for JSONC parsing, model-fetch parsing, web provider fetch, and locale/i18n integrity
-- **CI & Docs** — Added pytest CI workflow, documented OCCM Web source setup/testing, and installed full web requirements in web builds
+- **CI & Docs** — Added pytest CI workflow, documented ConfigCode Web source setup/testing, and installed full web requirements in web builds
 - **English Codebase** — Source comments, docstrings, UI strings, scripts, and CI workflow translated to English; Chinese translations preserved in `locales/zh_CN.json`
 - **Complete Bilingual Locales** — Filled all 24 missing `en_US` keys plus 15 keys missing from both locales; desktop translations now fall back to English and validate saved language preferences
 
 ### 🎨 v1.8.0 Highlights (Recap)
 
-### 🆕 OCCM Web Edition
+### 🆕 ConfigCode Web Edition
 - **Full Web Interface** — 17 pages, NiceGUI-based, browser access with glassmorphism CSS design system
 - **Custom Config Path** — `--config-dir` CLI arg / `OPENCODE_CONFIG_DIR` env var / auto-open browser
 - **Cross-Platform Builds** — Windows exe / macOS zip / Linux tar.gz, unified release with desktop
@@ -266,38 +266,38 @@
 
 ### Method 1: Download Pre-compiled Version (Recommended)
 
-Download the executable file for your platform from [Releases](https://github.com/icysaintdx/OpenCode-Config-Manager/releases):
+Download the executable file for your platform from [Releases](https://github.com/Foscoe63/OpenCodeConfig/releases):
 
 | Platform | File | Description |
 |----------|------|-------------|
-| Windows | `OpenCodeConfigManager_windows.exe` | Single file version, double-click to run |
-| macOS | `OpenCode-Config-Manager-MacOS.dmg` | DMG image, drag to Applications |
-| Linux | `OpenCode-Config-Manager-Linux-x64.tar.gz` | Extract and run |
+| Windows | `ConfigCode_windows.exe` | Single file version, double-click to run |
+| macOS | `ConfigCode-MacOS.dmg` | DMG image, drag to Applications |
+| Linux | `ConfigCode-Linux-x64.tar.gz` | Extract and run |
 
 ### Method 2: Run from Source
 
 ```bash
 # Clone repository
-git clone https://github.com/icysaintdx/OpenCode-Config-Manager.git
-cd OpenCode-Config-Manager
+git clone https://github.com/Foscoe63/OpenCodeConfig.git
+cd OpenCodeConfig
 
 # Install dependencies
 pip install -r requirements.txt
 
 # Run
-python opencode_config_manager_fluent.py
+python configcode_fluent.py
 ```
 
-### Method 3: Run OCCM Web from Source
+### Method 3: Run ConfigCode Web from Source
 
-OCCM Web requires Python 3.11+.
+ConfigCode Web requires Python 3.11+.
 
 ```bash
 # Install web dependencies
 pip install -r requirements_web.txt
 
 # Run the web UI (http://127.0.0.1:8080 by default)
-python -m occm_web
+python -m configcode_web
 ```
 
 **System Requirements**: Python 3.8+ (desktop) / Python 3.11+ (web)
@@ -310,18 +310,18 @@ Requires Python 3.11+ and macOS (Apple Silicon or Intel).
 # Install build dependencies
 pip install PyQt5 PyQt-Fluent-Widgets requests pyinstaller
 
-# Build the .app bundle (output: dist/OCCM_v1.8.1.app)
-pyinstaller --noconfirm --clean OCCM_v1.8.1.spec
+# Build the .app bundle (output: dist/ConfigCode_v1.8.1.app)
+pyinstaller --noconfirm --clean ConfigCode_v1.8.1.spec
 
 # Clear extended attributes and ad-hoc sign with entitlements
-xattr -cr dist/OCCM_v1.8.1.app
-codesign --force --deep --sign - --entitlements entitlements.plist dist/OCCM_v1.8.1.app
-codesign -vvv dist/OCCM_v1.8.1.app
+xattr -cr dist/ConfigCode_v1.8.1.app
+codesign --force --deep --sign - --entitlements entitlements.plist dist/ConfigCode_v1.8.1.app
+codesign -vvv dist/ConfigCode_v1.8.1.app
 
-# Install into /Applications as OCCM.app
-cp -R dist/OCCM_v1.8.1.app /Applications/OCCM.app
-xattr -cr /Applications/OCCM.app
-codesign --verify --deep --strict /Applications/OCCM.app
+# Install into /Applications as ConfigCode.app
+cp -R dist/ConfigCode_v1.8.1.app /Applications/ConfigCode.app
+xattr -cr /Applications/ConfigCode.app
+codesign --verify --deep --strict /Applications/ConfigCode.app
 ```
 
 ---
@@ -384,7 +384,7 @@ According to [OpenCode Official Documentation](https://opencode.ai/docs/models/)
 - 🌐 English Codebase - Translated source comments, docstrings, UI strings, scripts, and CI workflow to English; preserved zh_CN translations and completed en_US locale keys
 
 **[v1.8.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.8.0)** - 2026-02-17
-- 🌐 OCCM Web Edition - Full 17-page web interface with NiceGUI, glassmorphism CSS, cross-platform builds
+- 🌐 ConfigCode Web Edition - Full 17-page web interface with NiceGUI, glassmorphism CSS, cross-platform builds
 - 🐛 Issue Fixes - Provider save crash (#1), web scroll jank, multiple web page fixes
 - 📦 Unified CI - Desktop + Web 6-platform artifacts in single GitHub Release
 

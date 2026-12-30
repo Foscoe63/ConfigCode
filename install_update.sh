@@ -1,32 +1,32 @@
 #!/bin/bash
-# OCCM automatic install/update script
+# ConfigCode automatic install/update script
 
 set -e
 
 INSTALL_DIR="/Applications"
-FINAL_APP_NAME="OCCM.app"
+FINAL_APP_NAME="ConfigCode.app"
 OLD_APP="$INSTALL_DIR/$FINAL_APP_NAME"
 
 echo "=========================================="
-echo "OCCM Installer / Updater"
+echo "ConfigCode Installer / Updater"
 echo "=========================================="
 
-# Locate OCCM*.app (supports versioned app names)
+# Locate ConfigCode*.app (supports versioned app names)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NEW_APP=""
 
-# Try several possible locations using a wildcard for OCCM*.app
-if [ -n "$(find "$SCRIPT_DIR" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
-    NEW_APP=$(find "$SCRIPT_DIR" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null | head -1)
-elif [ -n "$(find "$SCRIPT_DIR/.." -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
-    NEW_APP=$(find "$SCRIPT_DIR/.." -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null | head -1)
-elif [ -n "$(find "/Volumes/OCCM" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
-    NEW_APP=$(find "/Volumes/OCCM" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null | head -1)
-elif [ -n "$(find "/Volumes/OpenCode Config Manager" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
-    NEW_APP=$(find "/Volumes/OpenCode Config Manager" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null | head -1)
+# Try several possible locations using a wildcard for ConfigCode*.app
+if [ -n "$(find "$SCRIPT_DIR" -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null)" ]; then
+    NEW_APP=$(find "$SCRIPT_DIR" -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null | head -1)
+elif [ -n "$(find "$SCRIPT_DIR/.." -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null)" ]; then
+    NEW_APP=$(find "$SCRIPT_DIR/.." -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null | head -1)
+elif [ -n "$(find "/Volumes/ConfigCode" -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null)" ]; then
+    NEW_APP=$(find "/Volumes/ConfigCode" -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null | head -1)
+elif [ -n "$(find "/Volumes/ConfigCode" -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null)" ]; then
+    NEW_APP=$(find "/Volumes/ConfigCode" -maxdepth 1 -name "ConfigCode*.app" -type d 2>/dev/null | head -1)
 else
     # Search the current and parent directories (supports deeper nesting)
-    FOUND=$(find "$SCRIPT_DIR" "$SCRIPT_DIR/.." -maxdepth 2 -name "OCCM*.app" -type d 2>/dev/null | head -1)
+    FOUND=$(find "$SCRIPT_DIR" "$SCRIPT_DIR/.." -maxdepth 2 -name "ConfigCode*.app" -type d 2>/dev/null | head -1)
     if [ -n "$FOUND" ]; then
         NEW_APP="$FOUND"
     fi
@@ -34,17 +34,17 @@ fi
 
 # Check whether an application was found
 if [ -z "$NEW_APP" ] || [ ! -d "$NEW_APP" ]; then
-    echo "❌ Error: could not find OCCM*.app"
+    echo "❌ Error: could not find ConfigCode*.app"
     echo ""
     echo "Try the following:"
-    echo "  1. Drag OCCM.app into the /Applications folder manually"
-    echo "  2. Make sure this script is in the same folder as OCCM*.app"
+    echo "  1. Drag ConfigCode.app into the /Applications folder manually"
+    echo "  2. Make sure this script is in the same folder as ConfigCode*.app"
     echo "  3. Run this script from the mounted DMG volume"
     echo ""
     echo "Searched paths:"
     echo "  - $SCRIPT_DIR"
-    echo "  - /Volumes/OCCM"
-    echo "  - /Volumes/OpenCode Config Manager"
+    echo "  - /Volumes/ConfigCode"
+    echo "  - /Volumes/ConfigCode"
     echo ""
     echo "Debug info:"
     ls -la "$SCRIPT_DIR" 2>/dev/null || echo "  Unable to list the current directory"
@@ -78,7 +78,7 @@ if [ -d "$OLD_APP" ]; then
         exit 0
     fi
 else
-    echo "First-time OCCM installation"
+    echo "First-time ConfigCode installation"
 fi
 
 # Copy the new version (renamed to the standard app name)
@@ -94,17 +94,17 @@ if [ -d "$OLD_APP" ]; then
     echo ""
     echo "✓ Installation complete!"
     echo ""
-    echo "You can now launch OCCM from:"
+    echo "You can now launch ConfigCode from:"
     echo "  - Launchpad"
     echo "  - Applications folder"
     echo "  - Spotlight search"
     echo ""
     echo "If you see an \"app is damaged\" error, run:"
-    echo "  xattr -cr /Applications/OCCM.app"
+    echo "  xattr -cr /Applications/ConfigCode.app"
     echo "=========================================="
 else
     echo ""
     echo "❌ Installation failed"
-    echo "Please drag OCCM.app into the Applications folder manually"
+    echo "Please drag ConfigCode.app into the Applications folder manually"
     exit 1
 fi

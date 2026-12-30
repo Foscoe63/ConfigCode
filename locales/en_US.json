@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "OpenCode Config Manager",
+    "title": "ConfigCode",
     "version": "Version"
   },
   "menu": {
@@ -97,7 +97,7 @@
   },
   "home": {
     "title": "Home",
-    "welcome": "Welcome to OpenCode Config Manager",
+    "welcome": "Welcome to ConfigCode",
     "config_status": "Config Status",
     "opencode_config": "OpenCode Config",
     "ohmyopencode_config": "Oh My OpenCode Config",
@@ -751,7 +751,7 @@
     "tab_usage": "Usage Guide",
     "tab_options": "Options/Variants",
     "priority_title": "Configuration Priority Order (High to Low)",
-    "usage_title": "OpenCode Config Manager Usage Guide",
+    "usage_title": "ConfigCode Usage Guide",
     "options_title": "Options vs Variants Explanation",
     "priority_content": "1. Remote Configuration\n   Configuration obtained through API or remote server\n   Highest priority, overrides all local configurations\n\n2. Global Configuration\n   Location: ~/.config/opencode/opencode.json\n   Default configuration affecting all projects\n\n3. Custom Configuration\n   Configuration file specified via --config parameter\n   Used for specific scenario configuration overrides\n\n4. Project Configuration\n   Location: <project root>/opencode.json\n   Project-level configuration, affects current project only\n\n5. .opencode Directory Configuration\n   Location: <project root>/.opencode/config.json\n   Hidden configuration directory within project\n\n6. Inline Configuration\n   Configuration specified directly via command line parameters\n   Lowest priority, but most flexible\n\nConfiguration Merge Rules:\n- Higher priority configurations override lower priority ones with the same name\n- Unspecified configuration items inherit values from lower priorities\n- Provider and Model configurations are deeply merged",
     "usage_content": "1. Provider Management\n   Add custom API providers\n   Configure API addresses and keys\n   Support multiple SDKs: @ai-sdk/anthropic, @ai-sdk/openai, etc.\n\n2. Model Management\n   Add models under Provider\n   Support quick selection of preset common models\n   Configure model parameters (context limits, output limits, etc.)\n\n3. Agent Management (Oh My OpenCode)\n   Configure Agents for different purposes\n   Bind configured Provider/Model\n   Support preset Agent templates\n\n4. Category Management (Oh My OpenCode)\n   Configure task categories\n   Set Temperature for different categories\n   Bind corresponding models\n\n5. Permission Management\n   Configure tool usage permissions\n   allow: Allow usage\n   ask: Ask each time\n   deny: Deny usage\n\n6. External Import\n   Detect configurations from Claude Code and other tools\n   One-click import of existing configurations\n\nNotes:\n- Please click Save button after modifications\n- Recommend regular backup of configuration files\n- Agent/Category models must be configured Provider/Model",

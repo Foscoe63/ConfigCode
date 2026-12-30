@@ -1,7 +1,7 @@
-# OpenCode Config Manager
+# ConfigCode
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/fe4b0399-1cf8-4617-b45d-469cd656f8e0" alt="OCCM Logo" width="180" height="180">
+  <img src="https://github.com/user-attachments/assets/fe4b0399-1cf8-4617-b45d-469cd656f8e0" alt="ConfigCode Logo" width="180" height="180">
 </p>
 
 <p align="center">
@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/releases"><img src="https://img.shields.io/github/v/release/icysaintdx/OpenCode-Config-Manager?style=flat-square&color=blue" alt="Release"></a>
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/blob/main/LICENSE"><img src="https://img.shields.io/github/license/icysaintdx/OpenCode-Config-Manager?style=flat-square" alt="License"></a>
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/stargazers"><img src="https://img.shields.io/github/stars/icysaintdx/OpenCode-Config-Manager?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/icysaintdx/OpenCode-Config-Manager/releases/latest"><img src="https://img.shields.io/github/downloads/icysaintdx/OpenCode-Config-Manager/total?style=flat-square&color=green" alt="Downloads"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/releases"><img src="https://img.shields.io/github/v/release/Foscoe63/OpenCodeConfig?style=flat-square&color=blue" alt="Release"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Foscoe63/OpenCodeConfig?style=flat-square" alt="License"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/stargazers"><img src="https://img.shields.io/github/stars/Foscoe63/OpenCodeConfig?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/Foscoe63/OpenCodeConfig/releases/latest"><img src="https://img.shields.io/github/downloads/Foscoe63/OpenCodeConfig/total?style=flat-square&color=green" alt="Downloads"></a>
 </p>
 
 <p align="center">
@@ -48,13 +48,13 @@
 - **macOS 稳定性** — 配置保存更稳健，JSONC 解析支持尾随逗号，原地修改保留注释
 - **统一 Provider/Model 流程** — 桌面端与 Web 端模型管理一致，模型获取错误提示更清晰（区分 Cloudflare 1010 与 API Key 无效）
 - **回归测试** — 新增 JSONC 解析、模型获取解析、Web Provider 获取测试与语言文件/i18n 完整性测试
-- **CI 与文档** — 新增 pytest CI 工作流，补充 OCCM Web 源码运行/测试文档，并让 Web 构建安装完整依赖
+- **CI 与文档** — 新增 pytest CI 工作流，补充 ConfigCode Web 源码运行/测试文档，并让 Web 构建安装完整依赖
 - **英文代码库** — 源码注释、文档字符串、UI 硬编码文本、脚本与 CI 工作流已翻译为英文；中文翻译保留在 `locales/zh_CN.json`
 - **完善双语本地化** — 补全 24 个缺失的 `en_US` 键及 15 个中英文均缺失的键；桌面端支持英文回退并校验已保存语言
 
 ### 🎨 v1.8.0 版本回顾
 
-### 🆕 OCCM Web版
+### 🆕 ConfigCode Web版
 - **全新Web端** — 17个页面，基于NiceGUI框架，浏览器访问，glassmorphism风格CSS设计系统
 - **自定义配置路径** — `--config-dir`命令行参数 / `OPENCODE_CONFIG_DIR`环境变量 / 自动打开浏览器
 - **跨平台构建** — Windows exe / macOS zip / Linux tar.gz，与桌面版统一发布
@@ -304,38 +304,38 @@
 
 ### 方式一：下载预编译版本 (推荐）
 
-从 [Releases](https://github.com/icysaintdx/OpenCode-Config-Manager/releases) 下载对应平台的可执行文件：
+从 [Releases](https://github.com/Foscoe63/OpenCodeConfig/releases) 下载对应平台的可执行文件：
 
 | 平台 | 文件 | 说明 |
 |------|------|------|
-| Windows | `OpenCodeConfigManager_windows.exe` | 单文件版 双击运行 |
-| macOS | `OpenCode-Config-Manager-MacOS.dmg` | DMG 镜像 拖入应用程序 |
-| Linux | `OpenCode-Config-Manager-Linux-x64.tar.gz` | 解压后运行 |
+| Windows | `ConfigCode_windows.exe` | 单文件版 双击运行 |
+| macOS | `ConfigCode-MacOS.dmg` | DMG 镜像 拖入应用程序 |
+| Linux | `ConfigCode-Linux-x64.tar.gz` | 解压后运行 |
 
 ### 方式二：从源码运行
 
 ```bash
 # 克隆仓库
-git clone https://github.com/icysaintdx/OpenCode-Config-Manager.git
-cd OpenCode-Config-Manager
+git clone https://github.com/Foscoe63/OpenCodeConfig.git
+cd OpenCodeConfig
 
 # 安装依赖
 pip install -r requirements.txt
 
 # 运行
-python opencode_config_manager_fluent.py
+python configcode_fluent.py
 ```
 
-### 方式三：从源码运行 OCCM Web
+### 方式三：从源码运行 ConfigCode Web
 
-OCCM Web 需要 Python 3.11+。
+ConfigCode Web 需要 Python 3.11+。
 
 ```bash
 # 安装 Web 依赖
 pip install -r requirements_web.txt
 
 # 启动 Web 界面（默认 http://127.0.0.1:8080）
-python -m occm_web
+python -m configcode_web
 ```
 
 **系统要求**：Python 3.8+（桌面端）/ Python 3.11+（Web 端）
@@ -400,7 +400,7 @@ python -m occm_web
 - 🌐 英文代码库 — 源码注释、文档字符串、UI 文本、脚本与 CI 工作流翻译为英文；保留 zh_CN 翻译并补全 en_US 语言键
 
 **[v1.8.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.8.0)** - 2026-02-17
-- 🌐 OCCM Web版 - 全新17页面Web端，NiceGUI框架，glassmorphism CSS，跨平台构建
+- 🌐 ConfigCode Web版 - 全新17页面Web端，NiceGUI框架，glassmorphism CSS，跨平台构建
 - 🐛 Issue修复 - Provider保存崩溃(#1)、Web滚动卡顿、多项Web页面修复
 - 📦 统一CI - 桌面版+Web版6平台产物统一发布到同一个GitHub Release
 

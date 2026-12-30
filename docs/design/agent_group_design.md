@@ -593,7 +593,7 @@ class AgentGroupEditDialog(QDialog):
 ### 5.2 文件结构
 
 ```
-opencode_config_manager_fluent.py
+configcode_fluent.py
 ├── class AgentGroupManager          # 新增
 ├── class AgentGroupWidget           # 新增
 ├── class AgentGroupDialog           # 新增
@@ -611,7 +611,7 @@ opencode_config_manager_fluent.py
 
 ### 5.3 代码插入位置
 
-在 `opencode_config_manager_fluent.py` 中：
+在 `configcode_fluent.py` 中：
 
 1. **AgentGroupManager类** - 插入到第200行左右（数据类定义之后）
 2. **AgentGroupWidget组件** - 插入到第15000行左右（Agent配置页面之前）

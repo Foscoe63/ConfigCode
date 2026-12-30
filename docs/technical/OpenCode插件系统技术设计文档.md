@@ -9,7 +9,7 @@
 ## 一、背景与目标
 
 ### 1.1 背景
-OpenCode是一个开源的AI编码助手，支持通过插件系统扩展功能。当前OpenCode Config Manager已支持Provider、Model、MCP、Agent、Skill等配置管理，但缺少对OpenCode官方插件系统的可视化管理功能。
+OpenCode是一个开源的AI编码助手，支持通过插件系统扩展功能。当前ConfigCode已支持Provider、Model、MCP、Agent、Skill等配置管理，但缺少对OpenCode官方插件系统的可视化管理功能。
 
 ### 1.2 目标
 - 实现OpenCode插件的可视化管理界面
@@ -406,7 +406,7 @@ PRESET_PLUGINS = [
 ## 八、相关文件
 
 ### 8.1 核心代码文件
-- `opencode_config_manager_fluent.py`：主程序文件
+- `configcode_fluent.py`：主程序文件
 - 新增：`PluginManager`类（约200行）
 - 新增：`PluginPage`类（约300行）
 - 新增：`PluginInstallDialog`类（约150行）

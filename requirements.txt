@@ -1,4 +1,4 @@
-# OpenCode Config Manager
+# ConfigCode
 # Python 3.8+ required (desktop app; see requirements_web.txt for the web UI)
 
 # Core dependencies

@@ -1,0 +1,259 @@
+/* ============================================
+   ConfigCode Web — Unified Design System
+   Dark-first, glassmorphism-inspired theme
+   ============================================ */
+
+/* --- CSS Variables --- */
+:root {
+  --configcode-primary: #6366f1;
+  --configcode-primary-light: #818cf8;
+  --configcode-primary-dark: #4f46e5;
+  --configcode-accent: #22d3ee;
+  --configcode-surface: rgba(255,255,255,0.03);
+  --configcode-surface-hover: rgba(255,255,255,0.07);
+  --configcode-border: rgba(255,255,255,0.08);
+  --configcode-text: rgba(255,255,255,0.87);
+  --configcode-text-secondary: rgba(255,255,255,0.5);
+  --configcode-radius: 12px;
+  --configcode-radius-sm: 8px;
+  --configcode-shadow: 0 4px 24px rgba(0,0,0,0.12);
+  --configcode-gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  --configcode-gradient-2: linear-gradient(135deg, #06b6d4 0%, #22d3ee 100%);
+  --configcode-gradient-3: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  --configcode-gradient-4: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+}
+
+body.body--light {
+  --configcode-surface: rgba(0,0,0,0.02);
+  --configcode-surface-hover: rgba(0,0,0,0.05);
+  --configcode-border: rgba(0,0,0,0.08);
+  --configcode-text: rgba(0,0,0,0.87);
+  --configcode-text-secondary: rgba(0,0,0,0.5);
+  --configcode-shadow: 0 4px 24px rgba(0,0,0,0.06);
+}
+
+/* --- Header --- */
+.q-header {
+  border-bottom: 1px solid var(--configcode-border) !important;
+}
+body.body--dark .q-header {
+  background: rgba(17,17,27,0.97) !important;
+}
+body.body--light .q-header {
+  background: rgba(255,255,255,0.97) !important;
+}
+
+/* --- Sidebar / Drawer --- */
+.q-drawer {
+  border-right: 1px solid var(--configcode-border) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+body.body--dark .q-drawer {
+  background: rgba(17,17,27,0.98) !important;
+}
+body.body--light .q-drawer {
+  background: rgba(248,250,252,0.98) !important;
+}
+.configcode-nav-group-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 16px 12px 4px 12px;
+  opacity: 0.45;
+}
+.configcode-nav-btn {
+  border-radius: var(--configcode-radius-sm) !important;
+  margin: 1px 4px !important;
+  font-weight: 450 !important;
+  font-size: 0.82rem !important;
+}
+.configcode-nav-btn:hover {
+  background: var(--configcode-surface-hover) !important;
+}
+.configcode-nav-btn.configcode-nav-active {
+  background: rgba(99,102,241,0.15) !important;
+  color: var(--configcode-primary-light) !important;
+  font-weight: 600 !important;
+}
+
+/* --- Cards --- */
+.configcode-card {
+  border-radius: var(--configcode-radius) !important;
+  border: 1px solid var(--configcode-border) !important;
+  box-shadow: var(--configcode-shadow) !important;
+}
+body.body--dark .configcode-card {
+  background: rgba(30,30,46,0.6) !important;
+}
+body.body--light .configcode-card {
+  background: rgba(255,255,255,0.85) !important;
+}
+.configcode-card:hover {
+  border-color: rgba(99,102,241,0.2) !important;
+}
+
+/* --- Stat Cards (gradient) --- */
+.configcode-stat-card {
+  border-radius: var(--configcode-radius) !important;
+  padding: 20px 24px !important;
+  color: white !important;
+  position: relative;
+  overflow: hidden;
+  min-width: 180px;
+}
+.configcode-stat-card::after {
+  content: '';
+  position: absolute;
+  top: -20px; right: -20px;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+}
+.configcode-stat-card .stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.configcode-stat-card .stat-label {
+  font-size: 0.8rem;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+
+/* --- Tables --- */
+.configcode-table .q-table__top,
+.configcode-table .q-table__bottom {
+  border-color: var(--configcode-border) !important;
+}
+.configcode-table {
+  border-radius: var(--configcode-radius) !important;
+  overflow: hidden !important;
+  border: 1px solid var(--configcode-border) !important;
+}
+body.body--dark .configcode-table thead th {
+  background: rgba(99,102,241,0.08) !important;
+}
+body.body--light .configcode-table thead th {
+  background: rgba(99,102,241,0.05) !important;
+}
+body.body--dark .configcode-table tbody tr:hover td {
+  background: rgba(255,255,255,0.03) !important;
+}
+
+/* --- Dialogs --- */
+.configcode-dialog {
+  border-radius: var(--configcode-radius) !important;
+  border: 1px solid var(--configcode-border) !important;
+}
+body.body--dark .configcode-dialog {
+  background: rgba(30,30,46,0.98) !important;
+}
+
+/* --- Toolbar / Button Groups --- */
+.configcode-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+/* --- Expansion Panels --- */
+.configcode-expansion {
+  border-radius: var(--configcode-radius) !important;
+  border: 1px solid var(--configcode-border) !important;
+  margin-bottom: 8px !important;
+  overflow: hidden !important;
+}
+body.body--dark .configcode-expansion {
+  background: rgba(30,30,46,0.4) !important;
+}
+body.body--light .configcode-expansion {
+  background: rgba(255,255,255,0.7) !important;
+}
+
+/* --- Inline Edit Rows --- */
+.configcode-inline-row {
+  border-radius: var(--configcode-radius-sm) !important;
+  padding: 8px 12px !important;
+  border: 1px solid transparent !important;
+}
+.configcode-inline-row:hover {
+  background: var(--configcode-surface-hover) !important;
+  border-color: var(--configcode-border) !important;
+}
+
+/* --- Page Title --- */
+.configcode-page-title {
+  font-size: 1.5rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  margin-bottom: 20px !important;
+}
+
+/* --- Tabs --- */
+.configcode-tabs .q-tab {
+  border-radius: var(--configcode-radius-sm) var(--configcode-radius-sm) 0 0 !important;
+}
+
+/* --- Chips --- */
+.configcode-chip-ok {
+  background: rgba(16,185,129,0.15) !important;
+  color: #34d399 !important;
+}
+.configcode-chip-off {
+  background: var(--configcode-surface) !important;
+  color: var(--configcode-text-secondary) !important;
+}
+
+/* --- Page Scroll Fix --- */
+.q-page {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  min-height: 0 !important;
+}
+.q-page-container {
+  overflow: visible !important;
+}
+.nicegui-content {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* --- Scrollbar --- */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(99,102,241,0.4); }
+
+/* --- Smooth transitions --- */
+.q-btn { transition: background 0.15s ease, color 0.15s ease !important; }
+
+/* --- Add row area --- */
+.configcode-add-row {
+  border-radius: var(--configcode-radius-sm);
+  padding: 12px 16px;
+  border: 1px dashed var(--configcode-border);
+  margin-top: 12px;
+}
+body.body--dark .configcode-add-row {
+  background: rgba(99,102,241,0.04);
+}
+body.body--light .configcode-add-row {
+  background: rgba(99,102,241,0.02);
+}
+
+/* --- Status card --- */
+.configcode-status-card {
+  border-radius: var(--configcode-radius) !important;
+  border: 1px solid var(--configcode-border) !important;
+  padding: 16px 20px !important;
+}
+body.body--dark .configcode-status-card {
+  background: rgba(30,30,46,0.5) !important;
+}
+body.body--light .configcode-status-card {
+  background: rgba(255,255,255,0.8) !important;
+}

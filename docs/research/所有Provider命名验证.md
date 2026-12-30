@@ -117,6 +117,6 @@ sdk="@ai-sdk/google"
 
 ---
 
-**文档维护者**: OpenCode Config Manager开发团队  
+**文档维护者**: ConfigCode开发团队  
 **验证时间**: 2026-01-28  
 **文档版本**: v1.0.0

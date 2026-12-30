@@ -87,7 +87,7 @@ OpenCode配置 → 导出 → Gemini配置
 ```
 
 **导出流程**：
-1. 在OpenCode Config Manager中配置Provider和Model
+1. 在ConfigCode中配置Provider和Model
 2. 点击"CLI导出"页面
 3. 选择目标工具（Claude Code / Codex / Gemini）
 4. 预览生成的配置文件
@@ -104,7 +104,7 @@ OpenCode配置 → 导出 → Gemini配置
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                  OpenCode Config Manager                 │
+│                  ConfigCode                 │
 │                                                          │
 │  ┌────────────────────┐      ┌────────────────────┐   │
 │  │  原生Provider配置   │      │   CLI工具导出      │   │
@@ -341,7 +341,7 @@ NativeProviderConfig(
 ## 相关文件
 
 ### 需要修改的文件
-- `opencode_config_manager_fluent.py`
+- `configcode_fluent.py`
   - 移除 `modelListUrl` 相关代码（第1493, 5072, 6278, 8115, 8145, 8152行）
   - 修改智谱GLM配置（第673-691行）
   - 清理非标准字段的写入逻辑

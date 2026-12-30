@@ -758,7 +758,7 @@
 5. 添加"从auth.json导入"功能
 
 **文件**:
-- `opencode_config_manager_fluent.py` - AuthManager类
+- `configcode_fluent.py` - AuthManager类
 
 ---
 
@@ -775,7 +775,7 @@
 6. 添加"获取模型列表"功能
 
 **文件**:
-- `opencode_config_manager_fluent.py` - NativeProviderPage类
+- `configcode_fluent.py` - NativeProviderPage类
 
 ---
 
@@ -793,7 +793,7 @@
 7. 添加"刷新模型列表"功能
 
 **文件**:
-- `opencode_config_manager_fluent.py` - 新增ModelListFetcher类
+- `configcode_fluent.py` - 新增ModelListFetcher类
 
 ---
 
@@ -808,7 +808,7 @@
 4. 添加配置说明和文档链接
 
 **文件**:
-- `opencode_config_manager_fluent.py` - NATIVE_PROVIDERS常量
+- `configcode_fluent.py` - NATIVE_PROVIDERS常量
 
 ---
 
@@ -927,6 +927,6 @@
 
 ---
 
-**文档维护者**: OpenCode Config Manager开发团队  
+**文档维护者**: ConfigCode开发团队  
 **最后更新**: 2026-01-27  
 **文档版本**: v1.0.0

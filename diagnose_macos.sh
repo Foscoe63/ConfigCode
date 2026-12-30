@@ -1,16 +1,16 @@
 #!/bin/bash
-# OCCM macOS startup diagnostics script
+# ConfigCode macOS startup diagnostics script
 
 echo "=========================================="
-echo "OCCM macOS Startup Diagnostics Tool"
+echo "ConfigCode macOS Startup Diagnostics Tool"
 echo "=========================================="
 
-APP_PATH="/Applications/OCCM.app"
+APP_PATH="/Applications/ConfigCode.app"
 
 # 1. Check whether the application is installed
 if [ ! -d "$APP_PATH" ]; then
     echo "❌ Application is not installed in /Applications/"
-    echo "Please drag OCCM.app into the Applications folder"
+    echo "Please drag ConfigCode.app into the Applications folder"
     exit 1
 fi
 
@@ -61,10 +61,10 @@ else
     echo "❌ Application failed to start"
     echo ""
     echo "Check system logs for detailed errors:"
-    echo "  log show --predicate 'process == \"OCCM\"' --last 1m"
+    echo "  log show --predicate 'process == \"ConfigCode\"' --last 1m"
     echo ""
     echo "Or check crash logs:"
-    echo "  ~/Library/Logs/OCCM/"
+    echo "  ~/Library/Logs/ConfigCode/"
 fi
 
 echo ""

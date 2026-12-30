@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from occm_core.model_fetch_utils import build_models_fetch_error_message
+from configcode_core.model_fetch_utils import build_models_fetch_error_message
 
 
 def test_403_cloudflare_1010_not_reported_as_expired_key() -> None:

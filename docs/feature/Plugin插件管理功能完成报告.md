@@ -8,7 +8,7 @@
 
 ## 一、功能概述
 
-本次更新为OpenCode Config Manager新增了**Plugin插件管理功能**，支持可视化管理OpenCode官方插件系统，包括npm插件的安装、卸载、查看，以及预设插件市场的一键安装功能。
+本次更新为ConfigCode新增了**Plugin插件管理功能**，支持可视化管理OpenCode官方插件系统，包括npm插件的安装、卸载、查看，以及预设插件市场的一键安装功能。
 
 ---
 
@@ -128,7 +128,7 @@ self.main_window.save_opencode_config()
 
 ### 4.1 查看已安装插件
 
-1. 打开OpenCode Config Manager
+1. 打开ConfigCode
 2. 点击左侧导航栏的"Plugin"
 3. 查看插件列表
 
@@ -234,14 +234,14 @@ self.main_window.save_opencode_config()
 - **MainWindow集成**: 3行
 
 ### 7.2 修改文件
-- `opencode_config_manager_fluent.py` - 新增593行
+- `configcode_fluent.py` - 新增593行
 
 ---
 
 ## 八、相关文件
 
 ### 8.1 核心代码文件
-- `opencode_config_manager_fluent.py` (Line 18978-19570)
+- `configcode_fluent.py` (Line 18978-19570)
   - PluginConfig数据类
   - PluginManager管理器
   - PRESET_PLUGINS常量

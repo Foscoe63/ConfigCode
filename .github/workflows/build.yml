@@ -56,7 +56,7 @@ jobs:
       - name: 4. Build with PyInstaller
         run: |
           pyinstaller `
-            --name "OCCM_${{ env.TAG_NAME }}" `
+            --name "ConfigCode_${{ env.TAG_NAME }}" `
             --onefile `
             --windowed `
             --noconsole `
@@ -98,18 +98,18 @@ jobs:
             --icon "assets/icon.ico" `
             --noconfirm `
             --clean `
-            opencode_config_manager_fluent.py
+            configcode_fluent.py
 
       - name: 5. Rename exe file
         run: |
           cd dist
-          Rename-Item "OCCM_${{ env.TAG_NAME }}.exe" "OCCM_${{ env.TAG_NAME }}-Windows-x64.exe"
+          Rename-Item "ConfigCode_${{ env.TAG_NAME }}.exe" "ConfigCode_${{ env.TAG_NAME }}-Windows-x64.exe"
 
       - name: 6. Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-build
-          path: dist/OCCM_${{ env.TAG_NAME }}-Windows-x64.exe
+          path: dist/ConfigCode_${{ env.TAG_NAME }}-Windows-x64.exe
 
   # ==================== macOS Build ====================
   build-macos:
@@ -148,7 +148,7 @@ jobs:
       - name: 4. Build with PyInstaller
         run: |
           pyinstaller \
-            --name "OCCM_${{ env.TAG_NAME }}" \
+            --name "ConfigCode_${{ env.TAG_NAME }}" \
             --onedir \
             --windowed \
             --noconsole \
@@ -173,7 +173,7 @@ jobs:
             --exclude-module PyQt5.QtGamepad \
             --noconfirm \
             --strip \
-            opencode_config_manager_fluent.py
+            configcode_fluent.py
         shell: /bin/bash -e {0}
         env:
           pythonLocation: /Users/runner/hostedtoolcache/Python/3.11.11/arm64
@@ -185,11 +185,11 @@ jobs:
       - name: 5. Clear extended attributes + sign .app bundle (using entitlements)
         run: |
           # Clear macOS extended attributes to fully resolve "app is damaged" warnings
-          xattr -cr dist/OCCM_${{ env.TAG_NAME }}.app
+          xattr -cr dist/ConfigCode_${{ env.TAG_NAME }}.app
           # Sign using entitlements.plist (supports macOS 15.5 + M4 chips)
-          codesign --force --deep --sign - --entitlements entitlements.plist dist/OCCM_${{ env.TAG_NAME }}.app
+          codesign --force --deep --sign - --entitlements entitlements.plist dist/ConfigCode_${{ env.TAG_NAME }}.app
           # Verify signature
-          codesign -vvv dist/OCCM_${{ env.TAG_NAME }}.app
+          codesign -vvv dist/ConfigCode_${{ env.TAG_NAME }}.app
         shell: /bin/bash -e {0}
 
       - name: 6. Build DMG image (includes automatic install script)
@@ -201,7 +201,7 @@ jobs:
           mkdir -p dmg_contents
           
           # Copy .app
-          cp -R "dist/OCCM_${{ env.TAG_NAME }}.app" dmg_contents/
+          cp -R "dist/ConfigCode_${{ env.TAG_NAME }}.app" dmg_contents/
           
           # Create install script launcher
           cat > dmg_contents/Install.command << 'EOFINSTALL'
@@ -221,46 +221,46 @@ jobs:
           
           # Create README
           cat > dmg_contents/README.txt << 'EOFREADME'
-          OCCM - OpenCode Config Manager
+          ConfigCode
           
           Installation:
           1. Double-click "Install.command" to install automatically (recommended)
-          2. Or drag OCCM.app into the Applications folder manually
+          2. Or drag ConfigCode.app into the Applications folder manually
           
           If you see "app is damaged" or it fails to launch:
           1. Open Terminal
-          2. Run: xattr -cr /Applications/OCCM.app
+          2. Run: xattr -cr /Applications/ConfigCode.app
           3. Relaunch the app
           
           Diagnostics:
           - Double-click diagnose_macos.sh to run diagnostics
           
-          More help: https://github.com/icysaintdx/OpenCode-Config-Manager
+          More help: https://github.com/Foscoe63/OpenCodeConfig
           EOFREADME
           
           # Remove old DMG to avoid conflicts
-          rm -rf dist/OCCM_${{ env.TAG_NAME }}.dmg
+          rm -rf dist/ConfigCode_${{ env.TAG_NAME }}.dmg
           
           # Generate standard macOS DMG image with drag-to-install layout
           create-dmg \
-            --volname "OCCM ${{ env.TAG_NAME }}" \
+            --volname "ConfigCode ${{ env.TAG_NAME }}" \
             --window-size 800 500 \
             --icon-size 100 \
-            --icon "OCCM_${{ env.TAG_NAME }}.app" 200 200 \
+            --icon "ConfigCode_${{ env.TAG_NAME }}.app" 200 200 \
             --app-drop-link 600 200 \
-            --hide-extension "OCCM_${{ env.TAG_NAME }}.app" \
+            --hide-extension "ConfigCode_${{ env.TAG_NAME }}.app" \
             --volicon "assets/icon.icns" \
             --no-internet-enable \
-            "dist/OCCM_${{ env.TAG_NAME }}.dmg" \
+            "dist/ConfigCode_${{ env.TAG_NAME }}.dmg" \
             "dmg_contents/"
         shell: /bin/bash -e {0}
 
       - name: 7. Sign DMG file (fix invalid signature issue)
         run: |
           # Sign the DMG file itself to prevent create-dmg from invalidating the signature
-          codesign --force --sign - "dist/OCCM_${{ env.TAG_NAME }}.dmg"
+          codesign --force --sign - "dist/ConfigCode_${{ env.TAG_NAME }}.dmg"
           # Verify DMG signature
-          codesign -vvv "dist/OCCM_${{ env.TAG_NAME }}.dmg" || echo "DMG signature verification complete"
+          codesign -vvv "dist/ConfigCode_${{ env.TAG_NAME }}.dmg" || echo "DMG signature verification complete"
         shell: /bin/bash -e {0}
 
       - name: 8. Package ZIP version (ready to use + includes install scripts)
@@ -268,51 +268,51 @@ jobs:
           cd dist
           
           # Create directory structure with complete tools
-          mkdir -p "OCCM_${{ env.TAG_NAME }}-macOS"
+          mkdir -p "ConfigCode_${{ env.TAG_NAME }}-macOS"
           
           # Copy application bundle
-          cp -R "OCCM_${{ env.TAG_NAME }}.app" "OCCM_${{ env.TAG_NAME }}-macOS/"
+          cp -R "ConfigCode_${{ env.TAG_NAME }}.app" "ConfigCode_${{ env.TAG_NAME }}-macOS/"
           
           # Copy install script
-          cp ../install_update.sh "OCCM_${{ env.TAG_NAME }}-macOS/"
-          chmod +x "OCCM_${{ env.TAG_NAME }}-macOS/install_update.sh"
+          cp ../install_update.sh "ConfigCode_${{ env.TAG_NAME }}-macOS/"
+          chmod +x "ConfigCode_${{ env.TAG_NAME }}-macOS/install_update.sh"
           
           # Copy diagnostics script
-          cp ../diagnose_macos.sh "OCCM_${{ env.TAG_NAME }}-macOS/"
-          chmod +x "OCCM_${{ env.TAG_NAME }}-macOS/diagnose_macos.sh"
+          cp ../diagnose_macos.sh "ConfigCode_${{ env.TAG_NAME }}-macOS/"
+          chmod +x "ConfigCode_${{ env.TAG_NAME }}-macOS/diagnose_macos.sh"
           
           # Create install launcher
-          cat > "OCCM_${{ env.TAG_NAME }}-macOS/Install.command" << 'EOFINSTALL'
+          cat > "ConfigCode_${{ env.TAG_NAME }}-macOS/Install.command" << 'EOFINSTALL'
           #!/bin/bash
           cd "$(dirname "$0")"
           ./install_update.sh
           EOFINSTALL
-          chmod +x "OCCM_${{ env.TAG_NAME }}-macOS/Install.command"
+          chmod +x "ConfigCode_${{ env.TAG_NAME }}-macOS/Install.command"
           
           # Copy README
-          cat > "OCCM_${{ env.TAG_NAME }}-macOS/README.txt" << 'EOFREADME'
-          OCCM - OpenCode Config Manager
+          cat > "ConfigCode_${{ env.TAG_NAME }}-macOS/README.txt" << 'EOFREADME'
+          ConfigCode
           
           Installation:
           1. Double-click "Install.command" to install automatically (recommended)
-          2. Or drag OCCM.app into the Applications folder manually
+          2. Or drag ConfigCode.app into the Applications folder manually
           
           If you see "app is damaged" or it fails to launch:
           1. Open Terminal
-          2. Run: xattr -cr /Applications/OCCM.app
+          2. Run: xattr -cr /Applications/ConfigCode.app
           3. Relaunch the app
           
           Diagnostics:
           - Double-click diagnose_macos.sh to run diagnostics
           
-          More help: https://github.com/icysaintdx/OpenCode-Config-Manager
+          More help: https://github.com/Foscoe63/OpenCodeConfig
           EOFREADME
           
           # Package as ZIP
-          zip -r "OCCM_${{ env.TAG_NAME }}-macOS.zip" "OCCM_${{ env.TAG_NAME }}-macOS/"
+          zip -r "ConfigCode_${{ env.TAG_NAME }}-macOS.zip" "ConfigCode_${{ env.TAG_NAME }}-macOS/"
           
           # Clean up temporary directory
-          rm -rf "OCCM_${{ env.TAG_NAME }}-macOS"
+          rm -rf "ConfigCode_${{ env.TAG_NAME }}-macOS"
         shell: /bin/bash -e {0}
 
       - name: 9. Upload build artifacts
@@ -320,8 +320,8 @@ jobs:
         with:
           name: macos-build
           path: |
-            dist/OCCM_${{ env.TAG_NAME }}.dmg
-            dist/OCCM_${{ env.TAG_NAME }}-macOS.zip
+            dist/ConfigCode_${{ env.TAG_NAME }}.dmg
+            dist/ConfigCode_${{ env.TAG_NAME }}-macOS.zip
 
   # ==================== Linux Build ====================
   build-linux:
@@ -376,7 +376,7 @@ jobs:
       - name: 5. Build with PyInstaller
         run: |
           pyinstaller \
-            --name "OCCM_${{ env.TAG_NAME }}" \
+            --name "ConfigCode_${{ env.TAG_NAME }}" \
             --onedir \
             --windowed \
             --noconsole \
@@ -400,14 +400,14 @@ jobs:
             --strip \
             --add-data "assets:assets" \
             --add-data "locales:locales" \
-            opencode_config_manager_fluent.py
+            configcode_fluent.py
         shell: /bin/bash -e {0}
 
       - name: 6. Package as tar.gz
         run: |
           cd dist
-          rm -f OCCM_${{ env.TAG_NAME }}-Linux-x64.tar.gz
-          tar -zcvf OCCM_${{ env.TAG_NAME }}-Linux-x64.tar.gz OCCM_${{ env.TAG_NAME }}/
+          rm -f ConfigCode_${{ env.TAG_NAME }}-Linux-x64.tar.gz
+          tar -zcvf ConfigCode_${{ env.TAG_NAME }}-Linux-x64.tar.gz ConfigCode_${{ env.TAG_NAME }}/
         shell: /bin/bash -e {0}
 
       - name: 7. Create AppImage (single-file executable)
@@ -422,7 +422,7 @@ jobs:
           mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
           
           # Copy application files
-          cp -r dist/OCCM_${{ env.TAG_NAME }}/* AppDir/usr/bin/
+          cp -r dist/ConfigCode_${{ env.TAG_NAME }}/* AppDir/usr/bin/
           
           # Create launcher script
           cat > AppDir/AppRun << 'EOF'
@@ -432,35 +432,35 @@ jobs:
           export PATH="${HERE}/usr/bin:${PATH}"
           export LD_LIBRARY_PATH="${HERE}/usr/bin:${LD_LIBRARY_PATH}"
           # Match executable with wildcard (avoids hardcoded version number)
-          exec "${HERE}/usr/bin/"OCCM_* "$@"
+          exec "${HERE}/usr/bin/"ConfigCode_* "$@"
           EOF
           chmod +x AppDir/AppRun
           
           # Create .desktop file
-          cat > AppDir/OCCM.desktop << EOF
+          cat > AppDir/ConfigCode.desktop << EOF
           [Desktop Entry]
           Type=Application
-          Name=OCCM
-          Comment=OpenCode Config Manager
-          Exec=OCCM_${{ env.TAG_NAME }}
-          Icon=occm
+          Name=ConfigCode
+          Comment=ConfigCode
+          Exec=ConfigCode_${{ env.TAG_NAME }}
+          Icon=configcode
           Categories=Development;Utility;
           Terminal=false
           EOF
-          cp AppDir/OCCM.desktop AppDir/usr/share/applications/
+          cp AppDir/ConfigCode.desktop AppDir/usr/share/applications/
           
           # Copy icon (if present)
           if [ -f "assets/icon.png" ]; then
-            cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/occm.png
-            cp assets/icon.png AppDir/occm.png
+            cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/configcode.png
+            cp assets/icon.png AppDir/configcode.png
           else
             # Create a simple placeholder icon
             echo "No icon found, using placeholder"
-            touch AppDir/occm.png
+            touch AppDir/configcode.png
           fi
           
           # Package AppImage
-          ARCH=x86_64 ./appimagetool AppDir "dist/OCCM_${{ env.TAG_NAME }}-Linux-x86_64.AppImage"
+          ARCH=x86_64 ./appimagetool AppDir "dist/ConfigCode_${{ env.TAG_NAME }}-Linux-x86_64.AppImage"
         shell: /bin/bash -e {0}
 
       - name: 8. Create DEB package (Debian/Ubuntu)
@@ -472,17 +472,17 @@ jobs:
           cat > postinst << 'EOFPOSTINST'
           #!/bin/bash
           # Create symlink in /usr/local/bin
-          ln -sf /opt/occm/OCCM_* /usr/local/bin/occm
+          ln -sf /opt/configcode/ConfigCode_* /usr/local/bin/configcode
           EOFPOSTINST
           chmod +x postinst
           
           # Create deb package
           fpm -s dir -t deb \
-            --name occm \
+            --name configcode \
             --version "${{ env.TAG_NAME }}" \
-            --description "OpenCode Config Manager - Visual manager for OpenCode configuration" \
+            --description "ConfigCode - Visual manager for OpenCode configuration" \
             --maintainer "IcySaint <icysaintdx@github.com>" \
-            --url "https://github.com/icysaintdx/OpenCode-Config-Manager" \
+            --url "https://github.com/Foscoe63/OpenCodeConfig" \
             --license "MIT" \
             --architecture amd64 \
             --depends "libxcb-xinerama0" \
@@ -497,9 +497,9 @@ jobs:
             --depends "libfontconfig1" \
             --depends "libfreetype6" \
             --after-install postinst \
-            --package "dist/OCCM_${{ env.TAG_NAME }}-Linux-amd64.deb" \
-            "dist/OCCM_${{ env.TAG_NAME }}/=/opt/occm" \
-            "AppDir/OCCM.desktop=/usr/share/applications/occm.desktop"
+            --package "dist/ConfigCode_${{ env.TAG_NAME }}-Linux-amd64.deb" \
+            "dist/ConfigCode_${{ env.TAG_NAME }}/=/opt/configcode" \
+            "AppDir/ConfigCode.desktop=/usr/share/applications/configcode.desktop"
         shell: /bin/bash -e {0}
 
       - name: 9. Upload build artifacts
@@ -507,9 +507,9 @@ jobs:
         with:
           name: linux-build
           path: |
-            dist/OCCM_${{ env.TAG_NAME }}-Linux-x64.tar.gz
-            dist/OCCM_${{ env.TAG_NAME }}-Linux-x86_64.AppImage
-            dist/OCCM_${{ env.TAG_NAME }}-Linux-amd64.deb
+            dist/ConfigCode_${{ env.TAG_NAME }}-Linux-x64.tar.gz
+            dist/ConfigCode_${{ env.TAG_NAME }}-Linux-x86_64.AppImage
+            dist/ConfigCode_${{ env.TAG_NAME }}-Linux-amd64.deb
 
   # ==================== Web Windows Build ====================
   build-web-windows:
@@ -542,10 +542,10 @@ jobs:
       - name: Build with PyInstaller
         run: |
           pyinstaller `
-            --name "OCCM_Web_${{ env.TAG_NAME }}" `
+            --name "ConfigCode_Web_${{ env.TAG_NAME }}" `
             --onefile --console --upx-dir . `
-            --add-data "occm_web;occm_web" `
-            --add-data "occm_core;occm_core" `
+            --add-data "configcode_web;configcode_web" `
+            --add-data "configcode_core;configcode_core" `
             --add-data "locales;locales" `
             --hidden-import nicegui --hidden-import nicegui.elements `
             --hidden-import nicegui.ui --hidden-import uvicorn `
@@ -560,15 +560,15 @@ jobs:
             --exclude-module pytest --exclude-module PyQt5 `
             --exclude-module qfluentwidgets `
             --icon "assets/icon.ico" --noconfirm --clean `
-            occm_web_launcher.py
+            configcode_web_launcher.py
       - name: Rename
         run: |
           cd dist
-          Rename-Item "OCCM_Web_${{ env.TAG_NAME }}.exe" "OCCM_Web_${{ env.TAG_NAME }}-Windows-x64.exe"
+          Rename-Item "ConfigCode_Web_${{ env.TAG_NAME }}.exe" "ConfigCode_Web_${{ env.TAG_NAME }}-Windows-x64.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: web-windows-build
-          path: dist/OCCM_Web_${{ env.TAG_NAME }}-Windows-x64.exe
+          path: dist/ConfigCode_Web_${{ env.TAG_NAME }}-Windows-x64.exe
 
   # ==================== Web macOS Build ====================
   build-web-macos:
@@ -595,10 +595,10 @@ jobs:
       - name: Build with PyInstaller
         run: |
           pyinstaller \
-            --name "OCCM_Web_${{ env.TAG_NAME }}" \
+            --name "ConfigCode_Web_${{ env.TAG_NAME }}" \
             --onedir --console \
-            --add-data "occm_web:occm_web" \
-            --add-data "occm_core:occm_core" \
+            --add-data "configcode_web:configcode_web" \
+            --add-data "configcode_core:configcode_core" \
             --add-data "locales:locales" \
             --hidden-import=nicegui --hidden-import=nicegui.elements \
             --hidden-import=nicegui.ui --hidden-import=uvicorn \
@@ -613,15 +613,15 @@ jobs:
             --exclude-module pytest --exclude-module PyQt5 \
             --exclude-module qfluentwidgets \
             --noconfirm --strip \
-            occm_web_launcher.py
+            configcode_web_launcher.py
       - name: Package ZIP
         run: |
           cd dist
-          zip -r "OCCM_Web_${{ env.TAG_NAME }}-macOS.zip" "OCCM_Web_${{ env.TAG_NAME }}/"
+          zip -r "ConfigCode_Web_${{ env.TAG_NAME }}-macOS.zip" "ConfigCode_Web_${{ env.TAG_NAME }}/"
       - uses: actions/upload-artifact@v4
         with:
           name: web-macos-build
-          path: dist/OCCM_Web_${{ env.TAG_NAME }}-macOS.zip
+          path: dist/ConfigCode_Web_${{ env.TAG_NAME }}-macOS.zip
 
   # ==================== Web Linux Build ====================
   build-web-linux:
@@ -651,10 +651,10 @@ jobs:
       - name: Build with PyInstaller
         run: |
           pyinstaller \
-            --name "OCCM_Web_${{ env.TAG_NAME }}" \
+            --name "ConfigCode_Web_${{ env.TAG_NAME }}" \
             --onedir --console \
-            --add-data "occm_web:occm_web" \
-            --add-data "occm_core:occm_core" \
+            --add-data "configcode_web:configcode_web" \
+            --add-data "configcode_core:configcode_core" \
             --add-data "locales:locales" \
             --hidden-import=nicegui --hidden-import=nicegui.elements \
             --hidden-import=nicegui.ui --hidden-import=uvicorn \
@@ -669,15 +669,15 @@ jobs:
             --exclude-module pytest --exclude-module PyQt5 \
             --exclude-module qfluentwidgets \
             --noconfirm --strip \
-            occm_web_launcher.py
+            configcode_web_launcher.py
       - name: Package tar.gz
         run: |
           cd dist
-          tar -zcvf "OCCM_Web_${{ env.TAG_NAME }}-Linux-x64.tar.gz" "OCCM_Web_${{ env.TAG_NAME }}/"
+          tar -zcvf "ConfigCode_Web_${{ env.TAG_NAME }}-Linux-x64.tar.gz" "ConfigCode_Web_${{ env.TAG_NAME }}/"
       - uses: actions/upload-artifact@v4
         with:
           name: web-linux-build
-          path: dist/OCCM_Web_${{ env.TAG_NAME }}-Linux-x64.tar.gz
+          path: dist/ConfigCode_Web_${{ env.TAG_NAME }}-Linux-x64.tar.gz
 
   # ==================== Unified Release ====================
   release:

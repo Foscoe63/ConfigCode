@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from occm_web.pages.provider import _build_model_list_urls, _extract_model_ids
+from configcode_web.pages.provider import _build_model_list_urls, _extract_model_ids
 
 
 def test_build_model_list_urls_with_v1_suffix() -> None:

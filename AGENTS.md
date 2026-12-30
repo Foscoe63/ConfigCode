@@ -1,14 +1,14 @@
-# OpenCode Config Manager - Agent Guide
+# ConfigCode - Agent Guide
 
 This file is guidance for agentic coding assistants working in this repo.
 It summarizes build/lint/test commands and code style conventions observed in the codebase.
 
 ## Quick Orientation
 
-- Primary entrypoint: `opencode_config_manager_fluent.py`
-- Legacy/backup entrypoint: `opencode_config_manager_fluent_v1.4.5.py`
-- Core library: `occm_core/`
-- Web UI: `occm_web/` (NiceGUI, Python 3.11+)
+- Primary entrypoint: `configcode_fluent.py`
+- Legacy/backup entrypoint: `configcode_fluent_v1.4.5.py`
+- Core library: `configcode_core/`
+- Web UI: `configcode_web/` (NiceGUI, Python 3.11+)
 - Tests: `tests/`
 - Locales: `locales/en_US.json`, `locales/zh_CN.json`
 - Build workflow: `.github/workflows/build.yml`; test workflow: `.github/workflows/tests.yml`
@@ -20,13 +20,13 @@ It summarizes build/lint/test commands and code style conventions observed in th
 ### Run Locally (source)
 
 - Install deps: `pip install -r requirements.txt`
-- Run app: `python opencode_config_manager_fluent.py`
+- Run app: `python configcode_fluent.py`
 - Python requirement: 3.8+ (README); CI uses 3.11
 
 ### Run Web UI (source)
 
 - Install deps: `pip install -r requirements_web.txt`
-- Run app: `python -m occm_web` (defaults to `http://127.0.0.1:8080`)
+- Run app: `python -m configcode_web` (defaults to `http://127.0.0.1:8080`)
 - Python requirement: 3.11+ (uses `datetime.UTC`); CI uses 3.11
 
 ### Build (packaging)
@@ -34,11 +34,11 @@ It summarizes build/lint/test commands and code style conventions observed in th
 - Full, platform-specific build flags live in `.github/workflows/build.yml`
 - Windows (CI-style):
   - `pip install PyQt5 PyQt-Fluent-Widgets requests pyinstaller`
-  - `pyinstaller --name "OCCM_<TAG>" --onefile --windowed --noconsole --upx-dir . --add-data "assets;assets" --add-data "locales;locales" --hidden-import qfluentwidgets --collect-data qfluentwidgets --exclude-module pytest --icon "assets/icon.ico" --noconfirm --clean opencode_config_manager_fluent.py`
+  - `pyinstaller --name "ConfigCode_<TAG>" --onefile --windowed --noconsole --upx-dir . --add-data "assets;assets" --add-data "locales;locales" --hidden-import qfluentwidgets --collect-data qfluentwidgets --exclude-module pytest --icon "assets/icon.ico" --noconfirm --clean configcode_fluent.py`
 - macOS (CI-style):
-  - `pyinstaller --name "OCCM_<TAG>" --onedir --windowed --noconsole --add-data "assets:assets" --add-data "locales:locales" --icon "assets/icon.icns" --hidden-import=qfluentwidgets --collect-data qfluentwidgets --collect-data PyQt5 --strip opencode_config_manager_fluent.py`
+  - `pyinstaller --name "ConfigCode_<TAG>" --onedir --windowed --noconsole --add-data "assets:assets" --add-data "locales:locales" --icon "assets/icon.icns" --hidden-import=qfluentwidgets --collect-data qfluentwidgets --collect-data PyQt5 --strip configcode_fluent.py`
 - Linux (CI-style):
-  - `pyinstaller --name "OCCM_<TAG>" --onedir --windowed --noconsole --add-data "assets:assets" --add-data "locales:locales" --hidden-import=qfluentwidgets --collect-data qfluentwidgets --collect-data PyQt5 --strip opencode_config_manager_fluent.py`
+  - `pyinstaller --name "ConfigCode_<TAG>" --onedir --windowed --noconsole --add-data "assets:assets" --add-data "locales:locales" --hidden-import=qfluentwidgets --collect-data qfluentwidgets --collect-data PyQt5 --strip configcode_fluent.py`
 
 ### Tests
 
@@ -113,13 +113,13 @@ It summarizes build/lint/test commands and code style conventions observed in th
 
 ### Files and Modules
 
-- The desktop app is still one large module (`opencode_config_manager_fluent.py`); be cautious when splitting it
-- Shared logic lives in `occm_core/`; the NiceGUI web app lives in `occm_web/`
+- The desktop app is still one large module (`configcode_fluent.py`); be cautious when splitting it
+- Shared logic lives in `configcode_core/`; the NiceGUI web app lives in `configcode_web/`
 - If you extract a new module, keep import cycles in mind and update build configs if needed
 
 ## Practical Notes for Agents
 
-- Default entrypoint for behavior changes: `opencode_config_manager_fluent.py`
+- Default entrypoint for behavior changes: `configcode_fluent.py`
 - For translation/UI text, always update locale JSON files
 - For build issues, check `.github/workflows/build.yml` for authoritative flags
 - Avoid introducing new dependencies without updating `requirements.txt` (desktop) or `requirements_web.txt` (web)

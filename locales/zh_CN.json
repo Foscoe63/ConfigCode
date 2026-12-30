@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "OpenCode Config Manager",
+    "title": "ConfigCode",
     "version": "版本"
   },
   "menu": {
@@ -97,7 +97,7 @@
   },
   "home": {
     "title": "首页",
-    "welcome": "欢迎使用 OpenCode Config Manager",
+    "welcome": "欢迎使用 ConfigCode",
     "config_status": "配置状态",
     "opencode_config": "OpenCode 配置",
     "ohmyopencode_config": "Oh My OpenCode 配置",
@@ -930,7 +930,7 @@
     "tab_usage": "使用说明",
     "tab_options": "Options/Variants",
     "priority_title": "配置优先顺序（从高到低）",
-    "usage_title": "OpenCode 配置管理器 使用说明",
+    "usage_title": "ConfigCode 使用说明",
     "options_title": "Options vs Variants 说明",
     "priority_content": "1. 远程配置 (Remote)\n   通过 API 或远程服务器获取的配置\n   优先级最高，会覆盖所有本地配置\n\n2. 全局配置 (Global)\n   位置: ~/.config/opencode/opencode.json\n   影响所有项目的默认配置\n\n3. 自定义配置 (Custom)\n   通过 --config 参数指定的配置文件\n   用于特定场景的配置覆盖\n\n4. 项目配置 (Project)\n   位置: <项目根目录>/opencode.json\n   项目级别的配置，仅影响当前项目\n\n5. .opencode 目录配置\n   位置: <项目根目录>/.opencode/config.json\n   项目内的隐藏配置目录\n\n6. 内联配置 (Inline)\n   通过命令行参数直接指定的配置\n   优先级最低，但最灵活\n\n配置合并规则:\n- 高优先级配置会覆盖低优先级的同名配置项\n- 未指定的配置项会继承低优先级的值\n- Provider 和 Model 配置会进行深度合并",
     "usage_content": "一、Provider 管理\n   添加自定义 API 提供商\n   配置 API 地址和密钥\n   支持多种 SDK: @ai-sdk/anthropic, @ai-sdk/openai 等\n\n二、Model 管理\n   在 Provider 下添加模型\n   支持预设常用模型快速选择\n   配置模型参数（上下文限制、输出限制等）\n\n三、Agent 管理 (Oh My OpenCode)\n   配置不同用途的 Agent\n   绑定已配置的 Provider/Model\n   支持预设 Agent 模板\n\n四、Category 管理 (Oh My OpenCode)\n   配置任务分类\n   设置不同分类的 Temperature\n   绑定对应的模型\n\n五、权限管理\n   配置工具的使用权限\n   allow: 允许使用\n   ask: 每次询问\n   deny: 禁止使用\n\n六、外部导入\n   检测 Claude Code 等工具的配置\n   一键导入已有配置\n\n注意事项:\n- 修改后请点击保存按钮\n- 建议定期备份配置文件\n- Agent/Category 的模型必须是已配置的 Provider/Model",

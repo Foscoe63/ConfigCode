@@ -1,7 +1,7 @@
 Provider 页面合并实施方案
 文档信息
 创建日期: 2026-01-27
-文件位置: D:\opcdcfg\opencode_config_manager_fluent.py
+文件位置: D:\opcdcfg\configcode_fluent.py
 涉及行数: 6379-8879 (约2500行)
 任务类型: 大型重构 - UI合并
 预计工作量: 4-6小时

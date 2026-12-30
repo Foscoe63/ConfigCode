@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from occm_core.config_manager import ConfigManager
+from configcode_core.config_manager import ConfigManager
 
 
 def test_load_json_supports_jsonc_with_trailing_commas(tmp_path: Path) -> None:

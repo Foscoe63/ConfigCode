@@ -4,8 +4,8 @@ import locale
 
 import pytest
 
-from occm_core.i18n import LanguageManager
-from occm_web.i18n_web import WebI18N
+from configcode_core.i18n import LanguageManager
+from configcode_web.i18n_web import WebI18N
 
 
 def _desktop_manager(translations: dict, language: str) -> LanguageManager:

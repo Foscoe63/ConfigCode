@@ -3,7 +3,7 @@
 ## ✅ 所有修改已完成
 
 **修改时间：** 2026-01-28  
-**修改文件：** `opencode_config_manager_fluent.py`
+**修改文件：** `configcode_fluent.py`
 
 ---
 
@@ -239,7 +239,7 @@ PROVIDER_ENV_VARS: Dict[str, List[str]] = {
 
 ### 1. Python语法检查
 ```bash
-python -m py_compile opencode_config_manager_fluent.py
+python -m py_compile configcode_fluent.py
 ```
 **结果：** ✅ 通过，无语法错误
 
@@ -349,6 +349,6 @@ python -m py_compile opencode_config_manager_fluent.py
 
 ---
 
-**文档维护者**: OpenCode Config Manager开发团队  
+**文档维护者**: ConfigCode开发团队  
 **完成时间**: 2026-01-28  
 **文档版本**: v1.0.0

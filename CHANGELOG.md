@@ -21,7 +21,7 @@
   - 新增语言文件/i18n 完整性测试与 CI 测试工作流
 
 ### 🌐 英文代码库
-- 将 `opencode_config_manager_fluent.py`、`occm_core/`、`occm_web/`、测试、脚本及 CI 工作流中的中文注释、文档字符串、硬编码 UI 文本与错误信息翻译为英文
+- 将 `configcode_fluent.py`、`configcode_core/`、`configcode_web/`、测试、脚本及 CI 工作流中的中文注释、文档字符串、硬编码 UI 文本与错误信息翻译为英文
 - 在 `locales/zh_CN.json` 中保留完整中文翻译与双语切换
 - 补全所有缺失的 `en_US` 语言键（新增 24 个键）
 - 修复 15 个代码中使用但中英文语言文件均缺失的 `tr()` 键；桌面端 i18n 增加英文回退与保存语言校验
@@ -29,7 +29,7 @@
 - 更新 Web 构建依赖安装与 Web 源码运行/测试文档，新增 CI 测试工作流
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`、`occm_core/*`、`occm_web/*`、`tests/*`、脚本、`.github/workflows/build.yml`
+- 更新：`configcode_fluent.py`、`configcode_core/*`、`configcode_web/*`、`tests/*`、脚本、`.github/workflows/build.yml`
 - 更新：`locales/en_US.json`、README/CHANGELOG/RELEASE 文档
 
 ---
@@ -38,10 +38,10 @@
 **版本代号**: Web版发布 & Issue修复版
 
 ### 🆕 新增功能
-#### **OCCM Web版** ⭐⭐⭐
+#### **ConfigCode Web版** ⭐⭐⭐
 - **全新Web端**：基于NiceGUI框架，支持浏览器访问管理配置
   - 17个页面全部接入：Provider、Model、MCP、Agent、Permission、Skill、Plugin等
-  - 全局CSS设计系统（glassmorphism风格），统一occm-*样式
+  - 全局CSS设计系统（glassmorphism风格），统一configcode-*样式
   - 侧边栏分组导航+图标，完整i18n国际化支持
   - Provider+Model合并为折叠展开页面
   - Permission/Category/Rules改为内联编辑，Monitor合并表格
@@ -73,10 +73,10 @@
 - 删除独立build_web.yml，桌面版+Web版6个平台产物一次性发布
 
 ### 📁 文件变更
-- 新增：`occm_web/` 完整Web端目录（17个页面+布局+CSS+i18n）
-- 新增：`occm_web_launcher.py`（PyInstaller入口）
+- 新增：`configcode_web/` 完整Web端目录（17个页面+布局+CSS+i18n）
+- 新增：`configcode_web_launcher.py`（PyInstaller入口）
 - 新增：`requirements_web.txt`
-- 更新：`opencode_config_manager_fluent.py`（Issue #1修复+版本号）
+- 更新：`configcode_fluent.py`（Issue #1修复+版本号）
 - 更新：`.github/workflows/build.yml`（统一构建流程）
 
 ---
@@ -106,9 +106,9 @@
 - 规范模型 `limit` 字段清洗逻辑，移除无效空对象
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 - 更新：`.github/workflows/build.yml`
-- 更新：`OCCM_Dynamic_Lang.spec`
+- 更新：`ConfigCode_Dynamic_Lang.spec`
 
 ---
 
@@ -155,7 +155,7 @@
   - 移除基本信息区域的滚动容器
   - 表格使用stretch factor=1占据剩余空间
   - 节省约25-30px垂直空间用于表格显示
-- **文件**: `opencode_config_manager_fluent.py` (修改布局代码)
+- **文件**: `configcode_fluent.py` (修改布局代码)
 
 #### **OMO描述显示修复** ⭐
 - **问题**: Oh My OpenCode agents描述为空时显示空白
@@ -163,17 +163,17 @@
   - 添加fallback到PRESET_AGENTS字典
   - 当配置中缺少描述时，使用预设描述
   - 确保所有OMO agents都有可读的描述
-- **文件**: `opencode_config_manager_fluent.py` (修改描述加载逻辑)
+- **文件**: `configcode_fluent.py` (修改描述加载逻辑)
 
 #### **对话框继承修复**
 - **问题**: AgentGroupDialog和AgentGroupEditDialog继承自MessageBoxBase导致布局问题
 - **修复**: 改为继承自QDialog，使用标准对话框布局
-- **文件**: `opencode_config_manager_fluent.py` (修改类继承)
+- **文件**: `configcode_fluent.py` (修改类继承)
 
 #### **OMO表格简化**
 - **优化**: 移除provider和model列，仅保留enabled、agent_id、description列
 - **原因**: OMO agents的provider/model信息在OMO配置页面管理，无需在分组中显示
-- **文件**: `opencode_config_manager_fluent.py` (修改表格列定义)
+- **文件**: `configcode_fluent.py` (修改表格列定义)
 
 #### **翻译文件JSON语法错误**
 - **问题**: zh_CN.json中存在JSON语法错误
@@ -186,7 +186,7 @@
   - 固定Pivot组件高度为40px
   - 添加水平分隔线（1px灰色线）
   - 改善标签页视觉区分度
-- **文件**: `opencode_config_manager_fluent.py` (添加样式代码)
+- **文件**: `configcode_fluent.py` (添加样式代码)
 
 #### **Agent配置页面集成**
 - **新增**: 在OpenCode Agent和Oh My Agent配置页面添加分组选择器
@@ -194,7 +194,7 @@
   - 下拉选择已保存的分组
   - 一键应用分组配置
   - 实时更新agent启用状态
-- **文件**: `opencode_config_manager_fluent.py` (新增AgentGroupWidget)
+- **文件**: `configcode_fluent.py` (新增AgentGroupWidget)
 
 ### 📚 技术实现
 - **新增类**:
@@ -210,7 +210,7 @@
 - **配置文件**: `~/.config/opencode/agent-groups.json`
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py` (新增Agent分组管理功能)
+- 更新：`configcode_fluent.py` (新增Agent分组管理功能)
 - 更新：`locales/zh_CN.json` (新增分组相关翻译)
 - 更新：`locales/en_US.json` (新增分组相关翻译)
 
@@ -279,7 +279,7 @@
   - 插件市场：浏览和搜索可用插件
   - 插件信息：查看插件详情、版本、作者
 - **文档**: [Plugin插件管理功能完成报告](docs/feature/Plugin插件管理功能完成报告.md)
-- **文件**: `opencode_config_manager_fluent.py` (新增593行)
+- **文件**: `configcode_fluent.py` (新增593行)
 
 #### **配置文件查看功能** ⭐⭐
 - **功能**: 首页新增配置文件查看器
@@ -290,7 +290,7 @@
   - 括号匹配提示
   - 一键编辑配置文件
 - **位置**: 首页 → 配置文件查看区域
-- **文件**: `opencode_config_manager_fluent.py` (新增509行)
+- **文件**: `configcode_fluent.py` (新增509行)
 
 #### **自动检测已配置的原生Provider** ⭐
 - **功能**: 自动检测系统环境变量中已配置的原生Provider
@@ -301,7 +301,7 @@
   - Azure (AZURE_API_KEY)
   - 等12个官方Provider
 - **位置**: 原生Provider页面 → "检测已配置"按钮
-- **文件**: `opencode_config_manager_fluent.py` (新增38行)
+- **文件**: `configcode_fluent.py` (新增38行)
 
 ### 🐛 Bug修复
 #### **翻译缺失问题** ⭐
@@ -315,19 +315,19 @@
   - 添加缺失的翻译键到zh_CN.json和en_US.json
   - 新增翻译键：common.sdk、common.provider、native_provider.provider_name、native_provider.detect_configured、rules.save_failed
 - **文档**: [原生Provider与CLI导出功能说明](docs/technical/原生Provider与CLI导出功能说明.md)
-- **文件**: `opencode_config_manager_fluent.py` (修改221行), `locales/zh_CN.json` (新增5个键), `locales/en_US.json` (新增5个键)
+- **文件**: `configcode_fluent.py` (修改221行), `locales/zh_CN.json` (新增5个键), `locales/en_US.json` (新增5个键)
 
 #### **Plugin页面启动错误** ⭐
 - **问题**: 启动时报错"QTableWidget未导入"、"SearchLineEdit未导入"
 - **原因**: 新增Plugin页面时遗漏必要的PyQt5组件导入
 - **修复**: 添加QTableWidget和SearchLineEdit导入语句
-- **文件**: `opencode_config_manager_fluent.py` (新增2行)
+- **文件**: `configcode_fluent.py` (新增2行)
 
 #### **macOS崩溃问题** ⭐
 - **问题**: macOS系统启动时崩溃
 - **原因**: 导航栏在窗口显示前展开导致布局错误
 - **修复**: 调整导航栏展开时机，在窗口显示后再展开
-- **文件**: `opencode_config_manager_fluent.py` (修改6行)
+- **文件**: `configcode_fluent.py` (修改6行)
 
 #### **Mac安装脚本问题**
 - **问题**: 安装脚本无法适配多种目录结构
@@ -339,7 +339,7 @@
 - **问题**: @ai-sdk/openai-compatible包未被识别为有效npm包
 - **原因**: 有效npm包列表不完整
 - **修复**: 添加@ai-sdk/openai-compatible到有效npm包列表
-- **文件**: `opencode_config_manager_fluent.py` (新增1行)
+- **文件**: `configcode_fluent.py` (新增1行)
 
 #### **Skill市场问题** (4个修复)
 - **问题1**: Skill市场选择逻辑错误
@@ -347,13 +347,13 @@
 - **问题3**: ui-ux-pro-max skill安装问题
 - **问题4**: Skill管理的4个问题
 - **修复**: 修复选择逻辑、安装显示、特定skill安装、管理功能
-- **文件**: `opencode_config_manager_fluent.py` (修改29行)
+- **文件**: `configcode_fluent.py` (修改29行)
 
 #### **智谱GLM配置问题**
 - **问题**: 智谱GLM配置包含非标准modelListUrl字段
 - **原因**: 早期版本遗留的非标准字段
 - **修复**: 移除非标准modelListUrl字段，修复智谱GLM配置
-- **文件**: `opencode_config_manager_fluent.py` (删除40行)
+- **文件**: `configcode_fluent.py` (删除40行)
 
 ### 🎨 UI优化
 #### **Oh My OpenCode管理界面优化** ⭐
@@ -362,7 +362,7 @@
   - 采用Pivot标签页组件
   - Agent和Category分页显示
   - 界面更清晰直观
-- **文件**: `opencode_config_manager_fluent.py` (新增228行，删除75行)
+- **文件**: `configcode_fluent.py` (新增228行，删除75行)
 
 #### **导航菜单精简** ⭐
 - **优化**: 精简导航菜单，合并相关功能页面
@@ -370,7 +370,7 @@
   - 减少菜单项数量
   - 合并相关功能
   - 提升导航效率
-- **文件**: `opencode_config_manager_fluent.py` (新增565行，删除39行)
+- **文件**: `configcode_fluent.py` (新增565行，删除39行)
 
 #### **配置查看器优化**
 - **优化**: 深色主题、跨行括号高亮、括号匹配、编辑按钮
@@ -379,7 +379,7 @@
   - 跨行括号高亮显示
   - 括号匹配提示
   - 一键编辑按钮
-- **文件**: `opencode_config_manager_fluent.py` (新增206行，删除30行)
+- **文件**: `configcode_fluent.py` (新增206行，删除30行)
 
 ### 📚 文档更新
 - [Plugin插件管理功能完成报告](docs/feature/Plugin插件管理功能完成报告.md) ⭐
@@ -395,7 +395,7 @@
 - **UI组件优化**: Pivot标签页、导航菜单精简
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py` (新增2,390行，删除253行)
+- 更新：`configcode_fluent.py` (新增2,390行，删除253行)
 - 更新：`locales/zh_CN.json` (新增5个翻译键)
 - 更新：`locales/en_US.json` (新增5个翻译键)
 - 更新：`install_update.sh` (修改39行)
@@ -480,7 +480,7 @@
 - **动态切换**：运行时切换语言，无需重启
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 - 新增：`locales/zh_CN.json`
 - 新增：`locales/en_US.json`
 - 更新：`.github/workflows/build.yml` - 添加 locales 到构建配置
@@ -607,7 +607,7 @@
 - **语言文件大小**：zh_CN.json (23KB), en_US.json (11KB)
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 - 新增：`locales/zh_CN.json`
 - 新增：`locales/en_US.json`
 - 新增：`I18N_PROGRESS.md`
@@ -952,7 +952,7 @@
 - **外部导入功能修复**：修复外部配置导入相关问题
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 
 ---
 
@@ -1024,7 +1024,7 @@
 - **DiscoveredSkill 数据类**：统一 Skill 信息结构
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 - 新增：`assets/512x512.ico` (从 PNG 转换）
 
 ### 📋 新增数据类
@@ -1051,7 +1051,7 @@
 - **导航栏优化**：紧凑布局 确保底部菜单项完整显示
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 
 ---
 
@@ -1079,7 +1079,7 @@
 - **监控页面布局**：监控列表布局压缩与列宽优化
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 
 ---
 
@@ -1100,7 +1100,7 @@
   - 定时检查间隔改为 1 分钟
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 
 ---
 
@@ -1124,7 +1124,7 @@
   - 现在会提示用户选择要使用的配置文件
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 
 ---
 
@@ -1146,8 +1146,8 @@
 - **APP_VERSION 同步更新**：版本号从 1.0.5 更新到 1.0.8
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
-- 新增：`OpenCodeConfigManager_v1.0.8.spec`
+- 更新：`configcode_fluent.py`
+- 新增：`ConfigCode_v1.0.8.spec`
 
 ---
 
@@ -1180,8 +1180,8 @@
 - **SpinBox 显示优化**：设置最小宽度 改善 Win10 上的显示问题
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
-- 新增：`OpenCodeConfigManager_v1.0.7.spec`
+- 更新：`configcode_fluent.py`
+- 新增：`ConfigCode_v1.0.7.spec`
 
 ---
 
@@ -1199,10 +1199,10 @@
   - 解决 ARM64 macOS 上 PyQt5 编译失败的问题
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
+- 更新：`configcode_fluent.py`
 - 更新：`.github/workflows/build.yml`
 - 更新：`.github/workflows/build_all.yml`
-- 新增：`OpenCodeConfigManager_v1.0.6.spec`
+- 新增：`ConfigCode_v1.0.6.spec`
 
 ---
 
@@ -1234,8 +1234,8 @@
   - 卡片内边距优化 (8,6,8,6）
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py`
-- 新增：`OpenCodeConfigManager_v1.0.5.spec`
+- 更新：`configcode_fluent.py`
+- 新增：`ConfigCode_v1.0.5.spec`
 
 ---
 
@@ -1250,11 +1250,11 @@
   - `ConfigPaths.is_custom_path("backup")` 检测是否使用自定义路径
 
 ### 🔧 优化改进
-- 文件重命名：`opencode_config_manager_fluent_v1.0.0.py` → `opencode_config_manager_fluent.py`
+- 文件重命名：`configcode_fluent_v1.0.0.py` → `configcode_fluent.py`
 - 构建脚本同步更新文件名引用
 
 ### 📁 文件变更
-- 重命名：`opencode_config_manager_fluent.py` (原 `opencode_config_manager_fluent_v1.0.0.py`)
+- 重命名：`configcode_fluent.py` (原 `configcode_fluent_v1.0.0.py`)
 - 更新：`build_windows.bat`
 - 更新：`build_unix.sh`
 
@@ -1279,7 +1279,7 @@
 - 构建完成后显示文件大小
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent_v1.0.0.py`
+- 更新：`configcode_fluent_v1.0.0.py`
 - 更新：`build_unix.sh`
 - 新增：`build_windows.bat`
 
@@ -1306,7 +1306,7 @@
 - 切换配置后自动重新加载并更新统计信息
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent_v1.0.0.py`
+- 更新：`configcode_fluent_v1.0.0.py`
 - 更新：`build_unix.sh`
 
 ---
@@ -1329,7 +1329,7 @@
 - `build_unix.sh` 更新为 Fluent 版本构建脚本
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent_v1.0.0.py`
+- 更新：`configcode_fluent_v1.0.0.py`
 - 更新：`build_unix.sh` (Linux/macOS 构建脚本)
 
 ---
@@ -1348,7 +1348,7 @@
 - **侧边栏导航**：FluentWindow 原生导航栏 图标 + 文字
 
 ### 🆕 新增功能
-- **首页 Logo 展示**：显示 OCCM 品牌 Logo
+- **首页 Logo 展示**：显示 ConfigCode 品牌 Logo
 - **主题切换按钮**：导航栏底部一键切换深浅色
 - **窗口图标**：任务栏和标题栏显示自定义图标
 
@@ -1365,7 +1365,7 @@
 - 配置保存逻辑优化
 
 ### 📁 文件变更
-- 新增：`opencode_config_manager_fluent_v1.0.0.py` (Fluent 版本主程序)
+- 新增：`configcode_fluent_v1.0.0.py` (Fluent 版本主程序)
 - 新增：`assets/logo1.png` (首页 Logo)
 - 新增：`assets/logo.png`, `assets/logo.ico` (品牌资源)
 - 保留：`opencode_config_manager_v0.7.0.py` (ttkbootstrap 版本 兼容旧系统)

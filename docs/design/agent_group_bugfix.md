@@ -236,7 +236,7 @@ if isDarkTheme():
 
 | 文件 | 变更类型 | 行数 |
 |------|----------|------|
-| `opencode_config_manager_fluent.py` | 修改 | ~150行 |
+| `configcode_fluent.py` | 修改 | ~150行 |
 | `AgentGroupDialog` | 重构 | ~80行 |
 | `AgentGroupEditDialog` | 重构 | ~70行 |
 
@@ -245,7 +245,7 @@ if isDarkTheme():
 ## 相关文件
 
 - 设计文档: `docs/design/agent_group_design.md`
-- 主程序: `opencode_config_manager_fluent.py`
+- 主程序: `configcode_fluent.py`
 - 翻译文件: `locales/zh_CN.json`, `locales/en_US.json`
 
 ---

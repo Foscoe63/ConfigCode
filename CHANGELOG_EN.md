@@ -25,15 +25,15 @@ All version update records.
   - Added locale/i18n integrity tests and a CI test workflow
 
 ### 🌐 English Codebase
-- Translated Chinese comments, docstrings, hardcoded UI strings, and error messages in `opencode_config_manager_fluent.py`, `occm_core/`, `occm_web/`, tests, scripts, and CI workflow to English
+- Translated Chinese comments, docstrings, hardcoded UI strings, and error messages in `configcode_fluent.py`, `configcode_core/`, `configcode_web/`, tests, scripts, and CI workflow to English
 - Preserved full Chinese translations in `locales/zh_CN.json` and bilingual language switching
 - Completed all missing `en_US` locale keys (24 keys added)
 - Fixed 15 missing `tr()` keys used by the desktop UI (missing from both locales); desktop i18n now falls back to English and validates the saved language
 - Updated `AGENTS.md` contributor guide with test and web UI commands
-- Updated web build dependency installation, added OCCM Web source/testing docs, and added a CI test workflow
+- Updated web build dependency installation, added ConfigCode Web source/testing docs, and added a CI test workflow
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`, `occm_core/*`, `occm_web/*`, `tests/*`, scripts, `.github/workflows/build.yml`
+- Updated: `configcode_fluent.py`, `configcode_core/*`, `configcode_web/*`, `tests/*`, scripts, `.github/workflows/build.yml`
 - Updated: `locales/en_US.json`, README/CHANGELOG/RELEASE docs
 
 ---
@@ -42,10 +42,10 @@ All version update records.
 **Version Codename**: Web Edition & Issue Fixes
 
 ### 🆕 New Features
-#### **OCCM Web Edition** ⭐⭐⭐
+#### **ConfigCode Web Edition** ⭐⭐⭐
 - **Full Web Interface**: Built on NiceGUI framework, manage configurations via browser
   - All 17 pages integrated: Provider, Model, MCP, Agent, Permission, Skill, Plugin, etc.
-  - Global CSS design system (glassmorphism style) with unified occm-* classes
+  - Global CSS design system (glassmorphism style) with unified configcode-* classes
   - Sidebar grouped navigation with icons, full i18n internationalization
   - Provider + Model merged into collapsible page
   - Permission/Category/Rules switched to inline editing, Monitor tables merged
@@ -77,10 +77,10 @@ All version update records.
 - Removed standalone build_web.yml; desktop + web 6-platform artifacts in single release
 
 ### 📁 File Changes
-- Added: `occm_web/` full web directory (17 pages + layout + CSS + i18n)
-- Added: `occm_web_launcher.py` (PyInstaller entry point)
+- Added: `configcode_web/` full web directory (17 pages + layout + CSS + i18n)
+- Added: `configcode_web_launcher.py` (PyInstaller entry point)
 - Added: `requirements_web.txt`
-- Updated: `opencode_config_manager_fluent.py` (Issue #1 fix + version bump)
+- Updated: `configcode_fluent.py` (Issue #1 fix + version bump)
 - Updated: `.github/workflows/build.yml` (unified build pipeline)
 
 ---
@@ -110,9 +110,9 @@ All version update records.
 - Normalized model `limit` cleanup logic to avoid writing invalid empty objects
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 - Updated: `.github/workflows/build.yml`
-- Updated: `OCCM_Dynamic_Lang.spec`
+- Updated: `ConfigCode_Dynamic_Lang.spec`
 
 ---
 
@@ -159,7 +159,7 @@ All version update records.
   - Removed scroll container for basic info area
   - Table uses stretch factor=1 to occupy remaining space
   - Saved ~25-30px vertical space for table display
-- **Files**: `opencode_config_manager_fluent.py` (modified layout code)
+- **Files**: `configcode_fluent.py` (modified layout code)
 
 #### **OMO Description Display Fix** ⭐
 - **Problem**: Oh My OpenCode agents show blank when description is empty
@@ -167,17 +167,17 @@ All version update records.
   - Added fallback to PRESET_AGENTS dictionary
   - Use preset description when config lacks description
   - Ensure all OMO agents have readable descriptions
-- **Files**: `opencode_config_manager_fluent.py` (modified description loading logic)
+- **Files**: `configcode_fluent.py` (modified description loading logic)
 
 #### **Dialog Inheritance Fix**
 - **Problem**: AgentGroupDialog and AgentGroupEditDialog inherit from MessageBoxBase causing layout issues
 - **Fix**: Changed to inherit from QDialog, use standard dialog layout
-- **Files**: `opencode_config_manager_fluent.py` (modified class inheritance)
+- **Files**: `configcode_fluent.py` (modified class inheritance)
 
 #### **OMO Table Simplification**
 - **Optimization**: Removed provider and model columns, only keep enabled, agent_id, description columns
 - **Reason**: OMO agents' provider/model info managed in OMO config page, no need to display in groups
-- **Files**: `opencode_config_manager_fluent.py` (modified table column definition)
+- **Files**: `configcode_fluent.py` (modified table column definition)
 
 #### **Translation File JSON Syntax Error**
 - **Problem**: JSON syntax error in zh_CN.json
@@ -190,7 +190,7 @@ All version update records.
   - Fixed Pivot component height to 40px
   - Added horizontal separator line (1px gray line)
   - Improved tab visual distinction
-- **Files**: `opencode_config_manager_fluent.py` (added style code)
+- **Files**: `configcode_fluent.py` (added style code)
 
 #### **Agent Config Page Integration**
 - **Added**: Added group selector to OpenCode Agent and Oh My Agent config pages
@@ -198,7 +198,7 @@ All version update records.
   - Dropdown select saved groups
   - One-click apply group configuration
   - Real-time update agent enable status
-- **Files**: `opencode_config_manager_fluent.py` (added AgentGroupWidget)
+- **Files**: `configcode_fluent.py` (added AgentGroupWidget)
 
 ### 📚 Technical Implementation
 - **New Classes**:
@@ -214,7 +214,7 @@ All version update records.
 - **Config File**: `~/.config/opencode/agent-groups.json`
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py` (added Agent group management feature)
+- Updated: `configcode_fluent.py` (added Agent group management feature)
 - Updated: `locales/zh_CN.json` (added group-related translations)
 - Updated: `locales/en_US.json` (added group-related translations)
 
@@ -284,7 +284,7 @@ All version update records.
   - JSON-based plugin metadata management
   - Fuzzy search for plugin name, description, and author
 - **Location**: Navigation menu → Plugin Management
-- **Files**: `opencode_config_manager_fluent.py` (+593 lines)
+- **Files**: `configcode_fluent.py` (+593 lines)
 
 #### **Config File Viewer** ⭐⭐
 - **Visual Config Viewer**:
@@ -294,7 +294,7 @@ All version update records.
   - Bracket matching hints
   - One-click edit config files
 - **Location**: Home page → Config file viewer area
-- **Files**: `opencode_config_manager_fluent.py` (+509 lines)
+- **Files**: `configcode_fluent.py` (+509 lines)
 
 #### **Auto-Detect Native Providers** ⭐
 - **Environment Variable Detection**:
@@ -302,7 +302,7 @@ All version update records.
   - One-click detection via "Detect Configured" button
   - Display detection results in table format
 - **Location**: Native Provider page → "Detect Configured" button
-- **Files**: `opencode_config_manager_fluent.py` (+38 lines)
+- **Files**: `configcode_fluent.py` (+38 lines)
 
 ### 🐛 Bug Fixes
 #### **Translation Issues** ⭐
@@ -315,19 +315,19 @@ All version update records.
   - Replaced all hard-coded text with tr() function calls
   - Added missing translation keys to zh_CN.json and en_US.json
   - New keys: common.sdk, common.provider, native_provider.provider_name, native_provider.detect_configured, rules.save_failed
-- **Files**: `opencode_config_manager_fluent.py` (221 lines modified), `locales/zh_CN.json` (+5 keys), `locales/en_US.json` (+5 keys)
+- **Files**: `configcode_fluent.py` (221 lines modified), `locales/zh_CN.json` (+5 keys), `locales/en_US.json` (+5 keys)
 
 #### **Plugin Page Startup Errors** ⭐
 - **Problem**: Startup error "QTableWidget not imported", "SearchLineEdit not imported"
 - **Root Cause**: Missing necessary PyQt5 component imports when adding Plugin page
 - **Fix**: Added QTableWidget and SearchLineEdit import statements
-- **Files**: `opencode_config_manager_fluent.py` (+2 lines)
+- **Files**: `configcode_fluent.py` (+2 lines)
 
 #### **macOS Crash Issue** ⭐
 - **Problem**: macOS system crashes on startup
 - **Root Cause**: Navigation bar expanded before window display causing layout errors
 - **Fix**: Adjusted navigation bar expand timing, expand after window display
-- **Files**: `opencode_config_manager_fluent.py` (6 lines modified)
+- **Files**: `configcode_fluent.py` (6 lines modified)
 
 #### **Mac Install Script Issue**
 - **Problem**: Install script cannot adapt to multiple directory structures
@@ -339,7 +339,7 @@ All version update records.
 - **Problem**: @ai-sdk/openai-compatible package not recognized as valid npm package
 - **Root Cause**: Incomplete valid npm package list
 - **Fix**: Added @ai-sdk/openai-compatible to valid npm package list
-- **Files**: `opencode_config_manager_fluent.py` (+1 line)
+- **Files**: `configcode_fluent.py` (+1 line)
 
 #### **Skill Marketplace Issues** (4 fixes)
 - **Problem 1**: Skill marketplace selection logic error
@@ -347,18 +347,18 @@ All version update records.
 - **Problem 3**: ui-ux-pro-max skill install issue
 - **Problem 4**: 4 issues in Skill management
 - **Fix**: Fixed selection logic, install display, specific skill install, management functions
-- **Files**: `opencode_config_manager_fluent.py` (29 lines modified)
+- **Files**: `configcode_fluent.py` (29 lines modified)
 
 #### **Zhipu GLM Config Issue**
 - **Problem**: Zhipu GLM config contains non-standard modelListUrl field
 - **Root Cause**: Legacy non-standard field from early version
 - **Fix**: Removed non-standard modelListUrl field, fixed Zhipu GLM config
-- **Files**: `opencode_config_manager_fluent.py` (-40 lines)
+- **Files**: `configcode_fluent.py` (-40 lines)
 
 #### **MiniMax Config Update**
 - **Problem**: MiniMax config does not support Coding Plan endpoint
 - **Fix**: Updated MiniMax config to support Coding Plan endpoint
-- **Files**: `opencode_config_manager_fluent.py` (9 lines modified)
+- **Files**: `configcode_fluent.py` (9 lines modified)
 
 ### 🎨 UI Improvements
 #### **Oh My OpenCode Interface Optimization** ⭐
@@ -367,7 +367,7 @@ All version update records.
   - Adopted Pivot tab component
   - Agent and Category displayed in separate pages
   - Interface more clear and intuitive
-- **Files**: `opencode_config_manager_fluent.py` (+228 lines, -75 lines)
+- **Files**: `configcode_fluent.py` (+228 lines, -75 lines)
 
 #### **Navigation Menu Simplification** ⭐
 - **Optimization**: Simplified navigation menu, merged related function pages
@@ -375,7 +375,7 @@ All version update records.
   - Reduced menu item count
   - Merged related functions
   - Improved navigation efficiency
-- **Files**: `opencode_config_manager_fluent.py` (+565 lines, -39 lines)
+- **Files**: `configcode_fluent.py` (+565 lines, -39 lines)
 
 #### **Config Viewer Optimization**
 - **Optimization**: Dark theme, cross-line bracket highlighting, bracket matching, edit button
@@ -384,7 +384,7 @@ All version update records.
   - Cross-line bracket highlighting display
   - Bracket matching hints
   - One-click edit button
-- **Files**: `opencode_config_manager_fluent.py` (+206 lines, -30 lines)
+- **Files**: `configcode_fluent.py` (+206 lines, -30 lines)
 
 ### 📚 Documentation Updates
 - [Plugin Management Feature Completion Report](docs/feature/Plugin插件管理功能完成报告.md) ⭐
@@ -400,7 +400,7 @@ All version update records.
 - **UI Component Optimization**: Pivot tabs, navigation menu simplification
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py` (+2,390 lines, -253 lines)
+- Updated: `configcode_fluent.py` (+2,390 lines, -253 lines)
 - Updated: `locales/zh_CN.json` (+5 translation keys)
 - Updated: `locales/en_US.json` (+5 translation keys)
 - Updated: `install_update.sh` (39 lines modified)
@@ -724,7 +724,7 @@ All version update records.
 - **External Import Feature Fix**: Fixed external config import related issues
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 
 ---
 
@@ -796,7 +796,7 @@ All version update records.
 - **DiscoveredSkill Data Class**: Unified Skill info structure
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 - Added: `assets/512x512.ico` (converted from PNG)
 
 ### 📋 New Data Classes
@@ -823,7 +823,7 @@ All version update records.
 - **Navigation Bar Optimization**: Compact layout ensures bottom menu items fully displayed
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 
 ---
 
@@ -851,7 +851,7 @@ All version update records.
 - **Monitor Page Layout**: Monitor list layout compression and column width optimization
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 
 ---
 
@@ -872,7 +872,7 @@ All version update records.
   - Timed check interval changed to 1 minute
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 
 ---
 
@@ -896,7 +896,7 @@ All version update records.
   - Now prompts user to choose which config file to use
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 
 ---
 
@@ -918,8 +918,8 @@ All version update records.
 - **APP_VERSION Sync Update**: Version number updated from 1.0.5 to 1.0.8
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
-- Added: `OpenCodeConfigManager_v1.0.8.spec`
+- Updated: `configcode_fluent.py`
+- Added: `ConfigCode_v1.0.8.spec`
 
 ---
 
@@ -952,8 +952,8 @@ All version update records.
 - **SpinBox Display Optimization**: Set min width to improve display on Win10
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
-- Added: `OpenCodeConfigManager_v1.0.7.spec`
+- Updated: `configcode_fluent.py`
+- Added: `ConfigCode_v1.0.7.spec`
 
 ---
 
@@ -971,10 +971,10 @@ All version update records.
   - Solved PyQt5 compilation failure on ARM64 macOS
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
+- Updated: `configcode_fluent.py`
 - Updated: `.github/workflows/build.yml`
 - Updated: `.github/workflows/build_all.yml`
-- Added: `OpenCodeConfigManager_v1.0.6.spec`
+- Added: `ConfigCode_v1.0.6.spec`
 
 ---
 
@@ -1006,8 +1006,8 @@ All version update records.
   - Card padding optimized (8,6,8,6)
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent.py`
-- Added: `OpenCodeConfigManager_v1.0.5.spec`
+- Updated: `configcode_fluent.py`
+- Added: `ConfigCode_v1.0.5.spec`
 
 ---
 
@@ -1022,11 +1022,11 @@ All version update records.
   - `ConfigPaths.is_custom_path("backup")` detect if using custom path
 
 ### 🔧 Optimizations
-- File rename: `opencode_config_manager_fluent_v1.0.0.py` → `opencode_config_manager_fluent.py`
+- File rename: `configcode_fluent_v1.0.0.py` → `configcode_fluent.py`
 - Build scripts sync update file name reference
 
 ### 📁 File Changes
-- Renamed: `opencode_config_manager_fluent.py` (original `opencode_config_manager_fluent_v1.0.0.py`)
+- Renamed: `configcode_fluent.py` (original `configcode_fluent_v1.0.0.py`)
 - Updated: `build_windows.bat`
 - Updated: `build_unix.sh`
 
@@ -1051,7 +1051,7 @@ All version update records.
 - Display file size after build completion
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent_v1.0.0.py`
+- Updated: `configcode_fluent_v1.0.0.py`
 - Updated: `build_unix.sh`
 - Added: `build_windows.bat`
 
@@ -1078,7 +1078,7 @@ All version update records.
 - Auto-reload and update statistics after switching config
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent_v1.0.0.py`
+- Updated: `configcode_fluent_v1.0.0.py`
 - Updated: `build_unix.sh`
 
 ---
@@ -1101,7 +1101,7 @@ All version update records.
 - `build_unix.sh` updated to Fluent version build script
 
 ### 📁 File Changes
-- Updated: `opencode_config_manager_fluent_v1.0.0.py`
+- Updated: `configcode_fluent_v1.0.0.py`
 - Updated: `build_unix.sh` (Linux/macOS build script)
 
 ---
@@ -1120,7 +1120,7 @@ All version update records.
 - **Sidebar Navigation**: FluentWindow native navigation bar, icon + text
 
 ### 🆕 New Features
-- **Home Logo Display**: Display OCCM brand logo
+- **Home Logo Display**: Display ConfigCode brand logo
 - **Theme Switch Button**: One-click switch dark/light at bottom of navigation bar
 - **Window Icon**: Display custom icon in taskbar and title bar
 
@@ -1137,7 +1137,7 @@ All version update records.
 - Config save logic optimization
 
 ### 📁 File Changes
-- Added: `opencode_config_manager_fluent_v1.0.0.py` (Fluent version main program)
+- Added: `configcode_fluent_v1.0.0.py` (Fluent version main program)
 - Added: `assets/logo1.png` (Home logo)
 - Added: `assets/logo.png`, `assets/logo.ico` (Brand resources)
 - Preserved: `opencode_config_manager_v0.7.0.py` (ttkbootstrap version, compatible with old systems)

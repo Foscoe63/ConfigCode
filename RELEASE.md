@@ -9,7 +9,7 @@
 - Added regression tests for JSONC parsing, model fetch parsing/error messages, web provider fetch, and locale/i18n integrity; added CI test workflow
 
 ### 🌐 English Codebase
-- Translated comments, docstrings, UI strings, scripts, and CI workflow to English across `opencode_config_manager_fluent.py`, `occm_core/`, `occm_web/`, and `tests/`
+- Translated comments, docstrings, UI strings, scripts, and CI workflow to English across `configcode_fluent.py`, `configcode_core/`, `configcode_web/`, and `tests/`
 - Preserved Chinese translations in `locales/zh_CN.json`; filled 24 missing `en_US` keys and 15 keys missing from both locales; added English fallback for desktop i18n
 - Web build workflow now installs `requirements_web.txt`; documented web source setup and testing
 
@@ -22,9 +22,9 @@
 **版本代号**: Web版发布 & Issue修复版
 
 ### 🆕 本次重点
-#### **OCCM Web版** ⭐⭐⭐
+#### **ConfigCode Web版** ⭐⭐⭐
 - 全新Web端：基于NiceGUI框架，17个页面全部接入，浏览器访问管理配置
-- 全局CSS设计系统（glassmorphism风格），统一occm-*样式
+- 全局CSS设计系统（glassmorphism风格），统一configcode-*样式
 - 侧边栏分组导航+图标，完整i18n国际化支持
 - Provider+Model合并为折叠展开页面
 - Permission/Category/Rules改为内联编辑，Monitor合并表格
@@ -43,8 +43,8 @@
 - macOS Web构建改为压缩onedir目录
 
 ### 📁 新增文件
-- `occm_web/` — 完整Web端目录（17个页面+布局+CSS+i18n）
-- `occm_web_launcher.py` — PyInstaller入口
+- `configcode_web/` — 完整Web端目录（17个页面+布局+CSS+i18n）
+- `configcode_web_launcher.py` — PyInstaller入口
 - `requirements_web.txt` — Web版依赖
 
 ### 🧾 说明
@@ -134,7 +134,7 @@
   - 基于JSON的插件元数据管理
   - 支持插件名称、描述、作者的模糊搜索
 - **位置**：导航菜单 → Plugin管理
-- **文件**：`opencode_config_manager_fluent.py` (新增593行)
+- **文件**：`configcode_fluent.py` (新增593行)
 
 #### **配置文件查看器** ⭐⭐
 - **可视化配置查看**：
@@ -144,7 +144,7 @@
   - 括号匹配提示
   - 一键编辑配置文件
 - **位置**：首页 → 配置文件查看区域
-- **文件**：`opencode_config_manager_fluent.py` (新增509行)
+- **文件**：`configcode_fluent.py` (新增509行)
 
 #### **自动检测已配置的原生Provider** ⭐
 - **环境变量检测**：
@@ -152,7 +152,7 @@
   - 通过"检测已配置"按钮一键检测
   - 以表格形式展示检测结果
 - **位置**：原生Provider页面 → "检测已配置"按钮
-- **文件**：`opencode_config_manager_fluent.py` (新增38行)
+- **文件**：`configcode_fluent.py` (新增38行)
 
 ### 🐛 Bug修复
 #### **翻译缺失问题** ⭐
@@ -165,19 +165,19 @@
   - 替换所有硬编码文本为tr()函数调用
   - 添加缺失的翻译键到zh_CN.json和en_US.json
   - 新增翻译键：common.sdk、common.provider、native_provider.provider_name、native_provider.detect_configured、rules.save_failed
-- **文件**：`opencode_config_manager_fluent.py` (修改221行), `locales/zh_CN.json` (新增5个键), `locales/en_US.json` (新增5个键)
+- **文件**：`configcode_fluent.py` (修改221行), `locales/zh_CN.json` (新增5个键), `locales/en_US.json` (新增5个键)
 
 #### **Plugin页面启动错误** ⭐
 - **问题**：启动时报错"QTableWidget未导入"、"SearchLineEdit未导入"
 - **原因**：新增Plugin页面时遗漏必要的PyQt5组件导入
 - **修复**：添加QTableWidget和SearchLineEdit导入语句
-- **文件**：`opencode_config_manager_fluent.py` (新增2行)
+- **文件**：`configcode_fluent.py` (新增2行)
 
 #### **macOS崩溃问题** ⭐
 - **问题**：macOS系统启动时崩溃
 - **原因**：导航栏在窗口显示前展开导致布局错误
 - **修复**：调整导航栏展开时机，在窗口显示后再展开
-- **文件**：`opencode_config_manager_fluent.py` (修改6行)
+- **文件**：`configcode_fluent.py` (修改6行)
 
 #### **Mac安装脚本问题**
 - **问题**：安装脚本无法适配多种目录结构
@@ -189,7 +189,7 @@
 - **问题**：@ai-sdk/openai-compatible包未被识别为有效npm包
 - **原因**：有效npm包列表不完整
 - **修复**：添加@ai-sdk/openai-compatible到有效npm包列表
-- **文件**：`opencode_config_manager_fluent.py` (新增1行)
+- **文件**：`configcode_fluent.py` (新增1行)
 
 #### **Skill市场问题** (4个修复)
 - **问题1**：Skill市场选择逻辑错误
@@ -197,18 +197,18 @@
 - **问题3**：ui-ux-pro-max skill安装问题
 - **问题4**：Skill管理的4个问题
 - **修复**：修复选择逻辑、安装显示、特定skill安装、管理功能
-- **文件**：`opencode_config_manager_fluent.py` (修改29行)
+- **文件**：`configcode_fluent.py` (修改29行)
 
 #### **智谱GLM配置问题**
 - **问题**：智谱GLM配置包含非标准modelListUrl字段
 - **原因**：早期版本遗留的非标准字段
 - **修复**：移除非标准modelListUrl字段，修复智谱GLM配置
-- **文件**：`opencode_config_manager_fluent.py` (删除40行)
+- **文件**：`configcode_fluent.py` (删除40行)
 
 #### **MiniMax配置更新**
 - **问题**：MiniMax配置不支持Coding Plan endpoint
 - **修复**：更新MiniMax配置，支持Coding Plan endpoint
-- **文件**：`opencode_config_manager_fluent.py` (修改9行)
+- **文件**：`configcode_fluent.py` (修改9行)
 
 ### 🎨 UI优化
 #### **Oh My OpenCode管理界面优化** ⭐
@@ -217,7 +217,7 @@
   - 采用Pivot标签页组件
   - Agent和Category分页显示
   - 界面更清晰直观
-- **文件**：`opencode_config_manager_fluent.py` (新增228行，删除75行)
+- **文件**：`configcode_fluent.py` (新增228行，删除75行)
 
 #### **导航菜单精简** ⭐
 - **优化**：精简导航菜单，合并相关功能页面
@@ -225,7 +225,7 @@
   - 减少菜单项数量
   - 合并相关功能
   - 提升导航效率
-- **文件**：`opencode_config_manager_fluent.py` (新增565行，删除39行)
+- **文件**：`configcode_fluent.py` (新增565行，删除39行)
 
 #### **配置查看器优化**
 - **优化**：深色主题、跨行括号高亮、括号匹配、编辑按钮
@@ -234,7 +234,7 @@
   - 跨行括号高亮显示
   - 括号匹配提示
   - 一键编辑按钮
-- **文件**：`opencode_config_manager_fluent.py` (新增206行，删除30行)
+- **文件**：`configcode_fluent.py` (新增206行，删除30行)
 
 ### 📚 文档更新
 - [Plugin插件管理功能完成报告](docs/feature/Plugin插件管理功能完成报告.md) ⭐
@@ -250,7 +250,7 @@
 - **UI组件优化**：Pivot标签页、导航菜单精简
 
 ### 📁 文件变更
-- 更新：`opencode_config_manager_fluent.py` (新增2,390行，删除253行)
+- 更新：`configcode_fluent.py` (新增2,390行，删除253行)
 - 更新：`locales/zh_CN.json` (新增5个翻译键)
 - 更新：`locales/en_US.json` (新增5个翻译键)
 - 更新：`install_update.sh` (修改39行)

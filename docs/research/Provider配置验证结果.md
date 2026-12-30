@@ -451,6 +451,6 @@ class ModelListFetcher:
 
 ---
 
-**文档维护者**: OpenCode Config Manager开发团队  
+**文档维护者**: ConfigCode开发团队  
 **最后更新**: 2026-01-28  
 **文档版本**: v2.0.0

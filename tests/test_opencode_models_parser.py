@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from occm_core.model_fetch_utils import extract_model_ids_from_opencode_models_output
+from configcode_core.model_fetch_utils import extract_model_ids_from_opencode_models_output
 
 
 def test_extract_model_ids_from_provider_prefixed_lines() -> None:

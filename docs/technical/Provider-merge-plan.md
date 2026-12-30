@@ -2,7 +2,7 @@
 
 ## Document Info
 - Date: 2026-01-27
-- File: D:\opcdcfg\opencode_config_manager_fluent.py
+- File: D:\opcdcfg\configcode_fluent.py
 - Lines: 6379-8879 (approx 2500 lines)
 - Type: Major Refactoring - UI Merge
 

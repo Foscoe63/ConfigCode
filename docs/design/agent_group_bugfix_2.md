@@ -15,11 +15,11 @@ NameError: name 'QFormLayout' is not defined. Did you mean: 'QVBoxLayout'?
 
 #### 错误堆栈
 ```python
-File "D:\opcdcfg\opencode_config_manager_fluent.py", line 12562, in _on_new_group
+File "D:\opcdcfg\configcode_fluent.py", line 12562, in _on_new_group
     dialog = AgentGroupEditDialog(self.group_manager, parent=self)
-File "D:\opcdcfg\opencode_config_manager_fluent.py", line 12740, in __init__
+File "D:\opcdcfg\configcode_fluent.py", line 12740, in __init__
     self._init_ui()
-File "D:\opcdcfg\opencode_config_manager_fluent.py", line 12771, in _init_ui
+File "D:\opcdcfg\configcode_fluent.py", line 12771, in _init_ui
     basic_layout = QFormLayout(basic_group)
                    ^^^^^^^^^^^
 NameError: name 'QFormLayout' is not defined
@@ -127,7 +127,7 @@ info_layout.addWidget(agent_count_label)
 
 | 文件 | 变更类型 | 行数 |
 |------|----------|------|
-| `opencode_config_manager_fluent.py` | 修改 | +20行 |
+| `configcode_fluent.py` | 修改 | +20行 |
 | - PyQt5导入 | 添加QFormLayout | +1行 |
 | - _add_group_item方法 | 添加Agent数量统计 | +19行 |
 
@@ -202,7 +202,7 @@ info_layout.addWidget(agent_count_label)
 
 ## 相关文件
 
-- 主程序: `opencode_config_manager_fluent.py`
+- 主程序: `configcode_fluent.py`
 - 第一次修复报告: `docs/design/agent_group_bugfix.md`
 - 设计文档: `docs/design/agent_group_design.md`
 

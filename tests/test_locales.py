@@ -28,9 +28,9 @@ def _load_locale(lang: str) -> dict[str, str]:
 
 def _source_files() -> list[Path]:
     return [
-        ROOT / "opencode_config_manager_fluent.py",
-        *sorted((ROOT / "occm_core").glob("*.py")),
-        *sorted((ROOT / "occm_web").rglob("*.py")),
+        ROOT / "configcode_fluent.py",
+        *sorted((ROOT / "configcode_core").glob("*.py")),
+        *sorted((ROOT / "configcode_web").rglob("*.py")),
     ]
 
 
