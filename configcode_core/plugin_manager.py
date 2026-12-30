@@ -18,6 +18,15 @@ class PluginConfig:
     installed_at: str
 
 
+def _plugin_base(entry) -> str:
+    """Package name without version or source, keeping any @scope."""
+    if isinstance(entry, (list, tuple)):
+        entry = entry[0] if entry else ""
+    entry = str(entry)
+    head, sep, _ = entry[1:].partition("@")
+    return entry[:1] + head
+
+
 class PluginManager:
     """Plugin manager"""
 
@@ -29,6 +38,8 @@ class PluginManager:
         plugin_list = config.get("plugin", [])
         if isinstance(plugin_list, list):
             for plugin_entry in plugin_list:
+                if isinstance(plugin_entry, (list, tuple)) and plugin_entry:
+                    plugin_entry = plugin_entry[0]  # [package, options]
                 if isinstance(plugin_entry, str):
                     if "@" in plugin_entry and not plugin_entry.startswith("@"):
                         parts = plugin_entry.rsplit("@", 1)
@@ -76,10 +87,10 @@ class PluginManager:
                 plugin_list = []
                 config["plugin"] = plugin_list
 
-            base_name = package_name.split("@")[0]
+            base_name = _plugin_base(package_name)
             for i, existing in enumerate(plugin_list):
                 if isinstance(existing, str):
-                    existing_base = existing.split("@")[0]
+                    existing_base = _plugin_base(existing)
                     if existing_base == base_name:
                         plugin_list[i] = full_name
                         return True
@@ -98,11 +109,11 @@ class PluginManager:
             if plugin.type == "npm":
                 plugin_list = config.get("plugin", [])
                 if isinstance(plugin_list, list):
-                    base_name = plugin.name.split("@")[0]
+                    base_name = _plugin_base(plugin.name)
                     config["plugin"] = [
                         p
                         for p in plugin_list
-                        if not (isinstance(p, str) and p.split("@")[0] == base_name)
+                        if _plugin_base(p) != base_name
                     ]
                     return True
             elif plugin.type == "local":

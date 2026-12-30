@@ -1,4 +1,13 @@
 {
+  "live": {
+    "title": "Active in OpenCode (read-only)",
+    "refresh": "Refresh",
+    "loading": "Asking OpenCode…",
+    "unavailable": "Could not ask OpenCode",
+    "name": "Name",
+    "detail": "Detail",
+    "status": "Status"
+  },
   "app": {
     "title": "ConfigCode",
     "version": "Version"
@@ -497,6 +506,8 @@
     }
   },
   "skill": {
+    "source_agents_global": "Agents (global)",
+    "source_agents_project": "Agents (project)",
     "title": "Skill Management",
     "browse": "Browse Skills",
     "create": "Create Skill",

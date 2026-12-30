@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
+from .opencode_v2 import from_app, to_app
+
 
 class ConfigManager:
     """Configuration file read/write management — supports JSON and JSONC (JSON with comments)"""
@@ -117,7 +119,13 @@ class ConfigManager:
 
     @staticmethod
     def load_json(path: Path) -> Optional[Dict]:
-        """Load JSON/JSONC file"""
+        """Load JSON/JSONC file, presenting OpenCode 2 keys the version 1 way"""
+        data = ConfigManager._read_json(path)
+        return to_app(data) if Path(path).name.startswith("opencode.json") else data
+
+    @staticmethod
+    def _read_json(path: Path) -> Optional[Dict]:
+        """Load JSON/JSONC file exactly as written"""
         try:
             if path.exists():
                 with open(path, "r", encoding="utf-8") as f:
@@ -252,6 +260,10 @@ class ConfigManager:
                 data_to_save = ordered_data
             else:
                 data_to_save = data
+
+            # Write OpenCode 2 files back in their own shape
+            if path.name.startswith("opencode.json") and path.exists():
+                data_to_save = from_app(data_to_save, ConfigManager._read_json(path))
 
             path.parent.mkdir(parents=True, exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:

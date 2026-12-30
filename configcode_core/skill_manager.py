@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from .config_paths import ConfigPaths
+from .skill_files import iter_skill_files
 from .i18n import tr
 
 
@@ -30,6 +31,7 @@ class SkillDiscovery:
     """Skill Discoverer — Scan all paths to discover existing Skills"""
 
     SKILL_PATHS = {
+        "agents-global": Path.home() / ".agents" / "skills",
         "claude-global": Path.home() / ".claude" / "skills",
     }
 
@@ -46,6 +48,7 @@ class SkillDiscovery:
         cwd = Path.cwd()
         return {
             "opencode-project": cwd / ".opencode" / "skills",
+            "agents-project": cwd / ".agents" / "skills",
             "claude-project": cwd / ".claude" / "skills",
         }
 
@@ -151,32 +154,14 @@ class SkillDiscovery:
             if not base_path.exists():
                 continue
 
-            try:
-                for skill_dir in base_path.iterdir():
-                    if not skill_dir.is_dir():
-                        continue
-
-                    skill_file = None
-                    for filename in ["SKILL.md", "SKILL.txt"]:
-                        potential_file = skill_dir / filename
-                        if potential_file.exists():
-                            skill_file = potential_file
-                            break
-
-                    if not skill_file:
-                        continue
-
-                    try:
-                        skill = cls.parse_skill_file(skill_file)
-                        if skill and skill.name not in seen_names:
-                            skills.append(skill)
-                            seen_names.add(skill.name)
-                    except Exception as e:
-                        print(f"Failed to parse skill {skill_dir.name}: {e}")
-                        continue
-            except Exception as e:
-                print(f"Failed to traverse directory {base_path}: {e}")
-                continue
+            for skill_file in iter_skill_files(base_path):
+                try:
+                    skill = cls.parse_skill_file(skill_file)
+                    if skill and skill.name not in seen_names:
+                        skills.append(skill)
+                        seen_names.add(skill.name)
+                except Exception as e:
+                    print(f"Failed to parse skill {skill_file.parent.name}: {e}")
 
         return skills
 

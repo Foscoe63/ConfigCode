@@ -7,7 +7,9 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Request
-from nicegui import app, ui
+from nicegui import app, run, ui
+
+from configcode_core import opencode_live
 
 from .i18n_web import get_i18n, tr
 from .theme import get_theme_manager
@@ -165,6 +167,40 @@ def _ensure_static() -> None:
         _static_registered = True
 
 
+_LIVE_PAGES = {
+    "/provider": "provider",
+    "/mcp": "mcp",
+    "/skill": "skill",
+    "/plugin": "plugin",
+    "/agent-opencode": "agent",
+}
+
+
+def _live_panel(kind: str) -> None:
+    """Read-only list of what OpenCode itself reports as loaded."""
+    columns = [
+        {"name": key, "label": tr(f"live.{key}"), "field": key, "align": "left"}
+        for key in ("name", "detail", "status")
+    ]
+    with ui.card().classes("w-full mb-4 configcode-card"):
+        heading = ui.label(tr("live.loading")).classes("font-medium")
+        table = ui.table(columns=columns, rows=[], pagination=8).classes(
+            "w-full configcode-table"
+        )
+
+    async def load() -> None:
+        try:
+            rows = await run.io_bound(opencode_live.fetch, kind)
+        except opencode_live.OpenCodeUnavailable as error:
+            heading.text = f"{tr('live.unavailable')}: {error}"
+            return
+        heading.text = f"{tr('live.title')} ({len(rows)})"
+        table.rows = rows
+        table.update()
+
+    ui.timer(0.1, load, once=True)
+
+
 def render_layout(
     request: Request,
     page_key: str,
@@ -264,4 +300,7 @@ def render_layout(
     with ui.column().classes("w-full p-4 md:p-8 max-w-7xl mx-auto"):
         page_title = ui.label(tr(page_key)).classes("configcode-page-title")
         i18n.bind_text(page_title, page_key)
+        kind = _LIVE_PAGES.get(current_path.rstrip("/"))
+        if kind:
+            _live_panel(kind)
         content_builder()

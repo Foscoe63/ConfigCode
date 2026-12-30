@@ -120,3 +120,6 @@ backups/
 
 # Local tooling
 .codegraph/
+
+# LLVM profiling output
+*.profraw

@@ -134,6 +134,9 @@ import socket
 from urllib.parse import urlparse
 
 from configcode_core.config_paths import resolve_app_file
+from configcode_core import opencode_live
+from configcode_core.opencode_v2 import from_app, to_app
+from configcode_core.skill_files import iter_skill_files
 from configcode_core.model_fetch_utils import (
     build_models_fetch_error_message,
     decode_http_error_body,
@@ -4347,7 +4350,13 @@ class ConfigManager:
 
     @staticmethod
     def load_json(path: Path) -> Optional[Dict]:
-        """Load JSON/JSONC file"""
+        """Load JSON/JSONC file, presenting OpenCode 2 keys the version 1 way"""
+        data = ConfigManager._read_json(path)
+        return to_app(data) if Path(path).name.startswith("opencode.json") else data
+
+    @staticmethod
+    def _read_json(path: Path) -> Optional[Dict]:
+        """Load JSON/JSONC file exactly as written"""
         try:
             if path.exists():
                 with open(path, "r", encoding="utf-8") as f:
@@ -4695,7 +4704,7 @@ class ConfigManager:
                 with open(path, "r", encoding="utf-8") as f:
                     original_content = f.read()
                 jsonc_comments = ConfigManager.extract_jsonc_comments(original_content)
-                original_data = ConfigManager.load_json(path)
+                original_data = ConfigManager._read_json(path)
                 # Automatically back up JSONC file
                 if backup_manager:
                     backup_manager.backup(path, tag="jsonc-auto")
@@ -4718,6 +4727,10 @@ class ConfigManager:
                 data_to_save = ordered_data
             else:
                 data_to_save = data
+
+            # Write OpenCode 2 files back in their own shape
+            if path.name.startswith("opencode.json") and path.exists():
+                data_to_save = from_app(data_to_save, ConfigManager._read_json(path))
 
             path.parent.mkdir(parents=True, exist_ok=True)
             # Prefer in-place patching to preserve comments and original formatting
@@ -7152,6 +7165,69 @@ class BasePage(QWidget):
         # Default implementation: perform no action
         # Subclasses may override this method to update their own UI text
         pass
+
+
+class OpenCodeLiveCard(SimpleCardWidget):
+    """Read-only list of what OpenCode itself reports as loaded."""
+
+    loaded = pyqtSignal(object, str)
+
+    def __init__(self, kind: str, parent=None):
+        super().__init__(parent)
+        self.kind = kind
+        self._requested = False
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 10, 16, 12)
+        header = QHBoxLayout()
+        self.heading = SubtitleLabel(tr("live.title"), self)
+        header.addWidget(self.heading)
+        header.addStretch()
+        self.refresh_btn = PushButton(tr("live.refresh"), self)
+        self.refresh_btn.clicked.connect(self.refresh)
+        header.addWidget(self.refresh_btn)
+        layout.addLayout(header)
+
+        self.table = TableWidget(self)
+        self.table.setColumnCount(3)
+        self.table.setHorizontalHeaderLabels(
+            [tr("live.name"), tr("live.detail"), tr("live.status")]
+        )
+        self.table.verticalHeader().setVisible(False)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.setFixedHeight(170)
+        layout.addWidget(self.table)
+        self.loaded.connect(self._show)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._requested:
+            self.refresh()
+
+    def refresh(self):
+        self._requested = True
+        self.refresh_btn.setEnabled(False)
+        self.heading.setText(tr("live.loading"))
+        threading.Thread(target=self._fetch, daemon=True).start()
+
+    def _fetch(self):
+        try:
+            self.loaded.emit(opencode_live.fetch(self.kind), "")
+        except opencode_live.OpenCodeUnavailable as error:
+            self.loaded.emit([], str(error))
+
+    def _show(self, rows, error: str):
+        self.refresh_btn.setEnabled(True)
+        if error:
+            self.heading.setText(f"{tr('live.unavailable')}: {error}")
+        else:
+            self.heading.setText(f"{tr('live.title')} ({len(rows)})")
+        self.table.setRowCount(len(rows))
+        for index, row in enumerate(rows):
+            for column, key in enumerate(("name", "detail", "status")):
+                item = QTableWidgetItem(row[key])
+                item.setToolTip(row[key])
+                self.table.setItem(index, column, item)
 
 
 # ==================== Home ====================
@@ -15923,6 +15999,7 @@ class MainWindow(FluentWindow):
         # ===== OpenCode configuration group =====
         # Provider page (merged custom and native Providers)
         self.provider_page = ProviderPage(self)
+        self.provider_page._layout.insertWidget(1, OpenCodeLiveCard("provider"))
         self.addSubInterface(self.provider_page, FIF.PEOPLE, tr("menu.provider"))
 
         # Native Provider page (merged into Provider page)
@@ -15937,10 +16014,12 @@ class MainWindow(FluentWindow):
 
         # MCP page
         self.mcp_page = MCPPage(self)
+        self.mcp_page._layout.insertWidget(1, OpenCodeLiveCard("mcp"))
         self.addSubInterface(self.mcp_page, FIF.CLOUD, tr("menu.mcp"))
 
         # OpenCode Agent page
         self.opencode_agent_page = OpenCodeAgentPage(self)
+        self.opencode_agent_page._layout.insertWidget(1, OpenCodeLiveCard("agent"))
         self.addSubInterface(
             self.opencode_agent_page, FIF.COMMAND_PROMPT, tr("menu.agent")
         )
@@ -15953,10 +16032,12 @@ class MainWindow(FluentWindow):
 
         # Skill page
         self.skill_page = SkillPage(self)
+        self.skill_page._layout.insertWidget(1, OpenCodeLiveCard("skill"))
         self.addSubInterface(self.skill_page, FIF.BOOK_SHELF, tr("menu.skill"))
 
         # Plugin page (includes plugin management and Oh My OpenCode management)
         self.plugin_page = PluginPage(self)
+        self.plugin_page._layout.insertWidget(1, OpenCodeLiveCard("plugin"))
         self.addSubInterface(self.plugin_page, FIF.APPLICATION, "Plugin")
 
         # Rules page
@@ -17424,6 +17505,7 @@ class SkillDiscovery:
 
     # Skill search path configuration
     SKILL_PATHS = {
+        "agents-global": Path.home() / ".agents" / "skills",
         "claude-global": Path.home() / ".claude" / "skills",
     }
 
@@ -17441,6 +17523,7 @@ class SkillDiscovery:
         cwd = Path.cwd()
         return {
             "opencode-project": cwd / ".opencode" / "skills",
+            "agents-project": cwd / ".agents" / "skills",
             "claude-project": cwd / ".claude" / "skills",
         }
 
@@ -17581,35 +17664,14 @@ class SkillDiscovery:
                 continue
 
             # Iterate over subdirectories under the skills directory
-            try:
-                for skill_dir in base_path.iterdir():
-                    if not skill_dir.is_dir():
-                        continue
-
-                    # Attempt to locate SKILL.md or SKILL.txt
-                    skill_file = None
-                    for filename in ["SKILL.md", "SKILL.txt"]:
-                        potential_file = skill_dir / filename
-                        if potential_file.exists():
-                            skill_file = potential_file
-                            break
-
-                    if not skill_file:
-                        continue
-
-                    try:
-                        skill = cls.parse_skill_file(skill_file)
-                        if skill and skill.name not in seen_names:
-                            skills.append(skill)
-                            seen_names.add(skill.name)
-                    except Exception as e:
-                        # Failed to parse a single skill; log and continue processing other skills
-                        print(f"Failed to parse skill {skill_dir.name}: {e}")
-                        continue
-            except Exception as e:
-                # Failed to iterate directory; log and continue processing other paths
-                print(f"Failed to traverse directory {base_path}: {e}")
-                continue
+            for skill_file in iter_skill_files(base_path):
+                try:
+                    skill = cls.parse_skill_file(skill_file)
+                    if skill and skill.name not in seen_names:
+                        skills.append(skill)
+                        seen_names.add(skill.name)
+                except Exception as e:
+                    print(f"Failed to parse skill {skill_file.parent.name}: {e}")
 
         return skills
 
@@ -18814,6 +18876,8 @@ class SkillPage(BasePage):
     SOURCE_LABELS = {
         "opencode-global": "skill.source_opencode_global",
         "opencode-project": "skill.source_opencode_project",
+        "agents-global": "skill.source_agents_global",
+        "agents-project": "skill.source_agents_project",
         "claude-global": "skill.source_claude_global",
         "claude-project": "skill.source_claude_project",
         "unknown": "skill.source_unknown",
@@ -23361,6 +23425,15 @@ class PluginConfig:
     installed_at: str  # Installation time
 
 
+def _plugin_base(entry) -> str:
+    """Package name without version or source, keeping any @scope."""
+    if isinstance(entry, (list, tuple)):
+        entry = entry[0] if entry else ""
+    entry = str(entry)
+    head, sep, _ = entry[1:].partition("@")
+    return entry[:1] + head
+
+
 class PluginManager:
     """Plugin manager"""
 
@@ -23373,6 +23446,8 @@ class PluginManager:
         plugin_list = config.get("plugin", [])
         if isinstance(plugin_list, list):
             for plugin_entry in plugin_list:
+                if isinstance(plugin_entry, (list, tuple)) and plugin_entry:
+                    plugin_entry = plugin_entry[0]  # [package, options]
                 if isinstance(plugin_entry, str):
                     # Parse package name and version (e.g., opencode-skills@0.1.0)
                     if "@" in plugin_entry and not plugin_entry.startswith("@"):
@@ -23430,10 +23505,10 @@ class PluginManager:
                 config["plugin"] = plugin_list
 
             # Check if already exists (compare without version)
-            base_name = package_name.split("@")[0]
+            base_name = _plugin_base(package_name)
             for i, existing in enumerate(plugin_list):
                 if isinstance(existing, str):
-                    existing_base = existing.split("@")[0]
+                    existing_base = _plugin_base(existing)
                     if existing_base == base_name:
                         # Already exists, update version
                         plugin_list[i] = full_name
@@ -23456,11 +23531,11 @@ class PluginManager:
                 plugin_list = config.get("plugin", [])
                 if isinstance(plugin_list, list):
                     # Remove matching plugin (ignore version)
-                    base_name = plugin.name.split("@")[0]
+                    base_name = _plugin_base(plugin.name)
                     config["plugin"] = [
                         p
                         for p in plugin_list
-                        if not (isinstance(p, str) and p.split("@")[0] == base_name)
+                        if _plugin_base(p) != base_name
                     ]
                     return True
             elif plugin.type == "local":

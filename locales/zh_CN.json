@@ -1,4 +1,13 @@
 {
+  "live": {
+    "title": "OpenCode 中已启用（只读）",
+    "refresh": "刷新",
+    "loading": "正在查询 OpenCode…",
+    "unavailable": "无法查询 OpenCode",
+    "name": "名称",
+    "detail": "详情",
+    "status": "状态"
+  },
   "app": {
     "title": "ConfigCode",
     "version": "版本"
@@ -497,6 +506,8 @@
     }
   },
   "skill": {
+    "source_agents_global": "Agents 全局",
+    "source_agents_project": "Agents 项目",
     "title": "Skill 管理",
     "browse": "浏览 Skill",
     "create": "创建 Skill",
