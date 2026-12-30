@@ -1,7 +1,7 @@
 # ConfigCode
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/fe4b0399-1cf8-4617-b45d-469cd656f8e0" alt="ConfigCode Logo" width="180" height="180">
+  <img src="assets/icon.png" alt="ConfigCode Logo" width="180" height="180">
 </p>
 
 <p align="center">
@@ -9,16 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Foscoe63/OpenCodeConfig/releases"><img src="https://img.shields.io/github/v/release/Foscoe63/OpenCodeConfig?style=flat-square&color=blue" alt="Release"></a>
-  <a href="https://github.com/Foscoe63/OpenCodeConfig/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Foscoe63/OpenCodeConfig?style=flat-square" alt="License"></a>
-  <a href="https://github.com/Foscoe63/OpenCodeConfig/stargazers"><img src="https://img.shields.io/github/stars/Foscoe63/OpenCodeConfig?style=flat-square" alt="Stars"></a>
-  <a href="https://github.com/Foscoe63/OpenCodeConfig/releases/latest"><img src="https://img.shields.io/github/downloads/Foscoe63/OpenCodeConfig/total?style=flat-square&color=green" alt="Downloads"></a>
+  <a href="https://github.com/Foscoe63/ConfigCode/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Foscoe63/ConfigCode?style=flat-square" alt="License"></a>
+  <a href="https://github.com/Foscoe63/ConfigCode/stargazers"><img src="https://img.shields.io/github/stars/Foscoe63/ConfigCode?style=flat-square" alt="Stars"></a>
 </p>
 
 <p align="center">
   <a href="#-highlights">Highlights</a> •
+  <a href="#-opencode-2-support">OpenCode 2</a> •
   <a href="#-features">Features</a> •
-  <a href="#-installation">Installation</a> •
   <a href="#-configuration">Configuration</a> •
   <a href="#-version-history">Version History</a>
 </p>
@@ -42,7 +40,19 @@
 
 ---
 
-## 🎯 v1.8.1 Latest Version
+## 🆕 OpenCode 2 Support
+
+ConfigCode (formerly OpenCode Config Manager) works with OpenCode 2, including the desktop app.
+
+- **Active in OpenCode panel** — The Provider, MCP, Agent, Skill and Plugin pages list what OpenCode has actually loaded, with status. This includes providers you signed in to and items added by plugins. The panel is read-only and needs the `opencode` command (version 2) installed.
+- **Native config format** — `providers`, `mcp.servers`, `plugins`, `agents` and `permissions` are read and saved back in the same shape. Entries you don't edit are written back unchanged.
+- **Skill folders** — Skills are found in `~/.config/opencode/skills`, `~/.agents/skills` and `~/.claude/skills`, including grouping subfolders, plus the matching project folders.
+
+Sign-ins are stored in OpenCode's own database, so add or remove them in OpenCode (`/connect`). The editable provider list shows only providers defined in your config file.
+
+---
+
+## 🎯 v1.8.1
 
 ### 🛠️ Stability & Codebase Polish
 - **macOS Stability** — Robust config saves, JSONC parsing with trailing-comma tolerance, and comment-preserving in-place edits
@@ -67,150 +77,6 @@
 - Provider + Model merged into collapsible page
 - Permission/Category/Rules inline editing
 - Sidebar grouped navigation with icons
-
----
-
-## 🎯 v1.7.0 Version Recap
-
-### 🆕 New Features
-#### **Provider Configuration Standardization** ⭐⭐⭐
-- **Complete Plugin Management**:
-  - Install plugins from GitHub URL
-  - One-click uninstall installed plugins
-  - Browse and search plugin marketplace
-  - View plugin details, version, and author
-- **Technical Implementation**:
-  - GitHub API integration for plugin information
-  - JSON-based plugin metadata management
-  - Fuzzy search for plugin name, description, and author
-
-#### **Config File Viewer** ⭐⭐
-- **Visual Config Viewer**:
-  - JSON syntax highlighting
-  - Dark theme adaptation
-  - Cross-line bracket highlighting
-  - Bracket matching hints
-  - One-click edit config files
-- **Location**: Home page → Config file viewer area
-
-#### **Auto-Detect Native Providers** ⭐
-- **Environment Variable Detection**:
-  - Auto-detect 12 official providers (Anthropic, OpenAI, Google, Azure, etc.)
-  - One-click detection via "Detect Configured" button
-  - Display detection results in table format
-- **Location**: Native Provider page → "Detect Configured" button
-
-### 🐛 Bug Fixes
-- **Translation Issues** - Fixed hard-coded English text in Chinese mode
-  - Added missing translation keys (common.sdk, common.provider, etc.)
-  - Replaced all hard-coded text with tr() function calls
-- **Plugin Page Startup Errors** - Fixed missing QTableWidget and SearchLineEdit imports
-- **macOS Crash Issue** - Fixed navigation bar expand timing issue
-- **Mac Install Script** - Support multiple directory structures
-- **Config Detection** - Added @ai-sdk/openai-compatible to valid npm package list
-- **Skill Marketplace Issues** - Fixed 4 issues (selection logic, install display, etc.)
-- **Zhipu GLM Config** - Removed non-standard modelListUrl field
-
-### 🎨 UI Improvements
-- **Oh My OpenCode Interface** - Use Pivot tabs to switch between Agent and Category
-- **Navigation Menu Simplification** - Merged related function pages, reduced menu items
-- **Config Viewer Optimization** - Dark theme, cross-line bracket highlighting, bracket matching
-
----
-
-### 📝 v1.5.0 Feature Recap
-
-#### **Complete Multi-Language Support** ⭐⭐⭐
-- **Bilingual Support**:
-  - Simplified Chinese (zh_CN)
-  - English (en_US)
-  - Auto-detect system language
-  - **Dynamic Language Switching**: Switch instantly without restart
-
-#### **Chinese AI Platform Support** ⭐
-- **5 New Chinese Platforms**:
-  - Zhipu GLM (glm-4-plus, glm-4-flash, etc.)
-  - Qwen (qwen-max, qwen-turbo, etc.)
-  - Kimi (Moonshot) (moonshot-v1-8k, moonshot-v1-32k, etc.)
-  - Yi (01.AI) (yi-lightning, yi-large, etc.)
-  - MiniMax (abab6.5s-chat, abab6.5g-chat, etc.)
-
----
-
-### 📝 v1.4.0 Feature Recap
-
-#### **Skill Marketplace** ⭐
-- **Built-in Skill Marketplace**:
-  - 12 curated Skills (Dev Tools, Code Quality, Testing, Documentation, Security, API, Database)
-  - Browse by category + search functionality
-  - One-click installation to specified location
-
-#### **Security Scanning** ⭐
-- **Code Security Scanning**:
-  - Detects 9 types of dangerous code patterns
-  - Security scoring system (0-100 points)
-  - Risk level visualization (Safe/Low/Medium/High/Critical)
-  - Detailed issue list (line number, risk level, description, code)
-
-### 📝 v1.3.0 Feature Recap
-
-#### **Skills Installation & Update** ⭐
-- **Install Skills from GitHub**:
-  - Support GitHub shorthand: `user/repo` (e.g., `vercel-labs/git-release`)
-  - Support full URL: `https://github.com/user/repo`
-  - Auto download, extract, parse SKILL.md
-  - Install to 4 locations: OpenCode global/project, Claude global/project
-
-- **Import Skills from Local**:
-  - Support local path import: `./my-skill` or `/path/to/skill`
-  - Auto validate SKILL.md format
-
-- **Update Detection & Batch Update**:
-  - One-click check updates for all installed Skills
-  - Compare commit hash via GitHub API
-  - Table display update status (Has Update/Latest/Local)
-  - Support selective batch update
-
-- **Metadata Management**:
-  - Auto generate `.skill-meta.json` to record installation info
-  - Record source, version, installation time, etc.
-
-### 📝 v1.2.0 Feature Recap
-
-#### 🆕 New Features
-- **Oh My MCP Management** - New "Oh My MCP" button in MCP Server page, visually manage 3 built-in MCP servers (websearch, context7, grep_app) from Oh My OpenCode, support enable/disable operations, config auto-saved to `oh-my-opencode.json`
-
-### 📝 v1.1.9 Feature Recap
-
-#### 🐛 Bug Fixes
-- **Fixed MCP config non-compliance causing OpenCode startup failure** - When adding MCP via software, OpenCode startup error `Invalid input mcp.@modelcontextprotocol/server-sequential-thinking`. Now fixed:
-  - MCP key name standardization: Use simplified key names (e.g., `sequential-thinking`) instead of npm package names with special characters
-  - Remove non-standard fields: `description`, `tags`, `homepage`, `docs` no longer written to config file, only used for UI display
-  - Fully compliant with OpenCode official MCP config specification
-
-### 📝 v1.1.8 Feature Recap
-
-#### 🐛 Bug Fixes
-- **Fixed startup crash due to abnormal config file format** - When `permission`, `mcp`, `agent` fields are non-dict types in config file, program startup error `AttributeError: 'str' object has no attribute 'items'`, now added type checking to ensure program robustness
-
-### 📝 v1.1.7 Feature Recap
-
-#### 🆕 CLI Tool Export
-- **Claude Code Multi-Model Config** - Support 4 model fields (main model, Haiku, Sonnet, Opus)
-- **Codex/Gemini Dual-File Preview** - Dual-file tab preview (auth.json + config.toml / .env + settings.json)
-- **Base URL Temporary Modification** - Can temporarily modify for export without affecting original config
-- **Custom Model Input** - Support manual input of custom model names
-- **Syntax Highlighting & Formatting** - JSON/TOML/ENV format syntax highlighting + format button
-- **Common Config Feature** - Write common config checkbox + edit common config dialog
-
-### 🎨 UI Improvements
-- **Navigation Menu Font Bold** - Improve menu readability and visual hierarchy
-- **CLI Export Page Tab Layout** - Adopt main tab design for clearer intuition
-- **Monitor Page Start/Stop Toggle** - Default not started, need manual start button click
-
-### 🐛 Bug Fixes
-- Model empty handling optimization
-- External import feature fixes
 
 ---
 
@@ -262,70 +128,6 @@
 
 ---
 
-## 📦 Installation
-
-### Method 1: Download Pre-compiled Version (Recommended)
-
-Download the executable file for your platform from [Releases](https://github.com/Foscoe63/OpenCodeConfig/releases):
-
-| Platform | File | Description |
-|----------|------|-------------|
-| Windows | `ConfigCode_windows.exe` | Single file version, double-click to run |
-| macOS | `ConfigCode-MacOS.dmg` | DMG image, drag to Applications |
-| Linux | `ConfigCode-Linux-x64.tar.gz` | Extract and run |
-
-### Method 2: Run from Source
-
-```bash
-# Clone repository
-git clone https://github.com/Foscoe63/OpenCodeConfig.git
-cd OpenCodeConfig
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run
-python configcode_fluent.py
-```
-
-### Method 3: Run ConfigCode Web from Source
-
-ConfigCode Web requires Python 3.11+.
-
-```bash
-# Install web dependencies
-pip install -r requirements_web.txt
-
-# Run the web UI (http://127.0.0.1:8080 by default)
-python -m configcode_web
-```
-
-**System Requirements**: Python 3.8+ (desktop) / Python 3.11+ (web)
-
-### Method 4: Build & Install the macOS App from Source
-
-Requires Python 3.11+ and macOS (Apple Silicon or Intel).
-
-```bash
-# Install build dependencies
-pip install PyQt5 PyQt-Fluent-Widgets requests pyinstaller
-
-# Build the .app bundle (output: dist/ConfigCode_v1.8.1.app)
-pyinstaller --noconfirm --clean ConfigCode_v1.8.1.spec
-
-# Clear extended attributes and ad-hoc sign with entitlements
-xattr -cr dist/ConfigCode_v1.8.1.app
-codesign --force --deep --sign - --entitlements entitlements.plist dist/ConfigCode_v1.8.1.app
-codesign -vvv dist/ConfigCode_v1.8.1.app
-
-# Install into /Applications as ConfigCode.app
-cp -R dist/ConfigCode_v1.8.1.app /Applications/ConfigCode.app
-xattr -cr /Applications/ConfigCode.app
-codesign --verify --deep --strict /Applications/ConfigCode.app
-```
-
----
-
 ## ⚙️ Configuration
 
 ### Config File Locations
@@ -335,14 +137,20 @@ codesign --verify --deep --strict /Applications/ConfigCode.app
 | OpenCode | `~/.config/opencode/opencode.json` |
 | Oh My OpenCode | `~/.config/opencode/oh-my-opencode.json` |
 | Backup Directory | `~/.config/opencode/backups/` |
+| ConfigCode settings | `~/.config/opencode/configcode-*.json` |
+| Global skills | `~/.config/opencode/skills/`, `~/.agents/skills/`, `~/.claude/skills/` |
 
-### Config Priority (High to Low)
+Settings saved by earlier versions (`occm-*.json`) are copied to the new names on first use.
 
-1. **Remote Config** - Retrieved via `.well-known/opencode`
-2. **Global Config** - `~/.config/opencode/opencode.json`
-3. **Custom Config** - Specified by `OPENCODE_CONFIG` environment variable
-4. **Project Config** - `<project>/opencode.json`
-5. **.opencode Directory** - `<project>/.opencode/config.json`
+### How OpenCode combines config files
+
+OpenCode 2 reads `.json` or `.jsonc` files from these places. Project files add to and override the global file, and system-managed settings override both.
+
+- Global: `~/.config/opencode/opencode.json`
+- Project: `<project>/opencode.json` and `<project>/.opencode/opencode.json`
+- System (managed): `/Library/Application Support/opencode/` on macOS, `/etc/opencode/` on Linux, `%ProgramData%\opencode\` on Windows
+
+See the [OpenCode 2 migration guide](https://opencode.ai/docs/migrate-v1/) for details.
 
 ### Options vs Variants
 
@@ -350,6 +158,8 @@ According to [OpenCode Official Documentation](https://opencode.ai/docs/models/)
 
 - **options**: Default config parameters for the model, used in every call
 - **variants**: Switchable variant configs, toggle via `variant_cycle` shortcut
+
+The example uses the version 1 keys, which OpenCode 2 still accepts. In its native format, `provider` becomes `providers`, `options` becomes `settings`, and `variants` is a list of entries with an `id`.
 
 ```json
 {
@@ -388,76 +198,14 @@ According to [OpenCode Official Documentation](https://opencode.ai/docs/models/)
 - 🐛 Issue Fixes - Provider save crash (#1), web scroll jank, multiple web page fixes
 - 📦 Unified CI - Desktop + Web 6-platform artifacts in single GitHub Release
 
-**[v1.7.2](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.7.2)** - 2026-02-08
-- 🐛 Crash Fixes - Fixed full-config apply crash, GLM balance-query crash, and improved global exception handling
-- 📦 Packaging Fixes - Added hidden imports to resolve Skill marketplace `requests` install errors in packaged builds
-- 🧭 UX Improvements - MCP dialog now supports better vertical resize/collapse behavior and theme preference persistence
-
-**[v1.7.1](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.7.1)** - 2026-01-28
-- 🎯 Agent Group Management System - Create and manage agent groups, 6 preset templates
-- 🎨 Pivot Tab UI - Switch between OpenCode/OMO agents
-- 🔢 Agent Count Display - Show selected/total count, tooltip with details
-- 🐛 Bug Fixes - Dialog layout optimization, OMO description display fix
-
-**[v1.7.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.7.0)** - 2026-01-28
-- 🔧 Provider Configuration Standardization - auth.json format fix, Provider naming fix
-- 🆕 Z.AI Provider Support - Added zai and zai-coding-plan providers
-- 📝 Technical Documentation - Added 5 Provider configuration technical documents
-
-**[v1.6.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.6.0)** - 2026-01-27
-- 🔌 Plugin Management System - Complete plugin install/uninstall/marketplace functionality
-- 📄 Config File Viewer - JSON syntax highlighting, dark theme, bracket matching
-- 🔍 Auto-Detect Native Providers - Environment variable detection for 12 official providers
-- 🐛 Bug Fixes - Fixed translation issues, Plugin page startup errors, macOS crash
-- 🎨 UI Improvements - Pivot tabs for Oh My OpenCode, navigation menu simplification
-
-**[v1.5.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.5.0)** - 2026-01-24
-- 🌐 Multi-Language Support - Simplified Chinese + English, dynamic switching without restart
-- 🇨🇳 Chinese AI Platforms - Support Zhipu GLM, Qwen, Kimi, Yi, MiniMax
-- 🐛 Bug Fixes - Fixed Win10 startup error, language switch page misalignment
-- 🎨 UI Improvements - Navigation bar width 200px, menu expanded by default
-
-**[v1.4.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.4.0)** - 2026-01-20
-- ⭐ Skill Marketplace - Built-in 12 curated Skills, browse by category + search
-- 🛡️ Security Scanning - Detect 9 dangerous code patterns, security scoring system
-- 🎨 UI Improvements - New marketplace button and security scan button
-
-**[v1.3.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.3.0)** - 2026-01-20
-- 📦 Skills Installation - Support install Skills from GitHub and local
-- 🔄 Skills Update - One-click check updates, batch update support
-- 📝 Metadata Management - Auto-generate `.skill-meta.json` to record installation info
-
-**[v1.2.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.2.0)** - 2026-01-20
-- 🔧 Oh My MCP Management - Visually manage 3 built-in MCP servers from Oh My OpenCode
-
-**[v1.1.9](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.1.9)** - 2026-01-20
-- 🐛 Fixed MCP config non-compliance causing OpenCode startup failure
-
-**[v1.1.8](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.1.8)** - 2026-01-20
-- 🐛 Fixed startup crash due to abnormal config file format
-
-**[v1.1.7](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.1.7)** - 2026-01-20
-- 🆕 CLI Tool Export - Claude Code, Codex, Gemini config export
-- 🎨 UI Optimization - Navigation menu font bold, CLI export page tab layout
-
-**[v1.1.6](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.1.6)** - 2026-01-19
-- 🆕 Native Provider Support - Manage 12 OpenCode official AI service providers
-- 🔐 AuthManager - Independent auth.json file management
-
-**[v1.0.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.0.0)** - 2026-01-14
-- 🎨 Fluent Design Complete Refactor - Migrated from ttkbootstrap to PyQt5 + QFluentWidgets
-- 🌓 Dark/Light Theme - Auto-switch following system
-
 [View Full Changelog →](CHANGELOG_EN.md) | [查看中文更新日志 →](CHANGELOG.md)
-
----
 
 ---
 
 ## 🧪 Testing
 
 ```bash
-pip install pytest -r requirements_web.txt
+pip install pytest -r requirements.txt -r requirements_web.txt
 pytest -q
 ```
 
