@@ -8,6 +8,36 @@ All version update records.
 
 ---
 
+## [v1.8.1] - 2026-12-30
+**Version Codename**: Stability & English Codebase Release
+
+### 🛠️ Stability Improvements
+- **macOS Stability**
+  - Hardened config save behavior and global crash handling
+  - Added Qt label text safety patch for macOS
+  - Improved JSONC parsing/saving: tolerates trailing commas and supports in-place edits that preserve comments
+- **Unified Provider/Model Flows**
+  - Unified native provider and OpenCode model management
+  - Improved OpenCode model list parsing and web provider model fetch flow
+  - Clearer model-fetch error messages (distinguishes Cloudflare 1010/access-policy blocks from invalid API keys)
+- **Regression Tests**
+  - Added tests for JSONC parsing, model-fetch parsing/error messaging, and web provider fetch
+  - Added locale/i18n integrity tests and a CI test workflow
+
+### 🌐 English Codebase
+- Translated Chinese comments, docstrings, hardcoded UI strings, and error messages in `opencode_config_manager_fluent.py`, `occm_core/`, `occm_web/`, tests, scripts, and CI workflow to English
+- Preserved full Chinese translations in `locales/zh_CN.json` and bilingual language switching
+- Completed all missing `en_US` locale keys (24 keys added)
+- Fixed 15 missing `tr()` keys used by the desktop UI (missing from both locales); desktop i18n now falls back to English and validates the saved language
+- Updated `AGENTS.md` contributor guide with test and web UI commands
+- Updated web build dependency installation, added OCCM Web source/testing docs, and added a CI test workflow
+
+### 📁 File Changes
+- Updated: `opencode_config_manager_fluent.py`, `occm_core/*`, `occm_web/*`, `tests/*`, scripts, `.github/workflows/build.yml`
+- Updated: `locales/en_US.json`, README/CHANGELOG/RELEASE docs
+
+---
+
 ## [v1.8.0] - 2026-02-17
 **Version Codename**: Web Edition & Issue Fixes
 

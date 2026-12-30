@@ -7,22 +7,22 @@ from typing import Dict, List, Optional, Tuple
 
 
 class AgentGroupManager:
-    """Agent分组管理器
+    """Agent Group Manager
 
-    管理OpenCode和Oh My OpenCode的Agent分组配置，支持：
-    - 创建、编辑、删除自定义分组
-    - 快速应用预设或自定义分组
-    - 导入/导出分组配置
-    - 使用统计追踪
+    Manages Agent group configurations for OpenCode and Oh My OpenCode, supporting:
+    - Creating, editing, and deleting custom groups
+    - Quick application of presets or custom groups
+    - Importing/exporting group configurations
+    - Usage statistics tracking
     """
 
-    # 预设模板定义
+    # Preset templates definition
     PRESETS = [
         {
             "id": "preset-minimal",
-            "name": "最小化配置",
+            "name": "Minimal Configuration",
             "name_en": "Minimal",
-            "description": "仅启用核心Agent，适合简单任务",
+            "description": "Core agents only, for simple tasks",
             "description_en": "Core agents only, for simple tasks",
             "icon": "⚡",
             "agents": {
@@ -32,9 +32,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-standard",
-            "name": "标准配置",
+            "name": "Standard Configuration",
             "name_en": "Standard",
-            "description": "平衡的Agent组合，适合大多数任务",
+            "description": "Balanced agent combination for most tasks",
             "description_en": "Balanced agent combination for most tasks",
             "icon": "⚙️",
             "agents": {
@@ -51,9 +51,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-full",
-            "name": "常用配置",
+            "name": "Common Configuration",
             "name_en": "Common",
-            "description": "常用Agent组合，适合大多数复杂项目",
+            "description": "Common agent combination for most complex projects",
             "description_en": "Common agent combination for most complex projects",
             "icon": "🚀",
             "agents": {
@@ -74,9 +74,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-complete",
-            "name": "完整配置",
+            "name": "Complete Configuration",
             "name_en": "Complete",
-            "description": "启用所有Agent，最大化功能",
+            "description": "All agents enabled, maximum functionality",
             "description_en": "All agents enabled, maximum functionality",
             "icon": "💎",
             "agents": {
@@ -102,9 +102,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-frontend",
-            "name": "前端开发",
+            "name": "Frontend Development",
             "name_en": "Frontend",
-            "description": "针对前端UI/UX开发优化",
+            "description": "Optimized for frontend UI/UX development",
             "description_en": "Optimized for frontend UI/UX development",
             "icon": "🎨",
             "agents": {
@@ -120,9 +120,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-backend",
-            "name": "后端开发",
+            "name": "Backend Development",
             "name_en": "Backend",
-            "description": "针对后端API/数据库开发优化",
+            "description": "Optimized for backend API/database development",
             "description_en": "Optimized for backend API/database development",
             "icon": "🔧",
             "agents": {
@@ -141,10 +141,10 @@ class AgentGroupManager:
     ]
 
     def __init__(self, config_dir: Path):
-        """初始化分组管理器
+        """Initialize the group manager
 
         Args:
-            config_dir: 配置文件目录 (~/.config/opencode)
+            config_dir: Configuration directory (~/.config/opencode)
         """
         self.config_dir = config_dir
         self.groups_file = config_dir / "agent-groups.json"
@@ -152,12 +152,12 @@ class AgentGroupManager:
         self.groups_data = {}
         self.load_groups()
 
-    # ========== 数据加载/保存 ==========
+    # ========== Data Loading/Saving ==========
 
     def load_groups(self) -> None:
-        """从文件加载分组配置"""
+        """Load group configuration from file"""
         if not self.groups_file.exists():
-            # 初始化默认配置
+            # Initialize default configuration
             self.groups_data = {
                 "version": "1.0.0",
                 "groups": [],
@@ -174,7 +174,7 @@ class AgentGroupManager:
             with open(self.groups_file, "r", encoding="utf-8") as f:
                 self.groups_data = json.load(f)
 
-            # 确保必要的字段存在
+            # Ensure required fields exist
             if "groups" not in self.groups_data:
                 self.groups_data["groups"] = []
             if "settings" not in self.groups_data:
@@ -184,7 +184,7 @@ class AgentGroupManager:
                     "default_group_id": None,
                 }
         except Exception as e:
-            print(f"加载分组配置失败: {e}")
+            print(f"Failed to load group configuration: {e}")
             self.groups_data = {
                 "version": "1.0.0",
                 "groups": [],
@@ -196,86 +196,86 @@ class AgentGroupManager:
             }
 
     def save_groups(self) -> None:
-        """保存分组配置到文件"""
+        """Save group configuration to file"""
         try:
-            # 确保目录存在
+            # Ensure directory exists
             self.config_dir.mkdir(parents=True, exist_ok=True)
 
-            # 保存前备份
+            # Backup before saving
             if self.groups_data.get("settings", {}).get("auto_backup", True):
                 if self.groups_file.exists():
                     self.backup_groups()
 
-            # 保存配置
+            # Save configuration
             with open(self.groups_file, "w", encoding="utf-8") as f:
                 json.dump(self.groups_data, f, indent=2, ensure_ascii=False)
         except Exception as e:
-            print(f"保存分组配置失败: {e}")
+            print(f"Failed to save group configuration: {e}")
             raise
 
     def backup_groups(self) -> Optional[Path]:
-        """备份当前分组配置
+        """Backup current group configuration
 
         Returns:
-            Path: 备份文件路径，失败返回None
+            Path: Backup file path, or None on failure
         """
         try:
-            # 确保备份目录存在
+            # Ensure backup directory exists
             self.backup_dir.mkdir(parents=True, exist_ok=True)
 
-            # 生成备份文件名
+            # Generate backup filename
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             backup_file = self.backup_dir / f"agent-groups-backup-{timestamp}.json"
 
-            # 复制当前配置
+            # Copy current configuration
             if self.groups_file.exists():
                 import shutil
 
                 shutil.copy2(self.groups_file, backup_file)
 
-                # 清理旧备份（保留最近10个）
+                # Clean up old backups (keep the latest 10)
                 self._cleanup_old_backups()
 
                 return backup_file
         except Exception as e:
-            print(f"备份分组配置失败: {e}")
+            print(f"Failed to backup group configuration: {e}")
             return None
 
     def _cleanup_old_backups(self, keep_count: int = 10) -> None:
-        """清理旧备份文件
+        """Clean up old backup files
 
         Args:
-            keep_count: 保留的备份数量
+            keep_count: Number of backups to retain
         """
         try:
-            # 获取所有备份文件
+            # Get all backup files
             backup_files = sorted(
                 self.backup_dir.glob("agent-groups-backup-*.json"),
                 key=lambda p: p.stat().st_mtime,
                 reverse=True,
             )
 
-            # 删除多余的备份
+            # Delete excess backups
             for backup_file in backup_files[keep_count:]:
                 backup_file.unlink()
         except Exception as e:
-            print(f"清理旧备份失败: {e}")
+            print(f"Failed to clean up old backups: {e}")
 
-    # ========== 分组CRUD操作 ==========
+    # ========== Group CRUD operations ==========
 
     def create_group(
         self, name: str, description: str, agents: Dict, icon: str = "📁"
     ) -> str:
-        """创建新分组
+        """Create a new group
 
         Args:
-            name: 分组名称
-            description: 分组描述
-            agents: Agent配置字典
-            icon: 分组图标
+            name: Group name
+            description: Group description
+            agents: Agent configuration dictionary
+            icon: Group icon
 
         Returns:
-            str: 分组ID (UUID)
+            str: Group ID (UUID)
         """
         import uuid
 
@@ -300,38 +300,38 @@ class AgentGroupManager:
         return group_id
 
     def update_group(self, group_id: str, **kwargs) -> bool:
-        """更新分组配置
+        """Update group configuration
 
         Args:
-            group_id: 分组ID
-            **kwargs: 要更新的字段
+            group_id: Group ID
+            **kwargs: Fields to update
 
         Returns:
-            bool: 是否成功
+            bool: Whether the update succeeded
         """
         group = self.get_group(group_id)
         if not group:
             return False
 
-        # 更新字段
+        # Update fields
         for key, value in kwargs.items():
             if key in ["name", "description", "icon", "agents"]:
                 group[key] = value
 
-        # 更新时间戳
+        # Update timestamp
         group["updated_at"] = datetime.now().isoformat()
 
         self.save_groups()
         return True
 
     def delete_group(self, group_id: str) -> bool:
-        """删除分组
+        """Delete a group
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
 
         Returns:
-            bool: 是否成功
+            bool: Whether the deletion succeeded
         """
         groups = self.groups_data["groups"]
         original_len = len(groups)
@@ -345,13 +345,13 @@ class AgentGroupManager:
         return False
 
     def get_group(self, group_id: str) -> Optional[Dict]:
-        """获取分组配置
+        """Retrieve group configuration
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
 
         Returns:
-            Optional[Dict]: 分组配置，不存在返回None
+            Optional[Dict]: Group configuration, or None if not found
         """
         for group in self.groups_data["groups"]:
             if group["id"] == group_id:
@@ -359,18 +359,18 @@ class AgentGroupManager:
         return None
 
     def list_groups(self, include_presets: bool = False) -> List[Dict]:
-        """列出所有分组
+        """List all groups
 
         Args:
-            include_presets: 是否包含预设模板
+            include_presets: Whether to include preset templates
 
         Returns:
-            List[Dict]: 分组列表
+            List[Dict]: List of groups
         """
         groups = self.groups_data["groups"].copy()
 
         if include_presets:
-            # 添加预设模板（标记为preset类型）
+            # Add preset templates (marked as 'preset' type)
             for preset in self.PRESETS:
                 preset_copy = preset.copy()
                 preset_copy["type"] = "preset"
@@ -378,25 +378,25 @@ class AgentGroupManager:
 
         return groups
 
-    # ========== 分组应用 ==========
+    # ========== Group application ==========
 
     def apply_group(
         self, group_id: str, opencode_config: Dict, omo_config: Dict
     ) -> Tuple[Dict, Dict]:
-        """应用分组配置到OpenCode和Oh My OpenCode
+        """Apply group configuration to OpenCode and Oh My OpenCode
 
         Args:
-            group_id: 分组ID
-            opencode_config: 当前OpenCode配置
-            omo_config: 当前Oh My OpenCode配置
+            group_id: Group ID
+            opencode_config: Current OpenCode configuration
+            omo_config: Current Oh My OpenCode configuration
 
         Returns:
-            Tuple[Dict, Dict]: 更新后的(opencode_config, omo_config)
+            Tuple[Dict, Dict]: Updated (opencode_config, omo_config)
         """
-        # 获取分组配置（支持预设模板）
+        # Retrieve group configuration (supports preset templates)
         group = self.get_group(group_id)
         if not group:
-            # 尝试从预设模板中查找
+            # Attempt to look up from preset templates
             for preset in self.PRESETS:
                 if preset["id"] == group_id:
                     group = preset
@@ -405,59 +405,59 @@ class AgentGroupManager:
         if not group:
             return opencode_config, omo_config
 
-        # 1. 更新OpenCode Agent配置
+        # 1. Update OpenCode Agent configuration
         if "agent" not in opencode_config:
             opencode_config["agent"] = {}
 
-        # 获取所有OpenCode Agent ID
+        # Get all OpenCode Agent IDs
         all_opencode_agents = set()
         for agent_cfg in group["agents"].get("opencode", []):
             all_opencode_agents.add(agent_cfg["agent_id"])
 
-        # 应用分组配置
+        # Apply group configuration
         for agent_cfg in group["agents"].get("opencode", []):
             agent_id = agent_cfg["agent_id"]
             if agent_cfg["enabled"]:
-                # 启用Agent并应用配置
+                # Enable Agent and apply configuration
                 if agent_id not in opencode_config["agent"]:
                     opencode_config["agent"][agent_id] = {}
 
-                # 合并配置
+                # Merge configuration
                 config = agent_cfg.get("config", {})
                 opencode_config["agent"][agent_id].update(config)
 
-                # 确保disable字段为False或不存在
+                # Ensure 'disable' field is False or absent
                 if "disable" in opencode_config["agent"][agent_id]:
                     opencode_config["agent"][agent_id]["disable"] = False
             else:
-                # 禁用Agent
+                # Disable Agent
                 if agent_id in opencode_config["agent"]:
                     opencode_config["agent"][agent_id]["disable"] = True
 
-        # 2. 更新Oh My OpenCode Agent配置
+        # 2. Update Oh My OpenCode Agent configuration
         if "agents" not in omo_config:
             omo_config["agents"] = {}
 
-        # 获取所有Oh My OpenCode Agent ID
+        # Get all Oh My OpenCode Agent IDs
         all_omo_agents = set()
         for agent_cfg in group["agents"].get("oh_my_opencode", []):
             all_omo_agents.add(agent_cfg["agent_id"])
 
-        # 应用分组配置
+        # Apply group configuration
         for agent_cfg in group["agents"].get("oh_my_opencode", []):
             agent_id = agent_cfg["agent_id"]
             if agent_cfg["enabled"]:
-                # 启用Agent并应用配置
+                # Enable Agent and apply configuration
                 omo_config["agents"][agent_id] = {
                     "provider": agent_cfg.get("provider", ""),
                     "model": agent_cfg.get("model", ""),
                 }
             else:
-                # 禁用Agent（从配置中移除）
+                # Disable Agent (remove from configuration)
                 if agent_id in omo_config["agents"]:
                     del omo_config["agents"][agent_id]
 
-        # 3. 更新使用统计（仅对自定义分组）
+        # 3. Update usage statistics (custom groups only)
         if group.get("type") == "custom":
             self.update_usage_stats(group_id)
 
@@ -466,16 +466,16 @@ class AgentGroupManager:
     def get_current_group_match(
         self, opencode_config: Dict, omo_config: Dict
     ) -> Optional[str]:
-        """检测当前配置是否匹配某个分组
+        """Detect whether the current configuration matches a group.
 
         Args:
-            opencode_config: 当前OpenCode配置
-            omo_config: 当前Oh My OpenCode配置
+            opencode_config: Current OpenCode configuration
+            omo_config: Current Oh My OpenCode configuration
 
         Returns:
-            Optional[str]: 匹配的分组ID，无匹配返回None
+            Optional[str]: Matching group ID, or None if no match
         """
-        # 获取当前启用的Agent
+        # Get currently enabled Agents
         current_opencode_agents = set()
         for agent_id, config in opencode_config.get("agent", {}).items():
             if not config.get("disable", False):
@@ -483,11 +483,11 @@ class AgentGroupManager:
 
         current_omo_agents = set(omo_config.get("agents", {}).keys())
 
-        # 检查所有分组（包括预设）
+        # Check all groups (including presets)
         all_groups = self.list_groups(include_presets=True)
 
         for group in all_groups:
-            # 获取分组中启用的Agent
+            # Get enabled Agents in the group
             group_opencode_agents = set()
             for agent_cfg in group["agents"].get("opencode", []):
                 if agent_cfg["enabled"]:
@@ -498,7 +498,7 @@ class AgentGroupManager:
                 if agent_cfg["enabled"]:
                     group_omo_agents.add(agent_cfg["agent_id"])
 
-            # 检查是否匹配
+            # Check for match
             if (
                 current_opencode_agents == group_opencode_agents
                 and current_omo_agents == group_omo_agents
@@ -507,30 +507,30 @@ class AgentGroupManager:
 
         return None
 
-    # ========== 预设模板 ==========
+    # ========== Preset Templates ==========
 
     def get_presets(self) -> List[Dict]:
-        """获取所有预设模板
+        """Get all preset templates.
 
         Returns:
-            List[Dict]: 预设模板列表
+            List[Dict]: List of preset templates
         """
         return self.PRESETS.copy()
 
     def create_from_preset(
         self, preset_id: str, name: str, description: Optional[str] = None
     ) -> Optional[str]:
-        """从预设模板创建分组
+        """Create a group from a preset template.
 
         Args:
-            preset_id: 预设模板ID
-            name: 新分组名称
-            description: 新分组描述（可选）
+            preset_id: Preset template ID
+            name: New group name
+            description: New group description (optional)
 
         Returns:
-            Optional[str]: 新分组ID，失败返回None
+            Optional[str]: New group ID, or None on failure
         """
-        # 查找预设模板
+        # Find preset template
         preset = None
         for p in self.PRESETS:
             if p["id"] == preset_id:
@@ -540,11 +540,11 @@ class AgentGroupManager:
         if not preset:
             return None
 
-        # 使用预设的描述（如果未提供）
+        # Use preset description if none provided
         if description is None:
             description = preset["description"]
 
-        # 创建新分组
+        # Create new group
         return self.create_group(
             name=name,
             description=description,
@@ -552,62 +552,62 @@ class AgentGroupManager:
             icon=preset["icon"],
         )
 
-    # ========== 导入/导出 ==========
+    # ========== Import/Export ==========
 
     def export_group(self, group_id: str, file_path: Path) -> bool:
-        """导出分组到文件
+        """Export a group to a file.
 
         Args:
-            group_id: 分组ID
-            file_path: 导出文件路径
+            group_id: Group ID
+            file_path: Export file path
 
         Returns:
-            bool: 是否成功
+            bool: Whether the export succeeded
         """
         group = self.get_group(group_id)
         if not group:
             return False
 
         try:
-            # 创建导出数据
+            # Create exported data
             export_data = {
                 "version": "1.0.0",
                 "exported_at": datetime.now().isoformat(),
                 "group": group,
             }
 
-            # 写入文件
+            # Write to file
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(export_data, f, indent=2, ensure_ascii=False)
 
             return True
         except Exception as e:
-            print(f"导出分组失败: {e}")
+            print(f"Failed to export group: {e}")
             return False
 
     def import_group(self, file_path: Path, overwrite: bool = False) -> Optional[str]:
-        """从文件导入分组
+        """Import group from file
 
         Args:
-            file_path: 导入文件路径
-            overwrite: 是否覆盖同名分组
+            file_path: Path to the import file
+            overwrite: Whether to overwrite existing groups with the same name
 
         Returns:
-            Optional[str]: 导入的分组ID，失败返回None
+            Optional[str]: ID of imported group, or None on failure
         """
         try:
-            # 读取文件
+            # Read file
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
 
-            # 验证格式
+            # Validate format
             if "group" not in import_data:
-                print("导入文件格式错误：缺少group字段")
+                print("Import file format error: missing 'group' field")
                 return None
 
             group = import_data["group"]
 
-            # 检查同名分组
+            # Check for existing group with same name
             existing_group = None
             for g in self.groups_data["groups"]:
                 if g["name"] == group["name"]:
@@ -615,11 +615,11 @@ class AgentGroupManager:
                     break
 
             if existing_group and not overwrite:
-                print(f"分组 '{group['name']}' 已存在")
+                print(f"Group '{group['name']}' already exists")
                 return None
 
             if existing_group and overwrite:
-                # 覆盖现有分组
+                # Overwrite existing group
                 group_id = existing_group["id"]
                 self.update_group(
                     group_id,
@@ -629,7 +629,7 @@ class AgentGroupManager:
                 )
                 return group_id
             else:
-                # 创建新分组
+                # Create new group
                 return self.create_group(
                     name=group["name"],
                     description=group["description"],
@@ -637,16 +637,16 @@ class AgentGroupManager:
                     icon=group.get("icon", "📁"),
                 )
         except Exception as e:
-            print(f"导入分组失败: {e}")
+            print(f"Failed to import group: {e}")
             return None
 
-    # ========== 统计信息 ==========
+    # ========== Usage Statistics ==========
 
     def update_usage_stats(self, group_id: str) -> None:
-        """更新分组使用统计
+        """Update group usage statistics
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
         """
         group = self.get_group(group_id)
         if not group:
@@ -663,13 +663,13 @@ class AgentGroupManager:
         self.save_groups()
 
     def get_usage_stats(self, group_id: str) -> Dict:
-        """获取分组使用统计
+        """Retrieve group usage statistics
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
 
         Returns:
-            Dict: 统计信息
+            Dict: Statistics data
         """
         group = self.get_group(group_id)
         if not group:

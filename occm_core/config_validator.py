@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Tuple
 
 
 class ConfigValidator:
-    """配置文件验证器 - 检查 OpenCode 配置格式是否正确"""
+    """Config file validator - checks if OpenCode config format is correct"""
 
     @staticmethod
     def _is_blank(value: Any) -> bool:
@@ -43,14 +43,14 @@ class ConfigValidator:
                 {
                     "level": "error",
                     "path": "root",
-                    "message": "配置文件无法解析或读取失败",
+                    "message": "Configuration file cannot be parsed or read",
                 }
             )
             return issues
 
         if not isinstance(config, dict):
             issues.append(
-                {"level": "error", "path": "root", "message": "配置根必须是对象类型"}
+                {"level": "error", "path": "root", "message": "Configuration root must be an object type"}
             )
             return issues
 
@@ -59,7 +59,7 @@ class ConfigValidator:
                 {
                     "level": "warning",
                     "path": "root",
-                    "message": "配置为空，尚未添加任何Provider",
+                    "message": "Configuration is empty; no Provider has been added yet",
                 }
             )
             return issues
@@ -70,7 +70,7 @@ class ConfigValidator:
                 {
                     "level": "warning",
                     "path": "$schema",
-                    "message": "建议设置 $schema 为 https://opencode.ai/config.json",
+                    "message": "It is recommended to set $schema to https://opencode.ai/config.json",
                 }
             )
 
@@ -80,7 +80,7 @@ class ConfigValidator:
                 {
                     "level": "warning",
                     "path": "provider",
-                    "message": "未配置任何 Provider",
+                    "message": "No Provider configured",
                 }
             )
         if not isinstance(providers, dict):
@@ -88,7 +88,7 @@ class ConfigValidator:
                 {
                     "level": "error",
                     "path": "provider",
-                    "message": "provider 必须是对象类型",
+                    "message": "provider must be an object type",
                 }
             )
             return issues
@@ -101,7 +101,7 @@ class ConfigValidator:
                     {
                         "level": "error",
                         "path": provider_path,
-                        "message": f"Provider '{provider_name}' 的值必须是对象，当前是 {type(provider_data).__name__}",
+                        "message": f"The value of Provider '{provider_name}' must be an object, currently {type(provider_data).__name__}",
                     }
                 )
                 continue
@@ -112,7 +112,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": f"{provider_path}.{field}",
-                            "message": f"Provider '{provider_name}' 缺少必需字段 '{field}'",
+                            "message": f"Provider '{provider_name}' is missing required field '{field}'",
                         }
                     )
                 elif ConfigValidator._is_blank(provider_data.get(field)):
@@ -120,7 +120,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": f"{provider_path}.{field}",
-                            "message": f"Provider '{provider_name}' 的 '{field}' 为空",
+                            "message": f"Provider '{provider_name}' has empty '{field}'",
                         }
                     )
 
@@ -130,7 +130,7 @@ class ConfigValidator:
                     {
                         "level": "warning",
                         "path": f"{provider_path}.npm",
-                        "message": f"Provider '{provider_name}' 的 npm 包 '{npm}' 不在已知列表中",
+                        "message": f"Provider '{provider_name}' npm package '{npm}' is not in the known list",
                     }
                 )
 
@@ -140,7 +140,7 @@ class ConfigValidator:
                     {
                         "level": "error",
                         "path": f"{provider_path}.options",
-                        "message": f"Provider '{provider_name}' 的 options 必须是对象",
+                        "message": f"Provider '{provider_name}' options must be an object",
                     }
                 )
             else:
@@ -150,7 +150,7 @@ class ConfigValidator:
                             {
                                 "level": "warning",
                                 "path": f"{provider_path}.options.{opt_field}",
-                                "message": f"Provider '{provider_name}' 的 options 缺少 '{opt_field}'",
+                                "message": f"Provider '{provider_name}' options is missing '{opt_field}'",
                             }
                         )
                     elif ConfigValidator._is_blank(options.get(opt_field)):
@@ -158,7 +158,7 @@ class ConfigValidator:
                             {
                                 "level": "warning",
                                 "path": f"{provider_path}.options.{opt_field}",
-                                "message": f"Provider '{provider_name}' 的 options.{opt_field} 为空",
+                                "message": f"Provider '{provider_name}' options.{opt_field} is empty",
                             }
                         )
 
@@ -168,7 +168,7 @@ class ConfigValidator:
                     {
                         "level": "error",
                         "path": f"{provider_path}.models",
-                        "message": f"Provider '{provider_name}' 的 models 必须是对象",
+                        "message": f"Provider '{provider_name}' models must be an object",
                     }
                 )
             else:
@@ -177,7 +177,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{provider_path}.models",
-                            "message": f"Provider '{provider_name}' 没有配置任何模型",
+                            "message": f"Provider '{provider_name}' has no models configured",
                         }
                     )
                 for model_id, model_data in models.items():
@@ -187,7 +187,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": model_path,
-                                "message": f"Provider '{provider_name}' 存在空模型ID",
+                                "message": f"Provider '{provider_name}' has empty model ID",
                             }
                         )
                         continue
@@ -196,7 +196,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": model_path,
-                                "message": f"Model '{model_id}' 的值必须是对象",
+                                "message": f"Model '{model_id}' value must be an object",
                             }
                         )
                         continue
@@ -207,7 +207,7 @@ class ConfigValidator:
                             {
                                 "level": "warning",
                                 "path": f"{model_path}.limit",
-                                "message": f"Model '{model_id}' 的 limit 应该是对象",
+                                "message": f"Model '{model_id}' limit should be an object",
                             }
                         )
                     elif limit:
@@ -218,7 +218,7 @@ class ConfigValidator:
                                 {
                                     "level": "warning",
                                     "path": f"{model_path}.limit.context",
-                                    "message": f"Model '{model_id}' 的 context 应该是整数",
+                                    "message": f"Model '{model_id}' context should be an integer",
                                 }
                             )
                         if output is not None and not isinstance(output, int):
@@ -226,14 +226,14 @@ class ConfigValidator:
                                 {
                                     "level": "warning",
                                     "path": f"{model_path}.limit.output",
-                                    "message": f"Model '{model_id}' 的 output 应该是整数",
+                                    "message": f"Model '{model_id}' output should be an integer",
                                 }
                             )
 
         mcp = config.get("mcp", {})
         if mcp and not isinstance(mcp, dict):
             issues.append(
-                {"level": "error", "path": "mcp", "message": "mcp 必须是对象类型"}
+                {"level": "error", "path": "mcp", "message": "mcp must be an object type"}
             )
         elif isinstance(mcp, dict):
             for mcp_name, mcp_data in mcp.items():
@@ -243,7 +243,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": mcp_path,
-                            "message": f"MCP '{mcp_name}' 的值必须是对象",
+                            "message": f"MCP '{mcp_name}' value must be an object",
                         }
                     )
                     continue
@@ -254,7 +254,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{mcp_path}.command",
-                            "message": f"Local MCP '{mcp_name}' 缺少 command 字段",
+                            "message": f"Local MCP '{mcp_name}' is missing the 'command' field",
                         }
                     )
                 elif mcp_type == "remote" and "url" not in mcp_data:
@@ -262,14 +262,14 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{mcp_path}.url",
-                            "message": f"Remote MCP '{mcp_name}' 缺少 url 字段",
+                            "message": f"Remote MCP '{mcp_name}' is missing the 'url' field",
                         }
                     )
 
         agent = config.get("agent", {})
         if agent and not isinstance(agent, dict):
             issues.append(
-                {"level": "error", "path": "agent", "message": "agent 必须是对象类型"}
+                {"level": "error", "path": "agent", "message": "agent must be an object type"}
             )
 
         return issues
@@ -279,23 +279,23 @@ class ConfigValidator:
         issues = []
         if not config:
             issues.append(
-                {"level": "error", "path": "root", "message": "配置文件为空或无法解析"}
+                {"level": "error", "path": "root", "message": "Configuration file is empty or cannot be parsed"}
             )
             return issues
         if not isinstance(config, dict):
             issues.append(
-                {"level": "error", "path": "root", "message": "配置根必须是对象类型"}
+                {"level": "error", "path": "root", "message": "Configuration root must be an object type"}
             )
             return issues
 
         agents = config.get("agents", {})
         if not agents:
             issues.append(
-                {"level": "warning", "path": "agents", "message": "未配置任何 Agent"}
+                {"level": "warning", "path": "agents", "message": "No Agent configured"}
             )
         if agents and not isinstance(agents, dict):
             issues.append(
-                {"level": "error", "path": "agents", "message": "agents 必须是对象类型"}
+                {"level": "error", "path": "agents", "message": "agents must be an object type"}
             )
             return issues
 
@@ -307,7 +307,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": agent_path,
-                            "message": "Agent 名称为空",
+                            "message": "Agent name is empty",
                         }
                     )
                     continue
@@ -316,7 +316,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": agent_path,
-                            "message": f"Agent '{agent_name}' 的值必须是对象",
+                            "message": f"The value of Agent '{agent_name}' must be an object",
                         }
                     )
                     continue
@@ -326,7 +326,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{agent_path}.{field}",
-                                "message": f"Agent '{agent_name}' 缺少必需字段 '{field}'",
+                                "message": f"Agent '{agent_name}' is missing required field '{field}'",
                             }
                         )
                     elif ConfigValidator._is_blank(agent_data.get(field)):
@@ -334,7 +334,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{agent_path}.{field}",
-                                "message": f"Agent '{agent_name}' 的 '{field}' 为空",
+                                "message": f"Agent '{agent_name}' has empty '{field}'",
                             }
                         )
                 if "description" in agent_data and ConfigValidator._is_blank(
@@ -344,7 +344,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{agent_path}.description",
-                            "message": f"Agent '{agent_name}' 的 description 为空",
+                            "message": f"Agent '{agent_name}' has empty description",
                         }
                     )
 
@@ -354,7 +354,7 @@ class ConfigValidator:
                 {
                     "level": "warning",
                     "path": "categories",
-                    "message": "未配置任何 Category",
+                    "message": "No Category configured",
                 }
             )
         if categories and not isinstance(categories, dict):
@@ -362,7 +362,7 @@ class ConfigValidator:
                 {
                     "level": "error",
                     "path": "categories",
-                    "message": "categories 必须是对象类型",
+                    "message": "categories must be an object type",
                 }
             )
             return issues
@@ -375,7 +375,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": category_path,
-                            "message": "Category 名称为空",
+                            "message": "Category name is empty",
                         }
                     )
                     continue
@@ -384,7 +384,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": category_path,
-                            "message": f"Category '{category_name}' 的值必须是对象",
+                            "message": f"The value of Category '{category_name}' must be an object",
                         }
                     )
                     continue
@@ -394,7 +394,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{category_path}.{field}",
-                                "message": f"Category '{category_name}' 缺少必需字段 '{field}'",
+                                "message": f"Category '{category_name}' is missing required field '{field}'",
                             }
                         )
                     elif ConfigValidator._is_blank(category_data.get(field)):
@@ -402,7 +402,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{category_path}.{field}",
-                                "message": f"Category '{category_name}' 的 '{field}' 为空",
+                                "message": f"Category '{category_name}' has empty '{field}'",
                             }
                         )
 
@@ -414,7 +414,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{category_path}.temperature",
-                            "message": f"Category '{category_name}' 的 temperature 应该是数字",
+                            "message": f"Category '{category_name}' temperature must be a number",
                         }
                     )
                 if "description" in category_data and ConfigValidator._is_blank(
@@ -424,7 +424,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{category_path}.description",
-                            "message": f"Category '{category_name}' 的 description 为空",
+                            "message": f"Category '{category_name}' has empty description",
                         }
                     )
 
@@ -443,14 +443,14 @@ class ConfigValidator:
         fixed_providers = {}
         for provider_name, provider_data in providers.items():
             if not isinstance(provider_data, dict):
-                fixes.append(f"跳过无效 Provider '{provider_name}' (值不是对象)")
+                fixes.append(f"Skipping invalid Provider '{provider_name}' (value is not an object)")
                 continue
 
             fixed_provider = dict(provider_data)
 
             if "npm" not in fixed_provider:
                 fixed_provider["npm"] = "@ai-sdk/openai"
-                fixes.append(f"Provider '{provider_name}': 添加默认 npm 字段")
+                fixes.append(f"Provider '{provider_name}': Adding default npm field")
 
             if "options" not in fixed_provider or not isinstance(
                 fixed_provider.get("options"), dict
@@ -458,21 +458,21 @@ class ConfigValidator:
                 fixed_provider["options"] = fixed_provider.get("options", {})
                 if not isinstance(fixed_provider["options"], dict):
                     fixed_provider["options"] = {}
-                fixes.append(f"Provider '{provider_name}': 修复 options 字段")
+                fixes.append(f"Provider '{provider_name}': Fixing options field")
 
             if "baseURL" not in fixed_provider["options"]:
                 fixed_provider["options"]["baseURL"] = ""
-                fixes.append(f"Provider '{provider_name}': 添加空 baseURL")
+                fixes.append(f"Provider '{provider_name}': Adding empty baseURL")
             if "apiKey" not in fixed_provider["options"]:
                 fixed_provider["options"]["apiKey"] = ""
-                fixes.append(f"Provider '{provider_name}': 添加空 apiKey")
+                fixes.append(f"Provider '{provider_name}': Adding empty apiKey")
 
             if "models" not in fixed_provider:
                 fixed_provider["models"] = {}
-                fixes.append(f"Provider '{provider_name}': 添加空 models 字段")
+                fixes.append(f"Provider '{provider_name}': Adding empty models field")
             elif not isinstance(fixed_provider.get("models"), dict):
                 fixed_provider["models"] = {}
-                fixes.append(f"Provider '{provider_name}': 修复 models 字段为对象")
+                fixes.append(f"Provider '{provider_name}': Fixing models field to be an object")
 
             for model_id, model_cfg in list(fixed_provider.get("models", {}).items()):
                 if not isinstance(model_cfg, dict):
@@ -484,7 +484,7 @@ class ConfigValidator:
                 if not isinstance(limit, dict):
                     model_cfg.pop("limit", None)
                     fixes.append(
-                        f"Provider '{provider_name}' Model '{model_id}': 移除无效 limit"
+                        f"Provider '{provider_name}' Model '{model_id}': Removed invalid limit"
                     )
                     continue
 
@@ -499,7 +499,7 @@ class ConfigValidator:
                 else:
                     model_cfg.pop("limit", None)
                     fixes.append(
-                        f"Provider '{provider_name}' Model '{model_id}': 移除空 limit"
+                        f"Provider '{provider_name}' Model '{model_id}': Removed empty limit"
                     )
 
             ordered_provider = {}
@@ -522,23 +522,23 @@ class ConfigValidator:
 
     @staticmethod
     def get_issues_summary(issues: List[Dict]) -> str:
-        """生成问题摘要"""
+        """Generate issue summary"""
         errors = [i for i in issues if i["level"] == "error"]
         warnings = [i for i in issues if i["level"] == "warning"]
 
         lines = []
         if errors:
-            lines.append(f"❌ {len(errors)} 个错误:")
+            lines.append(f"❌ {len(errors)} errors:")
             for e in errors[:5]:
                 lines.append(f"  • {e['message']}")
             if len(errors) > 5:
-                lines.append(f"  ... 还有 {len(errors) - 5} 个错误")
+                lines.append(f"  ... and {len(errors) - 5} more errors")
 
         if warnings:
-            lines.append(f"⚠️ {len(warnings)} 个警告:")
+            lines.append(f"⚠️ {len(warnings)} warnings:")
             for w in warnings[:5]:
                 lines.append(f"  • {w['message']}")
             if len(warnings) > 5:
-                lines.append(f"  ... 还有 {len(warnings) - 5} 个警告")
+                lines.append(f"  ... and {len(warnings) - 5} more warnings")
 
-        return "\n".join(lines) if lines else "✅ 配置格式正确"
+        return "\n".join(lines) if lines else "✅ Configuration format is valid"

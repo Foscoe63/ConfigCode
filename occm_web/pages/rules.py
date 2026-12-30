@@ -1,4 +1,4 @@
-"""Rules 管理页面 - 内联编辑"""
+"""Rules Management Page - Inline Editing"""
 
 from __future__ import annotations
 

@@ -6,42 +6,42 @@ from pathlib import Path
 from typing import List, Optional
 
 
-# ==================== CLI 导出模块数据类 ====================
+# ==================== CLI Export Module Data Classes ====================
 @dataclass
 class CLIToolStatus:
-    """CLI 工具安装状态"""
+    """CLI tool installation status"""
 
     cli_type: str  # "claude" | "codex" | "gemini"
-    installed: bool  # 是否已安装（配置目录存在）
-    config_dir: Optional[Path]  # 配置目录路径
-    has_config: bool  # 是否已有配置文件
-    version: Optional[str] = None  # CLI 版本（如果可检测）
+    installed: bool  # Whether installed (configuration directory exists)
+    config_dir: Optional[Path]  # Configuration directory path
+    has_config: bool  # Whether a configuration file already exists
+    version: Optional[str] = None  # CLI version (if detectable)
 
 
 @dataclass
 class ValidationResult:
-    """Provider 配置验证结果"""
+    """Provider configuration validation result"""
 
     valid: bool
-    errors: List[str]  # 错误信息列表
-    warnings: List[str]  # 警告信息列表
+    errors: List[str]  # List of error messages
+    warnings: List[str]  # List of warning messages
 
     @staticmethod
     def success() -> "ValidationResult":
-        """创建成功的验证结果"""
+        """Create a successful validation result"""
         return ValidationResult(valid=True, errors=[], warnings=[])
 
     @staticmethod
     def failure(
         errors: List[str], warnings: Optional[List[str]] = None
     ) -> "ValidationResult":
-        """创建失败的验证结果"""
+        """Create a failed validation result"""
         return ValidationResult(valid=False, errors=errors, warnings=warnings or [])
 
 
 @dataclass
 class ExportResult:
-    """单个 CLI 工具导出结果"""
+    """Single CLI tool export result"""
 
     success: bool
     cli_type: str
@@ -53,7 +53,7 @@ class ExportResult:
     def ok(
         cli_type: str, files_written: List[Path], backup_path: Optional[Path] = None
     ) -> "ExportResult":
-        """创建成功的导出结果"""
+        """Create a successful export result"""
         return ExportResult(
             success=True,
             cli_type=cli_type,
@@ -66,7 +66,7 @@ class ExportResult:
     def fail(
         cli_type: str, error_message: str, backup_path: Optional[Path] = None
     ) -> "ExportResult":
-        """创建失败的导出结果"""
+        """Create a failed export result"""
         return ExportResult(
             success=False,
             cli_type=cli_type,
@@ -78,7 +78,7 @@ class ExportResult:
 
 @dataclass
 class BatchExportResult:
-    """批量导出结果"""
+    """Batch export result"""
 
     total: int
     successful: int
@@ -87,18 +87,18 @@ class BatchExportResult:
 
     @property
     def all_success(self) -> bool:
-        """是否全部成功"""
+        """Whether all exports succeeded"""
         return self.failed == 0
 
     @property
     def partial_success(self) -> bool:
-        """是否部分成功"""
+        """Whether partially successful"""
         return self.successful > 0 and self.failed > 0
 
 
 @dataclass
 class BackupInfo:
-    """备份信息"""
+    """Backup information"""
 
     path: Path
     cli_type: str

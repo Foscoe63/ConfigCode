@@ -1,5 +1,5 @@
-# OpenCode Config Manager v1.0.5
-# Python 3.8+ required
+# OpenCode Config Manager
+# Python 3.8+ required (desktop app; see requirements_web.txt for the web UI)
 
 # Core dependencies
 PyQt5>=5.15.0

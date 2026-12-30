@@ -1,4 +1,4 @@
-"""插件管理页面（真实业务逻辑）"""
+"""Plugin Management Page (Real Business Logic)"""
 
 from __future__ import annotations
 

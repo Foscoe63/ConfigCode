@@ -6,7 +6,7 @@ from .auth_manager import AuthManager
 
 
 class ModelRegistry:
-    """模型注册表 - 管理所有已配置的模型"""
+    """Model Registry — manages all configured models"""
 
     def __init__(
         self,
@@ -16,7 +16,7 @@ class ModelRegistry:
         self.config = opencode_config or {}
         self.auth_manager = auth_manager or AuthManager()
         self.models: Dict[str, bool] = {}
-        self.native_providers: Dict[str, bool] = {}  # 已配置的原生 Provider
+        self.native_providers: Dict[str, bool] = {}  # Configured native Providers
         self.refresh()
 
     def refresh(self):
@@ -44,9 +44,9 @@ class ModelRegistry:
         return list(self.models.keys())
 
     def get_configured_native_providers(self) -> List[str]:
-        """获取已配置的原生 Provider ID 列表"""
+        """Get list of configured native Provider IDs"""
         return list(self.native_providers.keys())
 
     def is_native_provider_configured(self, provider_id: str) -> bool:
-        """检查原生 Provider 是否已配置"""
+        """Check whether a native Provider is configured"""
         return provider_id in self.native_providers

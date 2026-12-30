@@ -1,4 +1,4 @@
-"""OCCM Web 端入口包。"""
+"""OCCM Web entry package."""
 
 from .app import configure_app
 

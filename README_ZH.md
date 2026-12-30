@@ -42,7 +42,17 @@
 
 ---
 
-## 🎯 v1.8.0 最新版本
+## 🎯 v1.8.1 最新版本
+
+### 🛠️ 稳定性与代码库优化
+- **macOS 稳定性** — 配置保存更稳健，JSONC 解析支持尾随逗号，原地修改保留注释
+- **统一 Provider/Model 流程** — 桌面端与 Web 端模型管理一致，模型获取错误提示更清晰（区分 Cloudflare 1010 与 API Key 无效）
+- **回归测试** — 新增 JSONC 解析、模型获取解析、Web Provider 获取测试与语言文件/i18n 完整性测试
+- **CI 与文档** — 新增 pytest CI 工作流，补充 OCCM Web 源码运行/测试文档，并让 Web 构建安装完整依赖
+- **英文代码库** — 源码注释、文档字符串、UI 硬编码文本、脚本与 CI 工作流已翻译为英文；中文翻译保留在 `locales/zh_CN.json`
+- **完善双语本地化** — 补全 24 个缺失的 `en_US` 键及 15 个中英文均缺失的键；桌面端支持英文回退并校验已保存语言
+
+### 🎨 v1.8.0 版本回顾
 
 ### 🆕 OCCM Web版
 - **全新Web端** — 17个页面，基于NiceGUI框架，浏览器访问，glassmorphism风格CSS设计系统
@@ -310,13 +320,25 @@ git clone https://github.com/icysaintdx/OpenCode-Config-Manager.git
 cd OpenCode-Config-Manager
 
 # 安装依赖
-pip install PyQt5 PyQt-Fluent-Widgets
+pip install -r requirements.txt
 
 # 运行
 python opencode_config_manager_fluent.py
 ```
 
-**系统要求**：Python 3.8+
+### 方式三：从源码运行 OCCM Web
+
+OCCM Web 需要 Python 3.11+。
+
+```bash
+# 安装 Web 依赖
+pip install -r requirements_web.txt
+
+# 启动 Web 界面（默认 http://127.0.0.1:8080）
+python -m occm_web
+```
+
+**系统要求**：Python 3.8+（桌面端）/ Python 3.11+（Web 端）
 
 ---
 
@@ -370,6 +392,12 @@ python opencode_config_manager_fluent.py
 ## 📋 版本历史
 
 ### 最新版本
+
+**[v1.8.1](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.8.1)** - 2026-12-30
+- 🍎 macOS 稳定性 — JSONC 解析/保存更稳健，支持尾随逗号，原地修改保留注释，增强崩溃处理
+- 🔌 统一 Provider/Model 流程 — 桌面端/原生 Provider/Web 端模型管理统一，模型获取错误提示更清晰
+- ✅ 回归测试 — 新增 JSONC 解析、模型获取解析、Web Provider 获取测试
+- 🌐 英文代码库 — 源码注释、文档字符串、UI 文本、脚本与 CI 工作流翻译为英文；保留 zh_CN 翻译并补全 en_US 语言键
 
 **[v1.8.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.8.0)** - 2026-02-17
 - 🌐 OCCM Web版 - 全新17页面Web端，NiceGUI框架，glassmorphism CSS，跨平台构建
@@ -439,6 +467,15 @@ python opencode_config_manager_fluent.py
 [查看完整更新日志 →](CHANGELOG.md) | [View English Changelog →](CHANGELOG_EN.md)
 
 ---
+
+---
+
+## 🧪 测试
+
+```bash
+pip install pytest -r requirements_web.txt
+pytest -q
+```
 
 ---
 

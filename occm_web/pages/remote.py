@@ -1,4 +1,4 @@
-"""远程服务器配置管理页面"""
+"""Remote Server Configuration Management Page"""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from ..auth import AuthManager as WebAuth, require_auth
 from ..i18n_web import tr
 from ..layout import render_layout
 
-# 远程管理模块（paramiko 可选依赖）
+# Remote Management Module (paramiko optional dependency)
 try:
     from occm_core.remote_manager import RemoteManager, RemoteServer, RemoteServerStore
 
@@ -42,7 +42,7 @@ def register_page(auth: WebAuth | None) -> None:
             servers = store.list_servers()
             selected: dict[str, str | None] = {"value": None}
 
-            # --- 服务器列表 ---
+            # --- Server List ---
             def build_rows() -> list[dict[str, Any]]:
                 rows = []
                 for s in store.list_servers():
@@ -88,9 +88,9 @@ def register_page(auth: WebAuth | None) -> None:
 
             table.on("selection", on_select)
 
-            # --- 工具栏 ---
+            # --- Toolbar ---
             with ui.row().classes("gap-2 mt-2"):
-                # 添加服务器对话框
+                # Add Server Dialog
                 with ui.dialog() as add_dlg, ui.card().classes("w-[520px] occm-dialog"):
                     ui.label(tr("web.add_remote_server")).classes("text-lg font-bold")
                     d_nick = ui.input(
@@ -157,7 +157,7 @@ def register_page(auth: WebAuth | None) -> None:
 
                 ui.button(tr("web.add_server"), icon="add", on_click=add_dlg.open)
 
-                # 测试连接
+                # Test Connection
                 def do_test() -> None:
                     if not selected["value"]:
                         ui.notify(tr("common.select_item_first"), type="warning")
@@ -179,7 +179,7 @@ def register_page(auth: WebAuth | None) -> None:
                     tr("web.test_connection"), icon="wifi", on_click=do_test
                 ).props("outline")
 
-                # 删除服务器
+                # Delete Server
                 with ui.dialog() as del_dlg, ui.card().classes("w-[400px] occm-dialog"):
                     ui.label(tr("common.confirm_delete_title")).classes(
                         "text-lg font-bold"
@@ -211,7 +211,7 @@ def register_page(auth: WebAuth | None) -> None:
                     "outline color=red"
                 )
 
-            # --- 远程操作区域 ---
+            # --- Remote Operation Area ---
             ui.separator().classes("my-4")
             ui.label(tr("web.remote_config_ops")).classes("text-lg font-bold")
 
@@ -297,7 +297,7 @@ def register_page(auth: WebAuth | None) -> None:
                     on_click=do_remote_backup,
                 ).props("outline")
 
-            # 配置显示区域
+            # Configuration Display Area
             config_display = ui.markdown(f"*{tr('web.select_server_hint')}*").classes(
                 "w-full mt-4"
             )
@@ -311,7 +311,7 @@ def register_page(auth: WebAuth | None) -> None:
 
 
 def _find_server(store: Any, host: str) -> Any:
-    """根据host查找服务器"""
+    """Find server by host"""
     for s in store.list_servers():
         if s.host == host:
             return s

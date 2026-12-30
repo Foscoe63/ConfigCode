@@ -1,4 +1,4 @@
-"""MCP 服务器管理页面"""
+"""MCP Server Management Page"""
 
 from __future__ import annotations
 from fastapi import Request
@@ -85,7 +85,7 @@ def _render_mcp_table(config: dict[str, object], mcp_cfg: dict[str, object]):
         config["mcp"] = normalized
         return normalized
 
-    # 记录当前选中行，供编辑/删除复用
+    # Record the currently selected row for reuse in edit/delete operations
     selected_name: dict[str, str | None] = {"value": None}
 
     rows: list[dict[str, object]] = []
@@ -212,7 +212,7 @@ def _render_mcp_table(config: dict[str, object], mcp_cfg: dict[str, object]):
                 value=bool(origin_data.get("enabled", True)) if is_edit else True,
             )
 
-            # 根据类型切换可见字段
+            # Toggle visible fields based on type
             def _apply_type_visibility() -> None:
                 if type_select.value == "local":
                     cmd_input.visible = True
@@ -383,7 +383,7 @@ def _render_omo_mcp(omo: dict[str, object]):
             ui.label(name).classes("text-base font-medium w-40")
             sw = ui.switch("", value=enabled)
 
-            # 保留原有 Oh My MCP 开关逻辑
+            # Retain original Oh My MCP toggle logic
             def toggle(n=name, s=sw):
                 omo_mcp_map = _ensure_omo_mcp_map()
                 target = omo_mcp_map.get(n)

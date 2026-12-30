@@ -1,54 +1,54 @@
 #!/bin/bash
-# OCCM macOS 启动诊断脚本
+# OCCM macOS startup diagnostics script
 
 echo "=========================================="
-echo "OCCM macOS 启动诊断工具"
+echo "OCCM macOS Startup Diagnostics Tool"
 echo "=========================================="
 
 APP_PATH="/Applications/OCCM.app"
 
-# 1. 检查应用是否存在
+# 1. Check whether the application is installed
 if [ ! -d "$APP_PATH" ]; then
-    echo "❌ 应用未安装在 /Applications/"
-    echo "请将 OCCM.app 拖入应用程序文件夹"
+    echo "❌ Application is not installed in /Applications/"
+    echo "Please drag OCCM.app into the Applications folder"
     exit 1
 fi
 
-echo "✓ 应用已安装"
+echo "✓ Application is installed"
 
-# 2. 检查隔离属性
+# 2. Check quarantine attribute
 echo ""
-echo "检查隔离属性..."
+echo "Checking quarantine attribute..."
 QUARANTINE=$(xattr -l "$APP_PATH" | grep com.apple.quarantine)
 if [ -n "$QUARANTINE" ]; then
-    echo "⚠️  检测到隔离属性"
-    echo "正在移除..."
+    echo "⚠️  Quarantine attribute detected"
+    echo "Removing..."
     xattr -dr com.apple.quarantine "$APP_PATH"
-    echo "✓ 隔离属性已移除"
+    echo "✓ Quarantine attribute removed"
 else
-    echo "✓ 无隔离属性"
+    echo "✓ No quarantine attribute"
 fi
 
-# 3. 检查代码签名
+# 3. Check code signature
 echo ""
-echo "检查代码签名..."
+echo "Checking code signature..."
 codesign -vvv "$APP_PATH" 2>&1 | head -5
 
-# 4. 检查架构
+# 4. Check application architecture
 echo ""
-echo "检查应用架构..."
+echo "Checking application architecture..."
 file "$APP_PATH/Contents/MacOS"/*
 
-# 5. 检查系统架构
+# 5. Check system architecture
 echo ""
-echo "检查系统架构..."
+echo "Checking system architecture..."
 echo "CPU: $(uname -m)"
 echo "macOS: $(sw_vers -productVersion)"
 
-# 6. 尝试启动并捕获错误
+# 6. Try to launch and capture errors
 echo ""
-echo "尝试启动应用..."
-echo "如果应用无法启动,请查看下方错误信息:"
+echo "Attempting to launch the application..."
+echo "If the application fails to start, check the error messages below:"
 echo ""
 "$APP_PATH/Contents/MacOS"/* 2>&1 &
 APP_PID=$!
@@ -56,18 +56,18 @@ APP_PID=$!
 sleep 3
 
 if ps -p $APP_PID > /dev/null 2>&1; then
-    echo "✓ 应用启动成功 (PID: $APP_PID)"
+    echo "✓ Application started successfully (PID: $APP_PID)"
 else
-    echo "❌ 应用启动失败"
+    echo "❌ Application failed to start"
     echo ""
-    echo "请查看系统日志获取详细错误:"
+    echo "Check system logs for detailed errors:"
     echo "  log show --predicate 'process == \"OCCM\"' --last 1m"
     echo ""
-    echo "或查看崩溃日志:"
+    echo "Or check crash logs:"
     echo "  ~/Library/Logs/OCCM/"
 fi
 
 echo ""
 echo "=========================================="
-echo "诊断完成"
+echo "Diagnostics complete"
 echo "=========================================="

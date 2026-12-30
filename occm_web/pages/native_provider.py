@@ -1,4 +1,4 @@
-"""原生 Provider 管理页面"""
+"""Native Provider Management Page"""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def register_page(auth: WebAuth | None) -> None:
         detector = EnvVarDetector()
 
         def content() -> None:
-            # --- 环境变量检测区域 ---
+            # --- Environment Variable Check Section ---
             with ui.card().classes("w-full mb-4"):
                 ui.label(tr("native_provider.detected_env_vars")).classes(
                     "text-lg font-bold mb-2"
@@ -84,7 +84,7 @@ def register_page(auth: WebAuth | None) -> None:
                     icon="search",
                 ).props("outline")
 
-            # --- Provider 列表 ---
+            # --- Provider List ---
             with ui.card().classes("w-full"):
                 ui.label(tr("native_provider.title")).classes("text-lg font-bold mb-2")
 
@@ -139,7 +139,7 @@ def register_page(auth: WebAuth | None) -> None:
                             f"{tr('native_provider.config_provider')} {prov.name}"
                         ).classes("text-base font-semibold mb-2")
 
-                        # 认证字段
+                        # Authentication fields
                         for af in prov.auth_fields:
                             val = existing.get(af.key, "")
                             inp = ui.input(
@@ -151,7 +151,7 @@ def register_page(auth: WebAuth | None) -> None:
                             ).classes("w-full max-w-md")
                             inputs[af.key] = inp
 
-                        # 选项字段
+                        # Option fields
                         for of in prov.option_fields:
                             val = existing.get(of.key, of.default)
                             if of.field_type == "select" and of.options:

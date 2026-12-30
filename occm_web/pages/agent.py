@@ -1,4 +1,4 @@
-"""Agent 配置页面 (OpenCode + Oh My OpenCode)"""
+"""Agent Configuration Page (OpenCode + Oh My OpenCode)"""
 # pyright: reportMissingTypeArgument=false, reportUnknownVariableType=false, reportUnknownMemberType=false, reportUnknownParameterType=false, reportUnknownArgumentType=false, reportUnknownLambdaType=false, reportUntypedFunctionDecorator=false, reportUnusedFunction=false, reportUnusedCallResult=false, reportUnnecessaryIsInstance=false
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from ..auth import AuthManager as WebAuth, require_auth
 from ..i18n_web import tr
 from ..layout import render_layout
 
-# 中文注释：通过动态导入规避编辑器静态路径误报，同时保持运行时行为不变
+# Dynamic import is used to avoid editor false-positive static path warnings while preserving runtime behavior
 _occm_core = importlib.import_module("occm_core")
 ConfigPaths = _occm_core.ConfigPaths
 ConfigManager = _occm_core.ConfigManager
@@ -46,7 +46,7 @@ def register_page(auth: WebAuth | None):
             agents = {}
 
         def content():
-            # 中文注释：构建表格行数据，统一处理异常结构
+            # Build table row data, uniformly handling exception structures
             rows = []
             for k, v in agents.items():
                 if not isinstance(v, dict):
@@ -79,7 +79,7 @@ def register_page(auth: WebAuth | None):
                 {"name": "hidden", "label": "Hidden", "field": "hidden"},
             ]
 
-            # 中文注释：单选表格，后续编辑/删除基于当前选中行
+            # Single-select table; subsequent edit/delete operations rely on the currently selected row
             table = ui.table(
                 columns=cols, rows=rows, row_key="name", selection="single"
             ).classes("w-full occm-table")
@@ -93,7 +93,7 @@ def register_page(auth: WebAuth | None):
                     return ""
                 return str(item.get("name") or "")
 
-            # 中文注释：新增和编辑共用对话框，通过 edit_target 区分模式
+            # Add and edit share the same dialog; mode is distinguished via edit_target
             edit_target = {"original": ""}
             with ui.dialog() as dlg, ui.card().classes("w-[700px] occm-dialog"):
                 title = ui.label(tr("common.add") + " Agent").classes(
@@ -166,7 +166,7 @@ def register_page(auth: WebAuth | None):
                     ui.button(tr("common.cancel"), on_click=dlg.close).props("flat")
 
                     def do_save():
-                        # 中文注释：保存前进行基础校验与JSON反序列化
+                        # Perform basic validation and JSON deserialization before saving
                         n = (d_name.value or "").strip()
                         if not n:
                             ui.notify(tr("web.please_enter_name"), type="warning")
@@ -208,7 +208,7 @@ def register_page(auth: WebAuth | None):
 
                     ui.button(tr("common.save"), on_click=do_save)
 
-            # 中文注释：删除确认弹窗，避免误删
+            # Confirmation dialog for deletion to prevent accidental removal
             with ui.dialog() as del_dlg, ui.card().classes("w-[420px] occm-dialog"):
                 del_text = ui.label(tr("web.confirm_delete_agent"))
                 with ui.row().classes("w-full justify-end gap-2 mt-2"):
@@ -271,7 +271,7 @@ def register_page(auth: WebAuth | None):
         if not isinstance(agents, dict):
             agents = {}
 
-        # 从 opencode.json 读取 provider 和 model 列表供下拉选择
+        # Read provider and model lists from opencode.json for dropdown selection
         oc_cfg = _load_oc()
         _providers_map = oc_cfg.get("provider", {})
         if not isinstance(_providers_map, dict):
@@ -301,7 +301,7 @@ def register_page(auth: WebAuth | None):
             return result
 
         def content():
-            # 中文注释：构建 OMO Agent 列表
+            # Build OMO Agent list
             rows = [
                 {
                     "name": k,
@@ -325,7 +325,7 @@ def register_page(auth: WebAuth | None):
                 {"name": "description", "label": "Description", "field": "description"},
             ]
 
-            # 中文注释：单选模式，为编辑和删除提供当前行上下文
+            # Single-select mode; provides current row context for editing and deletion
             table = ui.table(
                 columns=cols, rows=rows, row_key="name", selection="single"
             ).classes("w-full occm-table")
@@ -339,7 +339,7 @@ def register_page(auth: WebAuth | None):
                     return ""
                 return str(item.get("name") or "")
 
-            # 中文注释：新增与编辑复用同一个对话框
+            # Reuse the same dialog for add and edit operations
             edit_target = {"original": ""}
             with ui.dialog() as dlg, ui.card().classes("w-[600px] occm-dialog"):
                 title = ui.label(tr("common.add") + " OMO Agent").classes(
@@ -425,7 +425,7 @@ def register_page(auth: WebAuth | None):
 
                     ui.button(tr("common.save"), on_click=do_save)
 
-            # 中文注释：删除确认弹窗，删除前再次确认
+            # Confirmation dialog for deletion; confirm again before deletion
             with ui.dialog() as del_dlg, ui.card().classes("w-[420px] occm-dialog"):
                 del_text = ui.label(tr("web.confirm_delete_omo_agent"))
                 with ui.row().classes("w-full justify-end gap-2 mt-2"):

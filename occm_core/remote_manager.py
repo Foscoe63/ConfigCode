@@ -9,10 +9,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
-# paramiko 为可选依赖：如果未安装，远程功能将不可用
+from .config_paths import ConfigPaths
+
+# paramiko is an optional dependency: remote functionality will be unavailable if not installed
 try:
     import paramiko  # pyright: ignore[reportMissingModuleSource]
-except Exception:  # pragma: no cover - 可选依赖导入失败时兜底
+except Exception:  # pragma: no cover - fallback when optional dependency import fails
     paramiko = None
 
 
@@ -21,17 +23,17 @@ ConfigType = Literal["opencode", "oh-my-opencode", "auth"]
 
 @dataclass
 class RemoteServer:
-    """远程服务器连接信息。
+    """Remote server connection information.
 
-    字段说明：
-    - host: 服务器地址
-    - port: SSH 端口，默认 22
-    - username: 登录用户名
-    - auth_type: 鉴权方式，password 或 key
-    - password: 密码（仅在内存中明文，持久化时建议编码）
-    - key_path: 私钥路径（本地路径）
-    - nickname: 服务器昵称（用于 UI 展示）
-    - custom_config_path: 远程配置目录自定义路径（可选）
+    Field descriptions:
+    - host: Server address
+    - port: SSH port, default 22
+    - username: Login username
+    - auth_type: Authentication type, 'password' or 'key'
+    - password: Password (stored in plaintext in memory only; encoding recommended for persistence)
+    - key_path: Private key path (local path)
+    - nickname: Server nickname (for UI display)
+    - custom_config_path: Custom remote config directory path (optional)
     """
 
     host: str
@@ -44,11 +46,11 @@ class RemoteServer:
     custom_config_path: Optional[str] = None
 
     def unique_id(self) -> str:
-        """返回服务器唯一标识，用于连接池索引。"""
+        """Return server unique ID for use as connection pool index."""
         return f"{self.username}@{self.host}:{self.port}"
 
     def to_dict(self, encode_password: bool = True) -> Dict[str, Any]:
-        """序列化为 dict，可选对密码进行 base64 编码存储。"""
+        """Serialize to dict, optionally base64-encoding the password for storage."""
         data = asdict(self)
         if encode_password and data.get("password"):
             raw = data["password"].encode("utf-8")
@@ -60,7 +62,7 @@ class RemoteServer:
 
     @staticmethod
     def from_dict(data: Dict[str, Any], decode_password: bool = True) -> "RemoteServer":
-        """从 dict 反序列化为 RemoteServer。"""
+        """Deserialize from dict to RemoteServer."""
         parsed = dict(data or {})
         encoded = bool(parsed.pop("password_encoded", False))
 
@@ -70,7 +72,7 @@ class RemoteServer:
                     "utf-8"
                 )
             except Exception:
-                # 解码失败不抛错，保留原始值，避免因历史数据导致整个列表不可用
+                # On decode failure, retain original value instead of raising an error to prevent entire list from becoming unusable due to legacy data
                 pass
 
         return RemoteServer(
@@ -86,7 +88,7 @@ class RemoteServer:
 
 
 class RemoteManager:
-    """远程 OpenCode 配置管理器（基于 SSH/paramiko）。"""
+    """Remote OpenCode Configuration Manager (based on SSH/paramiko)."""
 
     _CONFIG_FILENAME_MAP: Dict[str, str] = {
         "opencode": "opencode.json",
@@ -104,31 +106,31 @@ class RemoteManager:
 
     @staticmethod
     def _ensure_paramiko() -> None:
-        """确保 paramiko 可用。"""
+        """Ensure paramiko is available."""
         if paramiko is None:
             raise RuntimeError(
-                "未安装 paramiko，无法使用远程管理功能。请先执行: pip install paramiko"
+                "paramiko is not installed; remote management functionality is unavailable. Please run: pip install paramiko"
             )
 
     @staticmethod
     def _normalize_config_type(config_type: str) -> str:
-        """规范化配置类型，返回对应文件名。"""
+        """Normalize config type and return corresponding filename."""
         key = (config_type or "").strip().lower()
         if key not in RemoteManager._CONFIG_FILENAME_MAP:
             raise ValueError(
-                f"不支持的配置类型: {config_type}。仅支持 opencode / oh-my-opencode / auth"
+                f"Unsupported config type: {config_type}. Supported types: opencode, oh-my-opencode, auth"
             )
         return RemoteManager._CONFIG_FILENAME_MAP[key]
 
     def _connect_auth(self, client: Any, server: RemoteServer) -> None:
-        """按鉴权方式建立 SSH 连接。"""
+        """Establish SSH connection based on authentication method."""
         if server.auth_type == "key":
             if not server.key_path:
-                raise ValueError("使用密钥登录时必须提供 key_path")
+                raise ValueError("key_path must be provided when using key-based authentication")
 
             key_path = Path(server.key_path).expanduser()
             if not key_path.exists():
-                raise FileNotFoundError(f"私钥文件不存在: {key_path}")
+                raise FileNotFoundError(f"Private key file not found: {key_path}")
 
             client.connect(
                 hostname=server.host,
@@ -143,7 +145,7 @@ class RemoteManager:
 
         if server.auth_type == "password":
             if not server.password:
-                raise ValueError("使用密码登录时必须提供 password")
+                raise ValueError("password must be provided when using password-based authentication")
 
             client.connect(
                 hostname=server.host,
@@ -156,35 +158,35 @@ class RemoteManager:
             )
             return
 
-        raise ValueError(f"不支持的 auth_type: {server.auth_type}")
+        raise ValueError(f"Unsupported auth_type: {server.auth_type}")
 
     def connect(self, server: RemoteServer) -> Tuple[bool, str]:
-        """连接远程服务器。"""
+        """Connect to remote server."""
         try:
             self._ensure_paramiko()
             key = server.unique_id()
 
-            # 已连接则直接复用
+            # Reuse existing connection if already connected
             if key in self._clients:
                 transport = self._clients[key].get_transport()
                 if transport and transport.is_active():
-                    return True, "已连接（复用现有连接）"
+                    return True, "Connected (reusing existing connection)"
                 self.disconnect(server)
 
             pm = paramiko
             if pm is None:
-                raise RuntimeError("paramiko 不可用")
+                raise RuntimeError("paramiko unavailable")
 
             client = pm.SSHClient()
             client.set_missing_host_key_policy(pm.AutoAddPolicy())
             self._connect_auth(client, server)
             self._clients[key] = client
-            return True, "连接成功"
+            return True, "Connection successful"
         except Exception as e:
-            return False, f"连接失败: {e}"
+            return False, f"Connection failed: {e}"
 
     def disconnect(self, server: RemoteServer) -> None:
-        """断开单个服务器连接。"""
+        """Disconnect from a single server."""
         key = server.unique_id()
         client = self._clients.pop(key, None)
         if client is not None:
@@ -194,7 +196,7 @@ class RemoteManager:
                 pass
 
     def disconnect_all(self) -> None:
-        """断开全部连接。"""
+        """Disconnect all connections."""
         for key, client in list(self._clients.items()):
             try:
                 client.close()
@@ -203,7 +205,7 @@ class RemoteManager:
             self._clients.pop(key, None)
 
     def test_connection(self, server: RemoteServer) -> Tuple[bool, str]:
-        """测试远程连接可用性。"""
+        """Test remote connection availability."""
         ok, msg = self.connect(server)
         if not ok:
             return False, msg
@@ -211,13 +213,13 @@ class RemoteManager:
         try:
             code, out, err = self._exec(server, "echo OCCM_REMOTE_OK")
             if code == 0 and out.strip() == "OCCM_REMOTE_OK":
-                return True, "连接测试成功"
-            return False, f"连接测试失败: {err or out}"
+                return True, "Connection test successful"
+            return False, f"Connection test failed: {err or out}"
         except Exception as e:
-            return False, f"连接测试异常: {e}"
+            return False, f"Connection test exception: {e}"
 
     def _get_client(self, server: RemoteServer) -> Any:
-        """获取可用客户端，不可用时自动重连。"""
+        """Get available client; automatically reconnect if unavailable."""
         self._ensure_paramiko()
         key = server.unique_id()
 
@@ -234,10 +236,10 @@ class RemoteManager:
         return self._clients[key]
 
     def _exec(self, server: RemoteServer, command: str) -> Tuple[int, str, str]:
-        """执行远程命令并返回 (exit_code, stdout, stderr)。"""
+        """Execute remote command and return (exit_code, stdout, stderr)."""
         client = self._get_client(server)
         stdin, stdout, stderr = client.exec_command(command, timeout=self.timeout)
-        # 明确关闭 stdin，避免部分场景下阻塞
+        # Explicitly close stdin to prevent blocking in some scenarios
         try:
             stdin.close()
         except Exception:
@@ -249,39 +251,39 @@ class RemoteManager:
         return code, out, err
 
     def _expand_remote_path(self, server: RemoteServer, path: str) -> str:
-        """展开远程路径中的 ~。"""
+        """Expand ~ in remote paths."""
         quoted = shlex.quote(path)
         cmd = f'python3 -c "import os; print(os.path.expanduser({quoted}))"'
         code, out, err = self._exec(server, cmd)
         if code == 0 and out.strip():
             return out.strip()
 
-        # python3 不存在时退化使用 shell 方式
+        # Fall back to shell-based method when python3 is unavailable
         shell_cmd = f"sh -lc 'eval echo {shlex.quote(path)}'"
         code2, out2, err2 = self._exec(server, shell_cmd)
         if code2 == 0 and out2.strip():
             return out2.strip()
 
-        raise RuntimeError(f"远程路径展开失败: {err or err2 or out or out2}")
+        raise RuntimeError(f"Remote path expansion failed: {err or err2 or out or out2}")
 
     def _get_remote_config_dir(self, server: RemoteServer) -> str:
-        """获取远程配置目录。
+        """Get remote config directory.
 
-        规则：
-        1) 若 server.custom_config_path 存在，优先使用
-        2) 否则默认 Linux 路径 ~/.config/opencode
+        Rules:
+        1) If server.custom_config_path exists, use it with priority
+        2) Otherwise, default to Linux path ~/.config/opencode
         """
         base = server.custom_config_path or "~/.config/opencode"
 
-        # Linux 是目标主平台，其他系统给出提醒但仍尝试执行
+        # Linux is the primary target platform; for other systems, issue a warning but still attempt execution
         if platform.system().lower().startswith("win"):
-            # 本地是 Windows 不影响远程路径，保留注释用于说明跨平台调用
+            # Local platform being Windows does not affect remote paths; keep comment to clarify cross-platform invocation
             pass
 
         return self._expand_remote_path(server, base)
 
     def _get_remote_config_path(self, server: RemoteServer, config_type: str) -> str:
-        """根据配置类型得到远程配置文件完整路径。"""
+        """Get full remote config file path based on config type."""
         filename = self._normalize_config_type(config_type)
         base_dir = self._get_remote_config_dir(server)
         return f"{base_dir.rstrip('/')}/{filename}"
@@ -289,7 +291,7 @@ class RemoteManager:
     def read_remote_config(
         self, server: RemoteServer, config_type: str
     ) -> Dict[str, Any]:
-        """读取远程配置文件（opencode/oh-my-opencode/auth）。"""
+        """Read remote config file (opencode/oh-my-opencode/auth)."""
         try:
             remote_path = self._get_remote_config_path(server, config_type)
             client = self._get_client(server)
@@ -305,28 +307,28 @@ class RemoteManager:
 
             return json.loads(content)
         except FileNotFoundError:
-            raise FileNotFoundError(f"远程配置文件不存在: {config_type}")
+            raise FileNotFoundError(f"Remote config file not found: {config_type}")
         except json.JSONDecodeError as e:
-            raise ValueError(f"远程配置文件 JSON 解析失败: {e}")
+            raise ValueError(f"Remote config file JSON parsing failed: {e}")
         except Exception as e:
-            raise RuntimeError(f"读取远程配置失败: {e}")
+            raise RuntimeError(f"Failed to read remote config: {e}")
 
     def write_remote_config(
         self, server: RemoteServer, config_type: str, data: Dict[str, Any]
     ) -> bool:
-        """写入远程配置文件。"""
+        """Write remote config file."""
         if not isinstance(data, dict):
-            raise ValueError("写入失败：data 必须为 dict")
+            raise ValueError("Write failed: data must be a dict")
 
         try:
             remote_path = self._get_remote_config_path(server, config_type)
             remote_dir = str(Path(remote_path).parent).replace("\\", "/")
 
-            # 确保远程目录存在
+            # Ensure remote directory exists
             mk_cmd = f"mkdir -p {shlex.quote(remote_dir)}"
             code, _, err = self._exec(server, mk_cmd)
             if code != 0:
-                raise RuntimeError(f"创建远程目录失败: {err}")
+                raise RuntimeError(f"Failed to create remote directory: {err}")
 
             payload = json.dumps(data, indent=2, ensure_ascii=False)
             client = self._get_client(server)
@@ -339,16 +341,16 @@ class RemoteManager:
 
             return True
         except Exception as e:
-            raise RuntimeError(f"写入远程配置失败: {e}")
+            raise RuntimeError(f"Failed to write remote config: {e}")
 
     def create_remote_backup(self, server: RemoteServer) -> str:
-        """创建远程备份（按时间戳打包当前配置文件）。"""
+        """Create remote backup (package current config files into a timestamped archive)."""
         try:
             config_dir = self._get_remote_config_dir(server)
             backup_dir = f"{config_dir.rstrip('/')}/backups"
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-            # 仅备份存在的文件，避免 cp 报错
+            # Only backup existing files to avoid cp errors
             cmd = (
                 f"mkdir -p {shlex.quote(backup_dir)} && "
                 f"for f in opencode.json oh-my-opencode.json auth.json; do "
@@ -359,14 +361,14 @@ class RemoteManager:
             )
             code, _, err = self._exec(server, cmd)
             if code != 0:
-                raise RuntimeError(err or "未知错误")
+                raise RuntimeError(err or "Unknown error")
 
             return backup_dir
         except Exception as e:
-            raise RuntimeError(f"创建远程备份失败: {e}")
+            raise RuntimeError(f"Failed to create remote backup: {e}")
 
     def list_remote_backups(self, server: RemoteServer) -> List[Dict[str, Any]]:
-        """列出远程备份文件。"""
+        """List remote backup files."""
         try:
             config_dir = self._get_remote_config_dir(server)
             backup_dir = f"{config_dir.rstrip('/')}/backups"
@@ -400,10 +402,10 @@ class RemoteManager:
             finally:
                 sftp.close()
         except Exception as e:
-            raise RuntimeError(f"列出远程备份失败: {e}")
+            raise RuntimeError(f"Failed to list remote backups: {e}")
 
     def get_remote_opencode_status(self, server: RemoteServer) -> Dict[str, Any]:
-        """检查远程 OpenCode 运行状态。"""
+        """Check the remote OpenCode runtime status."""
         result: Dict[str, Any] = {
             "connected": False,
             "opencode_installed": False,
@@ -426,11 +428,11 @@ class RemoteManager:
             config_dir = self._get_remote_config_dir(server)
             result["config_dir"] = config_dir
 
-            # 检测配置目录是否存在
+            # Detect whether the configuration directory exists
             code, _, _ = self._exec(server, f"test -d {shlex.quote(config_dir)}")
             result["config_dir_exists"] = code == 0
 
-            # 检测 opencode 命令
+            # Detect the opencode command
             cmd_version = (
                 "sh -lc 'command -v opencode >/dev/null 2>&1 && opencode --version'"
             )
@@ -439,7 +441,7 @@ class RemoteManager:
                 result["opencode_installed"] = True
                 result["version"] = out.strip().splitlines()[0]
 
-            # 检测进程
+            # Detect the process
             cmd_proc = "sh -lc 'pgrep -fa opencode || true'"
             _, out_proc, _ = self._exec(server, cmd_proc)
             process_lines = [
@@ -449,22 +451,22 @@ class RemoteManager:
             result["process_running"] = len(process_lines) > 0
             return result
         except Exception as e:
-            result["error"] = f"检查远程状态失败: {e}"
+            result["error"] = f"Failed to check remote status: {e}"
             return result
 
 
 class RemoteServerStore:
-    """远程服务器列表本地存储。"""
+    """Local storage for remote server list."""
 
     def __init__(self, store_path: Optional[Path] = None):
         self.store_path = (
             store_path
             if store_path is not None
-            else Path.home() / ".config" / "opencode" / "occm-servers.json"
+            else ConfigPaths.get_config_base_dir() / "occm-servers.json"
         )
 
     def _load_raw(self) -> List[Dict[str, Any]]:
-        """加载原始服务器列表数据。"""
+        """Load raw server list data."""
         try:
             if not self.store_path.exists():
                 return []
@@ -475,11 +477,11 @@ class RemoteServerStore:
                 return data
             return []
         except Exception:
-            # 为保证可用性，读取失败时返回空列表，交由上层决定是否提示
+            # To ensure availability, return an empty list on read failure; let the upper layer decide whether to prompt
             return []
 
     def _save_raw(self, items: List[Dict[str, Any]]) -> bool:
-        """保存原始服务器列表数据。"""
+        """Save raw server list data."""
         try:
             self.store_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.store_path, "w", encoding="utf-8") as f:
@@ -489,7 +491,7 @@ class RemoteServerStore:
             return False
 
     def list_servers(self, decode_password: bool = True) -> List[RemoteServer]:
-        """列出所有服务器。"""
+        """List all servers."""
         servers: List[RemoteServer] = []
         for item in self._load_raw():
             try:
@@ -497,12 +499,12 @@ class RemoteServerStore:
                     RemoteServer.from_dict(item, decode_password=decode_password)
                 )
             except Exception:
-                # 单条异常不影响其他条目读取
+                # A single-item exception does not affect reading of other items
                 continue
         return servers
 
     def add_server(self, server: RemoteServer) -> bool:
-        """新增服务器；若唯一 ID 已存在则拒绝重复。"""
+        """Add a server; reject duplicates if the unique ID already exists."""
         try:
             items = self._load_raw()
             existing = [RemoteServer.from_dict(i, decode_password=False) for i in items]
@@ -515,7 +517,7 @@ class RemoteServerStore:
             return False
 
     def remove_server(self, unique_id: str) -> bool:
-        """按唯一 ID 删除服务器。"""
+        """Remove a server by unique ID."""
         try:
             items = self._load_raw()
             new_items: List[Dict[str, Any]] = []
@@ -535,7 +537,7 @@ class RemoteServerStore:
             return False
 
     def update_server(self, unique_id: str, server: RemoteServer) -> bool:
-        """按唯一 ID 更新服务器。"""
+        """Update a server by unique ID."""
         try:
             items = self._load_raw()
             updated = False

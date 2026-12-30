@@ -1,4 +1,4 @@
-"""Provider + Model 合并管理页面 - 折叠展开"""
+"""Merged Provider + Model Management Page - Collapsible Sections"""
 
 from __future__ import annotations
 
@@ -65,14 +65,14 @@ def _extract_model_ids(data: Any) -> list[str]:
                     model_ids.append(str(model_id))
             elif isinstance(item, str):
                 model_ids.append(item)
-    # 去重并保持顺序
+    # Deduplicate while preserving order
     return list(dict.fromkeys(model_ids))
 
 
 def _fetch_model_ids(base_url: str, api_key: str) -> tuple[list[str], str]:
     urls = _build_model_list_urls(base_url)
     if not urls:
-        return [], "未配置模型列表地址"
+        return [], "Model list URL not configured"
 
     headers = {"User-Agent": "OpenCode-Config-Manager"}
     if api_key:
@@ -87,10 +87,10 @@ def _fetch_model_ids(base_url: str, api_key: str) -> tuple[list[str], str]:
             model_ids = _extract_model_ids(payload)
             if model_ids:
                 return model_ids, ""
-            last_error = "未返回可用模型列表"
+            last_error = "No available model list returned"
         except Exception as exc:
             last_error = str(exc)
-    return [], last_error or "获取失败"
+    return [], last_error or "Failed to retrieve"
 
 
 def register_page(auth: WebAuth | None) -> None:
@@ -198,7 +198,7 @@ def register_page(auth: WebAuth | None) -> None:
                             entry: dict[str, Any] = {
                                 "name": str(name_in.value or "").strip() or k,
                             }
-                            # 保留原有字段名: sdk 或 npm
+                            # Retain original field names: sdk or npm
                             if cur.get("npm") is not None:
                                 entry["npm"] = sdk_val
                             elif cur.get("sdk") is not None:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# OCCM 自动更新安装脚本
+# OCCM automatic install/update script
 
 set -e
 
@@ -8,14 +8,14 @@ FINAL_APP_NAME="OCCM.app"
 OLD_APP="$INSTALL_DIR/$FINAL_APP_NAME"
 
 echo "=========================================="
-echo "OCCM 安装/更新工具"
+echo "OCCM Installer / Updater"
 echo "=========================================="
 
-# 查找OCCM*.app的位置（支持带版本号的app名称）
+# Locate OCCM*.app (supports versioned app names)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 NEW_APP=""
 
-# 尝试多个可能的位置，使用通配符匹配 OCCM*.app
+# Try several possible locations using a wildcard for OCCM*.app
 if [ -n "$(find "$SCRIPT_DIR" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
     NEW_APP=$(find "$SCRIPT_DIR" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null | head -1)
 elif [ -n "$(find "$SCRIPT_DIR/.." -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
@@ -25,86 +25,86 @@ elif [ -n "$(find "/Volumes/OCCM" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/n
 elif [ -n "$(find "/Volumes/OpenCode Config Manager" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null)" ]; then
     NEW_APP=$(find "/Volumes/OpenCode Config Manager" -maxdepth 1 -name "OCCM*.app" -type d 2>/dev/null | head -1)
 else
-    # 在当前目录及父目录搜索（支持更深层级）
+    # Search the current and parent directories (supports deeper nesting)
     FOUND=$(find "$SCRIPT_DIR" "$SCRIPT_DIR/.." -maxdepth 2 -name "OCCM*.app" -type d 2>/dev/null | head -1)
     if [ -n "$FOUND" ]; then
         NEW_APP="$FOUND"
     fi
 fi
 
-# 检查是否找到应用
+# Check whether an application was found
 if [ -z "$NEW_APP" ] || [ ! -d "$NEW_APP" ]; then
-    echo "❌ 错误: 找不到 OCCM*.app"
+    echo "❌ Error: could not find OCCM*.app"
     echo ""
-    echo "请尝试以下方法："
-    echo "  1. 直接将 OCCM.app 拖入 /Applications 文件夹"
-    echo "  2. 确保此脚本与 OCCM*.app 在同一目录"
-    echo "  3. 从 DMG 挂载点运行此脚本"
+    echo "Try the following:"
+    echo "  1. Drag OCCM.app into the /Applications folder manually"
+    echo "  2. Make sure this script is in the same folder as OCCM*.app"
+    echo "  3. Run this script from the mounted DMG volume"
     echo ""
-    echo "当前搜索路径："
+    echo "Searched paths:"
     echo "  - $SCRIPT_DIR"
     echo "  - /Volumes/OCCM"
     echo "  - /Volumes/OpenCode Config Manager"
     echo ""
-    echo "调试信息："
-    ls -la "$SCRIPT_DIR" 2>/dev/null || echo "  无法列出当前目录"
+    echo "Debug info:"
+    ls -la "$SCRIPT_DIR" 2>/dev/null || echo "  Unable to list the current directory"
     exit 1
 fi
 
-echo "✓ 找到应用: $NEW_APP"
+echo "✓ Found application: $NEW_APP"
 
-# 检查是否有旧版本
+# Check for an existing installation
 if [ -d "$OLD_APP" ]; then
-    echo "检测到已安装的版本"
+    echo "Existing installation detected"
     
-    # 获取版本号
-    OLD_VERSION=$(defaults read "$OLD_APP/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "未知")
-    NEW_VERSION=$(defaults read "$NEW_APP/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "未知")
+    # Read version numbers
+    OLD_VERSION=$(defaults read "$OLD_APP/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "unknown")
+    NEW_VERSION=$(defaults read "$NEW_APP/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null || echo "unknown")
     
-    echo "当前版本: $OLD_VERSION"
-    echo "新版本: $NEW_VERSION"
+    echo "Current version: $OLD_VERSION"
+    echo "New version: $NEW_VERSION"
     echo ""
     
-    # 询问是否替换
-    read -p "是否替换旧版本? (y/n) " -n 1 -r
+    # Ask whether to replace
+    read -p "Replace the old version? (y/n) " -n 1 -r
     echo
     if [[ $REPLY =~ ^[Yy]$ ]]; then
-        echo "正在备份旧版本..."
+        echo "Backing up the old version..."
         BACKUP_NAME="$OLD_APP.backup.$(date +%Y%m%d_%H%M%S)"
         mv "$OLD_APP" "$BACKUP_NAME"
-        echo "✓ 旧版本已备份到: $BACKUP_NAME"
+        echo "✓ Old version backed up to: $BACKUP_NAME"
     else
-        echo "取消安装"
+        echo "Installation cancelled"
         exit 0
     fi
 else
-    echo "首次安装 OCCM"
+    echo "First-time OCCM installation"
 fi
 
-# 复制新版本（重命名为标准名称）
-echo "正在安装新版本..."
+# Copy the new version (renamed to the standard app name)
+echo "Installing the new version..."
 cp -R "$NEW_APP" "$OLD_APP"
 
-# 移除隔离属性
-echo "正在移除隔离属性..."
+# Remove quarantine attribute
+echo "Removing quarantine attribute..."
 xattr -dr com.apple.quarantine "$OLD_APP" 2>/dev/null || true
 
-# 验证安装
+# Verify installation
 if [ -d "$OLD_APP" ]; then
     echo ""
-    echo "✓ 安装完成!"
+    echo "✓ Installation complete!"
     echo ""
-    echo "您现在可以从以下位置启动 OCCM:"
-    echo "  - 启动台 (Launchpad)"
-    echo "  - 应用程序文件夹"
-    echo "  - Spotlight 搜索"
+    echo "You can now launch OCCM from:"
+    echo "  - Launchpad"
+    echo "  - Applications folder"
+    echo "  - Spotlight search"
     echo ""
-    echo "如果遇到\"应用已损坏\"错误,请运行:"
+    echo "If you see an \"app is damaged\" error, run:"
     echo "  xattr -cr /Applications/OCCM.app"
     echo "=========================================="
 else
     echo ""
-    echo "❌ 安装失败"
-    echo "请手动将 OCCM.app 拖入应用程序文件夹"
+    echo "❌ Installation failed"
+    echo "Please drag OCCM.app into the Applications folder manually"
     exit 1
 fi

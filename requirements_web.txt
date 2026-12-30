@@ -1,10 +1,10 @@
-# OCCM Web 版依赖
-# Python 3.10+ required
+# OCCM Web dependencies
+# Python 3.11+ required
 
-# Web 框架
+# Web framework
 nicegui>=2.0.0
 
-# 鉴权与服务
+# Authentication and services
 PyJWT>=2.8.0
 bcrypt>=4.0.0
 uvicorn>=0.25.0
@@ -12,5 +12,5 @@ uvicorn>=0.25.0
 # HTTP
 requests>=2.25.0
 
-# SSH 远程管理 (可选)
+# SSH remote management (optional)
 paramiko>=3.0.0

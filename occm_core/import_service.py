@@ -9,7 +9,7 @@ from .config_paths import ConfigPaths
 
 
 class ImportService:
-    """外部配置导入服务 - 支持Claude Code、Codex、Gemini、cc-switch等配置格式"""
+    """External Configuration Import Service — Supports configuration formats from Claude Code, Codex, Gemini, cc-switch, etc."""
 
     @staticmethod
     def _first_existing_path(paths: List[Path]) -> Path:
@@ -79,7 +79,7 @@ class ImportService:
         return candidate
 
     def scan_external_configs(self) -> Dict:
-        """扫描所有支持的外部配置文件"""
+        """Scan all supported external configuration files"""
         results = {}
         test_root = Path(__file__).parent / "test"
 
@@ -174,7 +174,7 @@ class ImportService:
         return results
 
     def _parse_toml(self, path: Path) -> Optional[Dict]:
-        """简易TOML解析器"""
+        """Simple TOML Parser"""
         try:
             with open(path, "r", encoding="utf-8") as f:
                 content = f.read()
@@ -268,7 +268,7 @@ class ImportService:
     def convert_to_opencode(
         self, source_type: str, source_data: Dict
     ) -> Optional[Dict]:
-        """将外部配置转换为OpenCode格式"""
+        """Convert external configuration to OpenCode format"""
         if not source_data:
             return None
 

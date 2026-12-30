@@ -1,5 +1,17 @@
+# OCCM Web dependencies
+# Python 3.11+ required
+# Keep in sync with ../requirements_web.txt
+
+# Web framework
 nicegui>=2.0.0
+
+# Authentication and services
 PyJWT>=2.8.0
 bcrypt>=4.0.0
 uvicorn>=0.25.0
+
+# HTTP
+requests>=2.25.0
+
+# SSH remote management (optional)
 paramiko>=3.0.0

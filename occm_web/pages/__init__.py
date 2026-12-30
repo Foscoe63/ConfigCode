@@ -1,4 +1,4 @@
-"""页面注册入口 - 统一注册所有业务页面"""
+"""Page registration entry point — unified registration of all business pages"""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from . import (
     skill,
 )
 
-# 所有页面模块（每个模块必须暴露 register_page(auth) 函数）
+# All page modules (each module must expose the register_page(auth) function)
 _PAGE_MODULES = [
     home,
     provider,
@@ -49,6 +49,6 @@ _PAGE_MODULES = [
 
 
 def register_all_pages(auth: WebAuth | None) -> None:
-    """注册所有业务页面路由"""
+    """Register all business page routes"""
     for mod in _PAGE_MODULES:
         mod.register_page(auth)

@@ -13,8 +13,8 @@ def test_403_cloudflare_1010_not_reported_as_expired_key() -> None:
         api_key_present=True,
         response_body="error code: 1010",
     )
-    assert "API Key可能无效或已过期" not in message
-    assert "访问策略拦截" in message
+    assert "API Key may be invalid or expired" not in message
+    assert "blocked by the access policy" in message
     assert "Cloudflare 1010" in message
 
 
@@ -25,4 +25,4 @@ def test_401_without_api_key_prompts_for_api_key() -> None:
         api_key_present=False,
         response_body="",
     )
-    assert "请先配置Provider的API Key" in message
+    assert "Please configure the Provider's API Key first" in message

@@ -1,4 +1,4 @@
-"""实时监控页面（真实业务逻辑）"""
+"""Real-time Monitoring Page (Real Business Logic)"""
 
 from __future__ import annotations
 
@@ -174,7 +174,7 @@ def register_page(auth: WebAuth | None):
                 status_label.classes(remove="text-positive")
                 status_label.classes(add="text-gray-500")
 
-            # 监听一次轮询结束事件，配合定时器刷新
+            # Listen for one polling completion event to trigger refresh via timer
             def on_poll_done() -> None:
                 poll_done_flag["value"] = True
 

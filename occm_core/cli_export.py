@@ -16,79 +16,79 @@ from .data_types import (
 )
 
 
-# ==================== CLI 导出模块异常类 ====================
+# ==================== CLI Export Module Exception Classes ====================
 class CLIExportError(Exception):
-    """CLI 导出错误基类"""
+    """Base class for CLI Export errors"""
 
     pass
 
 
 class ProviderValidationError(CLIExportError):
-    """Provider 配置验证错误"""
+    """Provider configuration validation error"""
 
     def __init__(self, missing_fields: List[str]):
         self.missing_fields = missing_fields
-        super().__init__(f"Provider 配置不完整: 缺少 {', '.join(missing_fields)}")
+        super().__init__(f"Provider configuration incomplete: missing {', '.join(missing_fields)}")
 
 
 class ConfigWriteError(CLIExportError):
-    """配置写入错误"""
+    """Configuration write error"""
 
     def __init__(self, path: Path, reason: str):
         self.path = path
         self.reason = reason
-        super().__init__(f"写入配置失败 ({path}): {reason}")
+        super().__init__(f"Failed to write config ({path}): {reason}")
 
 
 class ConfigParseError(CLIExportError):
-    """配置解析错误"""
+    """Configuration parsing error"""
 
     def __init__(self, path: Path, format_type: str, reason: str):
         self.path = path
         self.format_type = format_type
         self.reason = reason
-        super().__init__(f"解析 {format_type} 配置失败 ({path}): {reason}")
+        super().__init__(f"Failed to parse {format_type} configuration ({path}): {reason}")
 
 
 class BackupError(CLIExportError):
-    """备份操作错误"""
+    """Backup operation error"""
 
     def __init__(self, cli_type: str, reason: str):
         self.cli_type = cli_type
         self.reason = reason
-        super().__init__(f"备份 {cli_type} 配置失败: {reason}")
+        super().__init__(f"Failed to backup {cli_type} configuration: {reason}")
 
 
 class RestoreError(CLIExportError):
-    """恢复操作错误"""
+    """Restore operation error"""
 
     def __init__(self, backup_path: Path, reason: str):
         self.backup_path = backup_path
         self.reason = reason
-        super().__init__(f"恢复备份失败 ({backup_path}): {reason}")
+        super().__init__(f"Failed to restore backup ({backup_path}): {reason}")
 
 
 class CLIConfigWriter:
-    """CLI 配置写入器 - 原子写入配置文件"""
+    """CLI Configuration Writer — Atomic write of configuration files"""
 
     @staticmethod
     def get_claude_dir() -> Path:
-        """获取 Claude 配置目录 (~/.claude/)"""
+        """Get Claude configuration directory (~/.claude/)"""
         return Path.home() / ".claude"
 
     @staticmethod
     def get_codex_dir() -> Path:
-        """获取 Codex 配置目录 (~/.codex/)"""
+        """Get Codex configuration directory (~/.codex/)"""
         return Path.home() / ".codex"
 
     @staticmethod
     def get_gemini_dir() -> Path:
-        """获取 Gemini 配置目录 (~/.gemini/)"""
+        """Get Gemini configuration directory (~/.gemini/)"""
         return Path.home() / ".gemini"
 
     @staticmethod
     def get_cli_dir(cli_type: str) -> Path:
-        """根据 CLI 类型获取配置目录"""
+        """Get configuration directory based on CLI type"""
         if cli_type == "claude":
             return CLIConfigWriter.get_claude_dir()
         elif cli_type == "codex":
@@ -99,32 +99,32 @@ class CLIConfigWriter:
             raise ValueError(f"Unknown CLI type: {cli_type}")
 
     def atomic_write_json(self, path: Path, data: Dict) -> None:
-        """原子写入 JSON 文件
+        """Atomically write a JSON file
 
-        1. 写入临时文件 (path.tmp.timestamp)
-        2. 验证 JSON 格式
-        3. 重命名替换原文件
+        1. Write to a temporary file (path.tmp.timestamp)
+        2. Validate JSON format
+        3. Atomically replace the original file via rename
 
         Raises:
-            ConfigWriteError: 写入失败时抛出
+            ConfigWriteError: Raised if writing fails
         """
-        # 确保父目录存在
+        # Ensure parent directories exist
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        # 生成临时文件路径
+        # Generate temporary file path
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         temp_path = path.parent / f"{path.name}.tmp.{timestamp}"
 
         try:
-            # 写入临时文件
+            # Write to temporary file
             with open(temp_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
 
-            # 验证写入的 JSON 格式
+            # Validate written JSON format
             with open(temp_path, "r", encoding="utf-8") as f:
                 json.load(f)
 
-            # 原子替换（Windows 需要先删除目标文件）
+            # Atomic replacement (on Windows, delete target file first)
             if sys.platform == "win32" and path.exists():
                 path.unlink()
             temp_path.rename(path)
@@ -132,31 +132,31 @@ class CLIConfigWriter:
         except json.JSONDecodeError as e:
             if temp_path.exists():
                 temp_path.unlink()
-            raise ConfigWriteError(path, f"JSON 格式验证失败: {e}")
+            raise ConfigWriteError(path, f"JSON format validation failed: {e}")
         except Exception as e:
             if temp_path.exists():
                 temp_path.unlink()
             raise ConfigWriteError(path, str(e))
 
     def atomic_write_text(self, path: Path, content: str) -> None:
-        """原子写入文本文件 (用于 TOML/.env)
+        """Atomically write a text file (for TOML/.env)
 
         Raises:
-            ConfigWriteError: 写入失败时抛出
+            ConfigWriteError: Raised if writing fails
         """
-        # 确保父目录存在
+        # Ensure parent directories exist
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        # 生成临时文件路径
+        # Generate temporary file path
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         temp_path = path.parent / f"{path.name}.tmp.{timestamp}"
 
         try:
-            # 写入临时文件
+            # Write to temporary file
             with open(temp_path, "w", encoding="utf-8") as f:
                 f.write(content)
 
-            # 原子替换
+            # Atomic replacement
             if sys.platform == "win32" and path.exists():
                 path.unlink()
             temp_path.rename(path)
@@ -167,24 +167,24 @@ class CLIConfigWriter:
             raise ConfigWriteError(path, str(e))
 
     def set_file_permissions(self, path: Path, mode: int = 0o600) -> None:
-        """设置文件权限 (Unix only)
+        """Set file permissions (Unix only)
 
         Args:
-            path: 文件路径
-            mode: 权限模式，默认 600 (仅所有者可读写)
+            path: File path
+            mode: Permission mode, default 600 (owner read/write only)
         """
         if sys.platform != "win32" and path.exists():
             try:
                 path.chmod(mode)
             except Exception as e:
-                print(f"设置文件权限失败 ({path}): {e}")
+                print(f"Failed to set file permissions ({path}): {e}")
 
     def write_claude_settings(self, config: Dict, merge: bool = True) -> None:
-        """写入 Claude settings.json
+        """Write to Claude settings.json
 
         Args:
-            config: 要写入的配置（包含 env 字段）
-            merge: 是否与现有配置合并 (保留非 env 字段)
+            config: Configuration to write (must include 'env' field)
+            merge: Whether to merge with existing config (preserving non-env fields)
         """
         settings_path = self.get_claude_dir() / "settings.json"
 
@@ -192,26 +192,26 @@ class CLIConfigWriter:
             try:
                 with open(settings_path, "r", encoding="utf-8") as f:
                     existing = json.load(f)
-                # 合并配置：保留现有字段，更新 env
+                # Merge config: preserve existing fields, update only 'env'
                 existing["env"] = config.get("env", {})
                 config = existing
             except (json.JSONDecodeError, Exception):
-                # 现有文件无效，直接覆盖
+                # Existing file is invalid; overwrite directly
                 pass
 
         self.atomic_write_json(settings_path, config)
 
     def write_codex_auth(self, auth: Dict) -> None:
-        """写入 Codex auth.json"""
+        """Write Codex auth.json"""
         auth_path = self.get_codex_dir() / "auth.json"
         self.atomic_write_json(auth_path, auth)
 
     def write_codex_config(self, config_toml: str, merge: bool = True) -> None:
-        """写入 Codex config.toml
+        """Write Codex config.toml
 
         Args:
-            config_toml: TOML 格式配置字符串
-            merge: 是否保留现有的 MCP 配置等
+            config_toml: TOML-formatted configuration string
+            merge: Whether to retain existing MCP configuration, etc.
         """
         config_path = self.get_codex_dir() / "config.toml"
 
@@ -219,7 +219,7 @@ class CLIConfigWriter:
             try:
                 with open(config_path, "r", encoding="utf-8") as f:
                     existing_content = f.read()
-                # 简单合并：保留 [mcp] 段
+                # Simple merge: retain [mcp] section
                 mcp_section = self._extract_toml_section(existing_content, "mcp")
                 if mcp_section:
                     config_toml = config_toml.rstrip() + "\n\n" + mcp_section
@@ -229,7 +229,7 @@ class CLIConfigWriter:
         self.atomic_write_text(config_path, config_toml)
 
     def _extract_toml_section(self, content: str, section_name: str) -> Optional[str]:
-        """从 TOML 内容中提取指定段落"""
+        """Extract specified section from TOML content"""
         lines = content.split("\n")
         result = []
         in_section = False
@@ -249,27 +249,27 @@ class CLIConfigWriter:
         return "\n".join(result) if result else None
 
     def write_gemini_env(self, env_map: Dict[str, str]) -> None:
-        """写入 Gemini .env 文件
+        """Write Gemini .env file
 
-        格式: KEY=VALUE (每行一个)
+        Format: KEY=VALUE (one per line)
         """
         env_path = self.get_gemini_dir() / ".env"
 
-        # 生成 .env 内容
+        # Generate .env content
         lines = [f"{key}={value}" for key, value in env_map.items()]
         content = "\n".join(lines) + "\n"
 
         self.atomic_write_text(env_path, content)
 
-        # 设置文件权限 (Unix: 600)
+        # Set file permissions (Unix: 600)
         self.set_file_permissions(env_path, 0o600)
 
     def write_gemini_settings(self, security_config: Dict, merge: bool = True) -> None:
-        """写入 Gemini settings.json
+        """Write Gemini settings.json
 
         Args:
-            security_config: security.auth.selectedType 配置
-            merge: 是否保留现有的 mcpServers 等字段
+            security_config: security.auth.selectedType configuration
+            merge: Whether to retain existing mcpServers and other fields
         """
         settings_path = self.get_gemini_dir() / "settings.json"
 
@@ -279,11 +279,11 @@ class CLIConfigWriter:
             try:
                 with open(settings_path, "r", encoding="utf-8") as f:
                     existing = json.load(f)
-                # 合并配置：保留 mcpServers 等字段
+                # Merge configuration: retain mcpServers and other fields
                 for key, value in existing.items():
                     if key != "security":
                         config[key] = value
-                # 深度合并 security 字段
+                # Deep merge security fields
                 if "security" in existing:
                     existing_security = existing["security"]
                     new_security = config.get("security", {})
@@ -298,7 +298,7 @@ class CLIConfigWriter:
 
 
 class CLIBackupManager:
-    """CLI 配置备份管理器"""
+    """CLI configuration backup manager"""
 
     BACKUP_DIR = Path.home() / ".opencode-backup"
     MAX_BACKUPS = 5
@@ -308,7 +308,7 @@ class CLIBackupManager:
         self.backup_dir.mkdir(parents=True, exist_ok=True)
 
     def create_backup(self, cli_type: str) -> Optional[Path]:
-        """创建指定 CLI 工具的配置备份"""
+        """Create backup for specified CLI tool configuration"""
         try:
             cli_dir = CLIConfigWriter.get_cli_dir(cli_type)
             if not cli_dir.exists():
@@ -336,10 +336,10 @@ class CLIBackupManager:
             raise BackupError(cli_type, str(e))
 
     def restore_backup(self, backup_path: Path, cli_type: str) -> bool:
-        """从备份恢复配置"""
+        """Restore config from backup"""
         try:
             if not backup_path.exists():
-                raise RestoreError(backup_path, "备份目录不存在")
+                raise RestoreError(backup_path, "Backup directory does not exist")
 
             cli_dir = CLIConfigWriter.get_cli_dir(cli_type)
             cli_dir.mkdir(parents=True, exist_ok=True)
@@ -359,7 +359,7 @@ class CLIBackupManager:
             raise RestoreError(backup_path, str(e))
 
     def list_backups(self, cli_type: str) -> List[BackupInfo]:
-        """列出指定 CLI 工具的所有备份"""
+        """List all backups for specified CLI tool"""
         backups = []
         prefix = f"{cli_type}_"
 
@@ -386,25 +386,25 @@ class CLIBackupManager:
             backups.sort(key=lambda x: x.created_at, reverse=True)
 
         except Exception as e:
-            print(f"列出备份失败: {e}")
+            print(f"Failed to list backups: {e}")
 
         return backups
 
     def cleanup_old_backups(self, cli_type: str) -> None:
-        """清理旧备份，保留最近 MAX_BACKUPS 个"""
+        """Clean up old backups, keeping only the most recent MAX_BACKUPS"""
         backups = self.list_backups(cli_type)
         for backup in backups[self.MAX_BACKUPS :]:
             try:
                 shutil.rmtree(backup.path)
             except Exception as e:
-                print(f"删除旧备份失败 ({backup.path}): {e}")
+                print(f"Failed to delete old backup ({backup.path}): {e}")
 
 
 class CLIConfigGenerator:
-    """CLI 配置生成器 - 将 OpenCode 配置转换为各 CLI 工具格式"""
+    """CLI configuration generator - Convert OpenCode configuration to various CLI tool formats"""
 
     def generate_claude_config(self, provider: Dict, model: str = None) -> Dict:
-        """生成 Claude Code settings.json 配置"""
+        """Generate Claude Code settings.json configuration"""
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
         )
@@ -431,14 +431,14 @@ class CLIConfigGenerator:
         return {"env": env}
 
     def generate_codex_auth(self, provider: Dict) -> Dict:
-        """生成 Codex auth.json 配置"""
+        """Generate Codex auth.json configuration"""
         api_key = provider.get("apiKey", "") or provider.get("options", {}).get(
             "apiKey", ""
         )
         return {"OPENAI_API_KEY": api_key}
 
     def generate_codex_config(self, provider: Dict, model: str) -> str:
-        """生成 Codex config.toml 配置"""
+        """Generate Codex config.toml configuration"""
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
         )
@@ -464,7 +464,7 @@ class CLIConfigGenerator:
         return "\n".join(lines) + "\n"
 
     def generate_gemini_env(self, provider: Dict, model: str) -> Dict[str, str]:
-        """生成 Gemini .env 配置"""
+        """Generate Gemini .env configuration"""
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
         )
@@ -479,12 +479,12 @@ class CLIConfigGenerator:
         }
 
     def generate_gemini_settings(self, auth_type: str = "gemini-api-key") -> Dict:
-        """生成 Gemini settings.json 中的 security 配置"""
+        """Generate security configuration for Gemini settings.json"""
         return {"security": {"auth": {"selectedType": auth_type}}}
 
 
 class CLIExportManager:
-    """CLI 工具导出管理器"""
+    """CLI Tool Export Manager"""
 
     def __init__(self):
         self.config_generator = CLIConfigGenerator()
@@ -492,7 +492,7 @@ class CLIExportManager:
         self.backup_manager = CLIBackupManager()
 
     def detect_cli_tools(self) -> Dict[str, CLIToolStatus]:
-        """检测已安装的 CLI 工具"""
+        """Detect Installed CLI Tools"""
         result = {}
 
         for cli_type in ["claude", "codex", "gemini"]:
@@ -523,7 +523,7 @@ class CLIExportManager:
         return result
 
     def validate_provider(self, provider: Dict) -> ValidationResult:
-        """验证 Provider 配置完整性"""
+        """Validate Provider Configuration Completeness"""
         errors = []
         warnings = []
 
@@ -531,17 +531,17 @@ class CLIExportManager:
             "baseURL", ""
         )
         if not base_url or not base_url.strip():
-            errors.append("缺少 API 地址 (baseURL)")
+            errors.append("Missing API URL (baseURL)")
 
         api_key = provider.get("apiKey", "") or provider.get("options", {}).get(
             "apiKey", ""
         )
         if not api_key or not api_key.strip():
-            errors.append("缺少 API 密钥 (apiKey)")
+            errors.append("Missing API Key (apiKey)")
 
         models = provider.get("models", {})
         if not models:
-            warnings.append("未配置任何模型")
+            warnings.append("No models configured")
 
         if errors:
             return ValidationResult.failure(errors, warnings)
@@ -566,7 +566,7 @@ class CLIExportManager:
         except CLIExportError as e:
             return ExportResult.fail(cli_type, str(e), backup_path)
         except Exception as e:
-            return ExportResult.fail(cli_type, f"导出失败: {e}", backup_path)
+            return ExportResult.fail(cli_type, f"Export failed: {e}", backup_path)
 
     def export_to_codex(self, provider: Dict, model: str) -> ExportResult:
         cli_type = "codex"
@@ -595,7 +595,7 @@ class CLIExportManager:
         except CLIExportError as e:
             return ExportResult.fail(cli_type, str(e), backup_path)
         except Exception as e:
-            return ExportResult.fail(cli_type, f"导出失败: {e}", backup_path)
+            return ExportResult.fail(cli_type, f"Export failed: {e}", backup_path)
 
     def export_to_gemini(self, provider: Dict, model: str) -> ExportResult:
         cli_type = "gemini"
@@ -623,12 +623,12 @@ class CLIExportManager:
         except CLIExportError as e:
             return ExportResult.fail(cli_type, str(e), backup_path)
         except Exception as e:
-            return ExportResult.fail(cli_type, f"导出失败: {e}", backup_path)
+            return ExportResult.fail(cli_type, f"Export failed: {e}", backup_path)
 
     def batch_export(
         self, provider: Dict, models: Dict[str, str], targets: List[str]
     ) -> BatchExportResult:
-        """批量导出到多个 CLI 工具"""
+        """Batch Export to Multiple CLI Tools"""
         results = []
 
         for cli_type in targets:
@@ -642,9 +642,9 @@ class CLIExportManager:
                 elif cli_type == "gemini":
                     result = self.export_to_gemini(provider, model)
                 else:
-                    result = ExportResult.fail(cli_type, f"未知的 CLI 类型: {cli_type}")
+                    result = ExportResult.fail(cli_type, f"Unknown CLI type: {cli_type}")
             except Exception as e:
-                result = ExportResult.fail(cli_type, f"导出异常: {e}")
+                result = ExportResult.fail(cli_type, f"Export exception: {e}")
 
             results.append(result)
 
@@ -656,7 +656,7 @@ class CLIExportManager:
         )
 
     def validate_exported_config(self, cli_type: str) -> ValidationResult:
-        """验证导出后的配置"""
+        """Validate Exported Configuration"""
         errors = []
         warnings = []
 
@@ -665,83 +665,83 @@ class CLIExportManager:
         if cli_type == "claude":
             settings_path = cli_dir / "settings.json"
             if not settings_path.exists():
-                errors.append("settings.json 文件不存在")
+                errors.append("settings.json file does not exist")
             else:
                 try:
                     with open(settings_path, "r", encoding="utf-8") as f:
                         config = json.load(f)
                     if "env" not in config:
-                        errors.append("settings.json 缺少 env 字段")
+                        errors.append("settings.json missing 'env' field")
                     else:
                         env = config["env"]
                         if "ANTHROPIC_BASE_URL" not in env:
-                            errors.append("缺少 ANTHROPIC_BASE_URL")
+                            errors.append("Missing ANTHROPIC_BASE_URL")
                         if "ANTHROPIC_AUTH_TOKEN" not in env:
-                            errors.append("缺少 ANTHROPIC_AUTH_TOKEN")
+                            errors.append("Missing ANTHROPIC_AUTH_TOKEN")
                 except json.JSONDecodeError as e:
-                    errors.append(f"settings.json 格式错误: {e}")
+                    errors.append(f"settings.json format error: {e}")
                 except Exception as e:
-                    errors.append(f"读取 settings.json 失败: {e}")
+                    errors.append(f"Failed to read settings.json: {e}")
 
         elif cli_type == "codex":
             auth_path = cli_dir / "auth.json"
             config_path = cli_dir / "config.toml"
 
             if not auth_path.exists():
-                errors.append("auth.json 文件不存在")
+                errors.append("auth.json file does not exist")
             else:
                 try:
                     with open(auth_path, "r", encoding="utf-8") as f:
                         auth = json.load(f)
                     if "OPENAI_API_KEY" not in auth:
-                        errors.append("auth.json 缺少 OPENAI_API_KEY")
+                        errors.append("auth.json missing OPENAI_API_KEY")
                 except json.JSONDecodeError as e:
-                    errors.append(f"auth.json 格式错误: {e}")
+                    errors.append(f"auth.json format error: {e}")
                 except Exception as e:
-                    errors.append(f"读取 auth.json 失败: {e}")
+                    errors.append(f"Failed to read auth.json: {e}")
 
             if not config_path.exists():
-                errors.append("config.toml 文件不存在")
+                errors.append("config.toml file does not exist")
             else:
                 try:
                     with open(config_path, "r", encoding="utf-8") as f:
                         content = f.read()
                     if "model_provider" not in content:
-                        errors.append("config.toml 缺少 model_provider")
+                        errors.append("config.toml missing model_provider")
                     if "model =" not in content:
-                        errors.append("config.toml 缺少 model")
+                        errors.append("config.toml missing model")
                 except Exception as e:
-                    errors.append(f"读取 config.toml 失败: {e}")
+                    errors.append(f"Failed to read config.toml: {e}")
 
         elif cli_type == "gemini":
             env_path = cli_dir / ".env"
             settings_path = cli_dir / "settings.json"
 
             if not env_path.exists():
-                errors.append(".env 文件不存在")
+                errors.append(".env file does not exist")
             else:
                 try:
                     with open(env_path, "r", encoding="utf-8") as f:
                         content = f.read()
                     if "GEMINI_API_KEY" not in content:
-                        errors.append(".env 缺少 GEMINI_API_KEY")
+                        errors.append(".env is missing GEMINI_API_KEY")
                     if "GOOGLE_GEMINI_BASE_URL" not in content:
-                        errors.append(".env 缺少 GOOGLE_GEMINI_BASE_URL")
+                        errors.append(".env is missing GOOGLE_GEMINI_BASE_URL")
                 except Exception as e:
-                    errors.append(f"读取 .env 失败: {e}")
+                    errors.append(f"Failed to read .env: {e}")
 
             if not settings_path.exists():
-                warnings.append("settings.json 文件不存在")
+                warnings.append("settings.json file does not exist")
             else:
                 try:
                     with open(settings_path, "r", encoding="utf-8") as f:
                         config = json.load(f)
                     if "security" not in config:
-                        warnings.append("settings.json 缺少 security 字段")
+                        warnings.append("settings.json is missing security field")
                 except json.JSONDecodeError as e:
-                    errors.append(f"settings.json 格式错误: {e}")
+                    errors.append(f"settings.json format error: {e}")
                 except Exception as e:
-                    errors.append(f"读取 settings.json 失败: {e}")
+                    errors.append(f"Failed to read settings.json: {e}")
 
         if errors:
             return ValidationResult.failure(errors, warnings)

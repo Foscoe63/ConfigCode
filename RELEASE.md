@@ -1,3 +1,23 @@
+## [v1.8.1] - 2026-12-30
+**Version Codename**: Stability & English Codebase Release
+**版本代号**: 稳定性与英文代码库版
+
+### 🛠️ Stability & Fixes
+- macOS stability: harder config saving, JSONC trailing-comma tolerance, comment-preserving in-place edits, Qt label text safety
+- Unified Provider/Model flows across desktop, native providers, and web; improved OpenCode model parsing and web model fetch
+- Clearer model-fetch errors (distinguishes Cloudflare 1010/access-policy blocks from invalid API keys)
+- Added regression tests for JSONC parsing, model fetch parsing/error messages, web provider fetch, and locale/i18n integrity; added CI test workflow
+
+### 🌐 English Codebase
+- Translated comments, docstrings, UI strings, scripts, and CI workflow to English across `opencode_config_manager_fluent.py`, `occm_core/`, `occm_web/`, and `tests/`
+- Preserved Chinese translations in `locales/zh_CN.json`; filled 24 missing `en_US` keys and 15 keys missing from both locales; added English fallback for desktop i18n
+- Web build workflow now installs `requirements_web.txt`; documented web source setup and testing
+
+### 🧾 Notes
+- No breaking changes; configuration file formats remain unchanged
+
+---
+
 ## [v1.8.0] - 2026-02-17
 **版本代号**: Web版发布 & Issue修复版
 

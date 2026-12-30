@@ -8,10 +8,10 @@ from typing import Any, Dict, Optional
 
 
 class AuthManager:
-    """认证凭证管理器 - 管理 auth.json 文件的读写操作
+    """Authentication credentials manager — handles reading and writing of auth.json
 
-    auth.json 存储原生 Provider 的认证凭证，路径：
-    - Windows: %LOCALAPPDATA%/opencode/auth.json 或 ~/.local/share/opencode/auth.json
+    auth.json stores native Provider credentials at:
+    - Windows: %LOCALAPPDATA%/opencode/auth.json or ~/.local/share/opencode/auth.json
     - macOS/Linux: ~/.local/share/opencode/auth.json
     """
 
@@ -20,24 +20,24 @@ class AuthManager:
 
     @property
     def auth_path(self) -> Path:
-        """获取 auth.json 路径（延迟初始化）"""
+        """Get auth.json path (lazy initialization)"""
         if self._auth_path is None:
             self._auth_path = self._get_auth_path()
         return self._auth_path
 
     def _get_auth_path(self) -> Path:
-        """获取 auth.json 路径（跨平台支持）
+        """Get auth.json path (cross-platform support)
 
-        Windows: 优先使用 %LOCALAPPDATA%/opencode，回退到 ~/.local/share/opencode
-        Unix: 使用 ~/.local/share/opencode
+        Windows: Uses %LOCALAPPDATA%/opencode by default, falls back to ~/.local/share/opencode
+        Unix: Uses ~/.local/share/opencode
         """
         if sys.platform == "win32":
-            # Windows: 优先使用 LOCALAPPDATA
+            # Windows: Prefer LOCALAPPDATA
             local_app_data = os.environ.get("LOCALAPPDATA", "")
             if local_app_data:
                 base = Path(local_app_data) / "opencode"
             else:
-                # 回退到 Unix 风格路径
+                # Fall back to Unix-style path
                 base = Path.home() / ".local" / "share" / "opencode"
         else:
             # macOS / Linux
@@ -46,19 +46,19 @@ class AuthManager:
         return base / "auth.json"
 
     def _ensure_parent_dir(self) -> None:
-        """确保 auth.json 的父目录存在"""
+        """Ensure parent directory of auth.json exists"""
         parent = self.auth_path.parent
         if not parent.exists():
             parent.mkdir(parents=True, exist_ok=True)
 
     def read_auth(self) -> Dict[str, Any]:
-        """读取 auth.json 文件
+        """Read auth.json file
 
         Returns:
-            认证配置字典，文件不存在时返回空字典
+            Authentication config dictionary; empty dict if file does not exist
 
         Raises:
-            json.JSONDecodeError: 当文件格式错误时（由调用方处理）
+            json.JSONDecodeError: On malformed file content (to be handled by caller)
         """
         if not self.auth_path.exists():
             return {}
@@ -70,31 +70,31 @@ class AuthManager:
                     return {}
                 return json.loads(content)
         except json.JSONDecodeError:
-            # 重新抛出，让调用方决定如何处理
+            # Re-raise to let caller decide how to handle
             raise
         except Exception:
-            # 其他读取错误，返回空字典
+            # Other read errors: return empty dict
             return {}
 
     def write_auth(self, auth_data: Dict[str, Any]) -> None:
-        """写入 auth.json 文件
+        """Write to auth.json file
 
         Args:
-            auth_data: 要写入的认证配置字典
+            auth_data: Authentication config dictionary to write
         """
         self._ensure_parent_dir()
         with open(self.auth_path, "w", encoding="utf-8") as f:
             json.dump(auth_data, f, indent=2, ensure_ascii=False)
 
     def get_provider_auth(self, provider_id: str) -> Optional[Dict[str, Any]]:
-        """获取指定 Provider 的认证信息
+        """Get authentication info for a specified Provider
 
         Args:
-            provider_id: Provider 标识符（如 'anthropic', 'openai'）
+            provider_id: Provider identifier (e.g., 'anthropic', 'openai')
 
         Returns:
-            Provider 的认证配置字典，不存在时返回 None
-            返回格式兼容旧格式：{'apiKey': 'xxx'} 用于UI显示
+            Authentication config dict for the Provider, or None if not found
+            Return format is compatible with legacy format: {'apiKey': 'xxx'} for UI display
         """
         auth_data = self.read_auth()
         provider_auth = auth_data.get(provider_id)
@@ -102,43 +102,43 @@ class AuthManager:
         if not provider_auth:
             return None
 
-        # 如果是新格式 {"type": "api", "key": "xxx"}，转换为UI兼容格式
+        # If in new format {"type": "api", "key": "xxx"}, convert to UI-compatible format
         if "key" in provider_auth and "type" in provider_auth:
             return {"apiKey": provider_auth["key"], "type": provider_auth["type"]}
 
-        # 保持原格式（用于特殊Provider或旧数据）
+        # Preserve original format (for special Providers or legacy data)
         return provider_auth
 
     def set_provider_auth(self, provider_id: str, auth_config: Dict[str, Any]) -> None:
-        """设置指定 Provider 的认证信息
+        """Set authentication info for a specified Provider
 
         Args:
-            provider_id: Provider 标识符
-            auth_config: 认证配置字典（如 {'apiKey': 'sk-xxx'}）
+            provider_id: Provider identifier
+            auth_config: Authentication config dict (e.g., {'apiKey': 'sk-xxx'})
         """
         auth_data = self.read_auth()
 
-        # 转换为OpenCode官方格式：{"type": "api", "key": "xxx"}
-        # 支持输入格式：{'apiKey': 'xxx'} 或 {'key': 'xxx'}
+        # Convert to OpenCode official format: {"type": "api", "key": "xxx"}
+        # Supported input formats: {'apiKey': 'xxx'} or {'key': 'xxx'}
         api_key = auth_config.get("apiKey") or auth_config.get("key")
-        auth_type = auth_config.get("type", "api")  # 默认为api类型
+        auth_type = auth_config.get("type", "api")  # Default type is 'api'
 
         if api_key:
             auth_data[provider_id] = {"type": auth_type, "key": api_key}
         else:
-            # 如果没有apiKey/key字段，保持原样（用于特殊Provider如AWS）
+            # If no 'apiKey'/'key' field exists, preserve as-is (for special Providers like AWS)
             auth_data[provider_id] = auth_config
 
         self.write_auth(auth_data)
 
     def delete_provider_auth(self, provider_id: str) -> bool:
-        """删除指定 Provider 的认证信息
+        """Delete authentication info for a specified Provider
 
         Args:
-            provider_id: Provider 标识符
+            provider_id: Provider identifier
 
         Returns:
-            是否成功删除（Provider 不存在时返回 False）
+            Whether deletion succeeded (returns False if Provider does not exist)
         """
         auth_data = self.read_auth()
         if provider_id in auth_data:
@@ -149,15 +149,15 @@ class AuthManager:
 
     @staticmethod
     def mask_api_key(api_key: str) -> str:
-        """遮蔽 API Key，只显示首尾字符
+        """Mask API Key, showing only first and last 4 characters
 
         Args:
-            api_key: 原始 API Key
+            api_key: Original API Key
 
         Returns:
-            遮蔽后的字符串：
-            - 长度 > 8: 显示首 4 字符 + ... + 尾 4 字符
-            - 长度 <= 8: 显示 ****
+            Masked string:
+            - Length > 8: Show first 4 chars + ... + last 4 chars
+            - Length <= 8: Show ****
         """
         if not api_key:
             return ""

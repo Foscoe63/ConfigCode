@@ -1,4 +1,4 @@
-"""CLI 工具导出页面（真实业务逻辑）"""
+"""CLI Tool Export Page (real business logic)"""
 
 from __future__ import annotations
 

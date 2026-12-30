@@ -90,7 +90,10 @@
     "no_valid_import_config": "未确认任何有效的导入配置",
     "sdk": "SDK",
     "provider": "Provider",
-    "no_data": "暂无数据"
+    "no_data": "暂无数据",
+    "create": "创建",
+    "hint": "提示",
+    "please_select_first": "请先选择 {item}"
   },
   "home": {
     "title": "首页",
@@ -144,6 +147,7 @@
     "native_provider": "原生 Provider",
     "add_provider": "添加 Provider",
     "edit_provider": "编辑 Provider",
+    "configure_provider": "配置 Provider - {name}",
     "delete_provider": "删除 Provider",
     "fetch_models": "拉取模型",
     "export_to_cli": "导出到 CLI",
@@ -812,7 +816,11 @@
     "backup_restored": "已恢复备份配置",
     "preview_generation_failed": "生成预览失败: {e}",
     "common_config_updated": "通用配置已更新",
-    "save_success": "保存成功"
+    "save_success": "保存成功",
+    "select_model": "选择模型",
+    "detecting_config": "正在检测配置...",
+    "leave_empty": "留空",
+    "api_key": "API 密钥"
   },
   "import": {
     "title": "外部导入",
@@ -903,13 +911,20 @@
     "dialog": {
       "title": "添加/编辑 Agent",
       "subtitle": "配置 Agent 信息",
-      "model_label": "绑定模型:"
+      "model_label": "绑定模型:",
+      "add_title": "添加 Agent",
+      "edit_title": "编辑 Agent",
+      "agent_key_label": "Agent 名称:",
+      "agent_key_placeholder": "例如: build, plan",
+      "key_required": "请输入 Agent 名称",
+      "key_exists": "Agent \"{name}\" 已存在"
     }
   },
   "help": {
     "title": "帮助",
     "about_description": "一个可视化的GUI工具，用于管理OpenCode和Oh My OpenCode的配置文件",
     "github_homepage": "GitHub 项目主页",
+    "github": "GitHub",
     "author": "作者",
     "tab_priority": "配置优先级",
     "tab_usage": "使用说明",

@@ -19,9 +19,13 @@ from nicegui import app, ui
 from starlette.responses import JSONResponse, RedirectResponse
 
 from .i18n_web import tr
+from occm_core.config_paths import ConfigPaths
 
 
-AUTH_CONFIG_PATH = Path.home() / ".config" / "opencode" / "occm-web.json"
+def _auth_config_path() -> Path:
+    return ConfigPaths.get_config_base_dir() / "occm-web.json"
+
+
 COOKIE_NAME = "occm_web_token"
 
 
@@ -45,16 +49,18 @@ class AuthManager:
         return str(self._config["jwt_secret"])
 
     def _load_config(self) -> dict[str, Any]:
-        if not AUTH_CONFIG_PATH.exists():
+        config_path = _auth_config_path()
+        if not config_path.exists():
             return {}
         try:
-            return json.loads(AUTH_CONFIG_PATH.read_text(encoding="utf-8"))
+            return json.loads(config_path.read_text(encoding="utf-8"))
         except Exception:
             return {}
 
     def _save_config(self, config: dict[str, Any]) -> None:
-        AUTH_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        AUTH_CONFIG_PATH.write_text(
+        config_path = _auth_config_path()
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(
             json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
@@ -90,7 +96,7 @@ class AuthManager:
 
         if state.lock_until and now < state.lock_until:
             remain = int((state.lock_until - now).total_seconds() // 60) + 1
-            return False, f"登录失败过多，请 {remain} 分钟后再试"
+            return False, f"Too many login failures, please try again in {remain} minutes"
 
         stored_hash = self._config.get("password_hash", "")
         if not stored_hash or not self._verify_password(password, stored_hash):
@@ -98,12 +104,12 @@ class AuthManager:
             if state.attempts >= 5:
                 state.lock_until = now + timedelta(minutes=15)
                 state.attempts = 0
-                return False, "登录失败 5 次，已锁定 15 分钟"
-            return False, f"密码错误，还可尝试 {5 - state.attempts} 次"
+                return False, "5 failed login attempts; locked for 15 minutes"
+            return False, f"Incorrect password; {5 - state.attempts} attempts remaining"
 
         state.attempts = 0
         state.lock_until = None
-        return True, "登录成功"
+        return True, "Login successful"
 
     def create_token(self, subject: str = "admin") -> str:
         now = datetime.now(UTC)
@@ -137,13 +143,13 @@ class AuthManager:
 
     def change_password(self, old_password: str, new_password: str) -> tuple[bool, str]:
         if len(new_password) < 8:
-            return False, "新密码至少 8 位"
+            return False, "New password must be at least 8 characters"
         old_hash = self._config.get("password_hash", "")
         if not self._verify_password(old_password, old_hash):
-            return False, "原密码错误"
+            return False, "Incorrect old password"
         self._config["password_hash"] = self._hash_password(new_password)
         self._save_config(self._config)
-        return True, "密码修改成功"
+        return True, "Password updated successfully"
 
 
 def _extract_request(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Request | None:
@@ -204,7 +210,7 @@ def register_auth_api(auth: AuthManager) -> None:
 
     @app.post("/api/auth/logout")
     async def auth_logout() -> JSONResponse:
-        response = JSONResponse({"ok": True, "message": "已退出登录"})
+        response = JSONResponse({"ok": True, "message": "Logged out successfully"})
         auth.clear_auth_cookie(response)
         return response
 
@@ -212,7 +218,7 @@ def register_auth_api(auth: AuthManager) -> None:
     async def auth_change_password(request: Request) -> JSONResponse:
         token = request.cookies.get(COOKIE_NAME, "")
         if not token or not auth.decode_token(token):
-            return JSONResponse({"ok": False, "message": "未登录"}, status_code=401)
+            return JSONResponse({"ok": False, "message": "Not logged in"}, status_code=401)
 
         payload = await request.json()
         old_password = str(payload.get("old_password", ""))
@@ -235,9 +241,9 @@ def register_login_pages(auth: AuthManager) -> None:
         ):
             with ui.card().classes("w-[360px] p-6 gap-4"):
                 title = ui.label(tr("app.title")).classes("text-xl font-bold")
-                subtitle = ui.label("OCCM Web 登录").classes("text-sm text-gray-500")
+                subtitle = ui.label("OCCM Web Login").classes("text-sm text-gray-500")
                 password = ui.input(
-                    "管理密码", password=True, password_toggle_button=True
+                    "Admin Password", password=True, password_toggle_button=True
                 ).classes("w-full")
 
                 async def do_login() -> None:
@@ -256,10 +262,10 @@ def register_login_pages(auth: AuthManager) -> None:
                         ui.navigate.to("/")
                     else:
                         ui.notify(
-                            (result or {}).get("message", "登录失败"), type="negative"
+                            (result or {}).get("message", "Login failed"), type="negative"
                         )
 
-                ui.button("登录", on_click=do_login).classes("w-full")
+                ui.button("Login", on_click=do_login).classes("w-full")
                 title.update()
                 subtitle.update()
 
@@ -272,10 +278,10 @@ def register_login_pages(auth: AuthManager) -> None:
             with ui.card().classes("w-[420px] p-6 gap-4"):
                 ui.label(tr("common.update")).classes("text-lg font-bold")
                 old_password = ui.input(
-                    "原密码", password=True, password_toggle_button=True
+                    "Old Password", password=True, password_toggle_button=True
                 ).classes("w-full")
                 new_password = ui.input(
-                    "新密码", password=True, password_toggle_button=True
+                    "New Password", password=True, password_toggle_button=True
                 ).classes("w-full")
 
                 async def do_change() -> None:
@@ -296,12 +302,12 @@ def register_login_pages(auth: AuthManager) -> None:
                     result = await ui.run_javascript(script)
                     if result and result.get("ok"):
                         ui.notify(
-                            (result or {}).get("message", "密码已更新"), type="positive"
+                            (result or {}).get("message", "Password updated"), type="positive"
                         )
                         ui.navigate.to("/")
                     else:
                         ui.notify(
-                            (result or {}).get("message", "修改失败"), type="negative"
+                            (result or {}).get("message", "Update failed"), type="negative"
                         )
 
-                ui.button("提交", on_click=do_change).classes("w-full")
+                ui.button("Submit", on_click=do_change).classes("w-full")

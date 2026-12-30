@@ -4,6 +4,36 @@
 
 ---
 
+## [v1.8.1] - 2026-12-30
+**版本代号**: 稳定性与英文代码库版
+
+### 🛠️ 稳定性改进
+- **macOS 稳定性**
+  - 加固配置保存行为与全局崩溃处理
+  - 增加 macOS 下的 Qt 标签文本安全补丁
+  - 改进 JSONC 解析/保存：支持尾随逗号，并支持保留注释的原地修改
+- **统一 Provider/Model 流程**
+  - 统一原生 Provider 与 OpenCode 模型管理
+  - 改进 OpenCode 模型列表解析与 Web 端 Provider 模型获取流程
+  - 更清晰的模型获取错误提示（区分 Cloudflare 1010/访问策略拦截与 API Key 无效）
+- **回归测试**
+  - 新增 JSONC 解析、模型获取解析/错误提示、Web Provider 获取测试
+  - 新增语言文件/i18n 完整性测试与 CI 测试工作流
+
+### 🌐 英文代码库
+- 将 `opencode_config_manager_fluent.py`、`occm_core/`、`occm_web/`、测试、脚本及 CI 工作流中的中文注释、文档字符串、硬编码 UI 文本与错误信息翻译为英文
+- 在 `locales/zh_CN.json` 中保留完整中文翻译与双语切换
+- 补全所有缺失的 `en_US` 语言键（新增 24 个键）
+- 修复 15 个代码中使用但中英文语言文件均缺失的 `tr()` 键；桌面端 i18n 增加英文回退与保存语言校验
+- 更新 `AGENTS.md` 贡献者指南（测试/Web/依赖说明）
+- 更新 Web 构建依赖安装与 Web 源码运行/测试文档，新增 CI 测试工作流
+
+### 📁 文件变更
+- 更新：`opencode_config_manager_fluent.py`、`occm_core/*`、`occm_web/*`、`tests/*`、脚本、`.github/workflows/build.yml`
+- 更新：`locales/en_US.json`、README/CHANGELOG/RELEASE 文档
+
+---
+
 ## [v1.8.0] - 2026-02-17
 **版本代号**: Web版发布 & Issue修复版
 

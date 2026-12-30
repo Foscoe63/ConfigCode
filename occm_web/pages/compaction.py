@@ -1,4 +1,4 @@
-"""上下文压缩配置页面（真实业务逻辑）"""
+"""Context Compression Configuration Page (real business logic)"""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def register_page(auth: WebAuth | None):
             if not isinstance(compaction, dict):
                 compaction = {}
 
-            # 任务要求字段：enabled / strategy / maxTokens
+            # Task-required fields: enabled / strategy / maxTokens
             enabled_switch = ui.switch(
                 tr("compaction.enable_compaction"),
                 value=bool(compaction.get("enabled", True)),

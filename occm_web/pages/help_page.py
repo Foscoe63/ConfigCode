@@ -1,4 +1,4 @@
-"""帮助说明页面"""
+"""Help & Documentation Page"""
 
 from __future__ import annotations
 from fastapi import Request
@@ -17,7 +17,7 @@ def register_page(auth: WebAuth | None):
     @dec
     async def help_page(request: Request):
         def content():
-            ui.label("OCCM Web v1.8.0").classes("text-xl font-bold")
+            ui.label("OCCM Web v1.8.1").classes("text-xl font-bold")
             ui.separator()
             with ui.card().classes("w-full occm-card"):
                 ui.label(tr("web.config_file_paths")).classes("font-medium")

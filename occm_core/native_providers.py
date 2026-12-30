@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 
 
 def _resolve_env_value(value: str) -> str:
-    """解析 {env:VAR} 形式的环境变量引用"""
+    """Parse environment variable references in {env:VAR} format"""
     if not value:
         return ""
     match = re.match(r"^\{env:([A-Z0-9_]+)\}$", value.strip())
@@ -17,46 +17,46 @@ def _resolve_env_value(value: str) -> str:
 
 
 def _safe_base_url(value: str) -> str:
-    """规范化 baseURL 字符串"""
+    """Normalize baseURL string"""
     return (value or "").strip().rstrip("/")
 
 
 @dataclass
 class AuthField:
-    """认证字段定义"""
+    """Authentication field definition"""
 
-    key: str  # 字段键名（如 'apiKey', 'accessKeyId'）
-    label: str  # 显示标签（如 'API Key', 'Access Key ID'）
-    field_type: str  # 字段类型: text, password, file
-    required: bool  # 是否必填
-    placeholder: str  # 占位符文本
+    key: str  # Field key name (e.g., 'apiKey', 'accessKeyId')
+    label: str  # Display label (e.g., 'API Key', 'Access Key ID')
+    field_type: str  # Field type: text, password, file
+    required: bool  # Required or not
+    placeholder: str  # Placeholder text
 
 
 @dataclass
 class OptionField:
-    """选项字段定义"""
+    """Option field definition"""
 
-    key: str  # 字段键名（如 'baseURL', 'region'）
-    label: str  # 显示标签
-    field_type: str  # 字段类型: text, select
-    options: List[str]  # 可选值（select 类型时使用）
-    default: str  # 默认值
+    key: str  # Field key name (e.g., 'baseURL', 'region')
+    label: str  # Display label
+    field_type: str  # Field type: text, select
+    options: List[str]  # Available values (used for select type)
+    default: str  # Default value
 
 
 @dataclass
 class NativeProviderConfig:
-    """原生 Provider 配置定义"""
+    """Native Provider configuration definition"""
 
-    id: str  # Provider ID（如 'anthropic', 'openai'）
-    name: str  # 显示名称（如 'Anthropic (Claude)'）
-    sdk: str  # SDK 包名（如 '@ai-sdk/anthropic'）
-    auth_fields: List[AuthField]  # 认证字段列表
-    option_fields: List[OptionField]  # 选项字段列表
-    env_vars: List[str]  # 相关环境变量
-    test_endpoint: Optional[str]  # 测试端点（用于连接测试）
+    id: str  # Provider ID (e.g., 'anthropic', 'openai')
+    name: str  # Display name (e.g., 'Anthropic (Claude)')
+    sdk: str  # SDK package name (e.g., '@ai-sdk/anthropic')
+    auth_fields: List[AuthField]  # List of authentication fields
+    option_fields: List[OptionField]  # List of option fields
+    env_vars: List[str]  # Related environment variables
+    test_endpoint: Optional[str]  # Test endpoint (used for connection testing)
 
 
-# 所有支持的原生 Provider 配置
+# All supported native Provider configurations
 NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     NativeProviderConfig(
         id="anthropic",
@@ -229,7 +229,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="zhipuai",
-        name="Zhipu AI (智谱GLM)",
+        name="Zhipu AI (Zhipu GLM)",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, ""),
@@ -248,7 +248,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="zhipuai-coding-plan",
-        name="Zhipu AI Coding Plan (智谱GLM编码套餐)",
+        name="Zhipu AI Coding Plan (Zhipu GLM Coding Plan)",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, ""),
@@ -305,7 +305,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="qwen",
-        name="千问 Qwen",
+        name="Qwen",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, "sk-..."),
@@ -339,7 +339,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="yi",
-        name="零一万物 Yi",
+        name="01.ai Yi",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, ""),
@@ -393,7 +393,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
 
 
 def get_native_provider(provider_id: str) -> Optional[NativeProviderConfig]:
-    """根据 ID 获取原生 Provider 配置"""
+    """Get native Provider config by ID"""
     for provider in NATIVE_PROVIDERS:
         if provider.id == provider_id:
             return provider
@@ -401,9 +401,9 @@ def get_native_provider(provider_id: str) -> Optional[NativeProviderConfig]:
 
 
 class EnvVarDetector:
-    """环境变量检测器 - 检测系统中已设置的 Provider 相关环境变量"""
+    """Environment variable detector - detects Provider-related environment variables set in the system"""
 
-    # Provider 与环境变量的映射
+    # Mapping between Providers and environment variables
     PROVIDER_ENV_VARS: Dict[str, List[str]] = {
         "anthropic": ["ANTHROPIC_API_KEY"],
         "openai": ["OPENAI_API_KEY"],
@@ -434,7 +434,7 @@ class EnvVarDetector:
         "minimax": ["MINIMAX_API_KEY"],
     }
 
-    # 环境变量到认证字段的映射
+    # Mapping between environment variables and authentication fields
     ENV_TO_AUTH_FIELD: Dict[str, str] = {
         "ANTHROPIC_API_KEY": "apiKey",
         "OPENAI_API_KEY": "apiKey",
@@ -454,13 +454,13 @@ class EnvVarDetector:
     }
 
     def detect_env_vars(self, provider_id: str) -> Dict[str, str]:
-        """检测指定 Provider 的环境变量
+        """Detect environment variables for the specified Provider
 
         Args:
-            provider_id: Provider 标识符
+            provider_id: Provider identifier
 
         Returns:
-            已设置的环境变量字典 {变量名: 值}
+            Dictionary of detected environment variables {variable_name: value}
         """
         env_vars = self.PROVIDER_ENV_VARS.get(provider_id, [])
         detected = {}
@@ -471,10 +471,10 @@ class EnvVarDetector:
         return detected
 
     def detect_all_env_vars(self) -> Dict[str, Dict[str, str]]:
-        """检测所有 Provider 的环境变量
+        """Detect environment variables for all Providers
 
         Returns:
-            {provider_id: {变量名: 值}}
+            {provider_id: {variable_name: value}}
         """
         result = {}
         for provider_id in self.PROVIDER_ENV_VARS:
@@ -485,23 +485,23 @@ class EnvVarDetector:
 
     @staticmethod
     def format_env_reference(var_name: str) -> str:
-        """格式化环境变量引用
+        """Format environment variable reference.
 
         Args:
-            var_name: 环境变量名
+            var_name: Environment variable name
 
         Returns:
-            格式化的引用字符串 {env:VARIABLE_NAME}
+            Formatted reference string {env:VARIABLE_NAME}
         """
         return f"{{env:{var_name}}}"
 
     def get_auth_field_for_env(self, env_var: str) -> Optional[str]:
-        """获取环境变量对应的认证字段名
+        """Get the corresponding authentication field name for an environment variable.
 
         Args:
-            env_var: 环境变量名
+            env_var: Environment variable name
 
         Returns:
-            对应的认证字段名，未找到时返回 None
+            Corresponding authentication field name, or None if not found.
         """
         return self.ENV_TO_AUTH_FIELD.get(env_var)

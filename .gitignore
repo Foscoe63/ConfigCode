@@ -26,7 +26,7 @@ wheels/
 
 # PyInstaller
 *.manifest
-# 保留 spec 文件用于构建
+# Keep spec files for builds
 # *.spec
 
 # Installer logs
@@ -117,3 +117,6 @@ Thumbs.db
 # Backup files
 *.bak
 backups/
+
+# Local tooling
+.codegraph/

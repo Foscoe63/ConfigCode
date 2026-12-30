@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import json
 import locale
+import os
 from pathlib import Path
 from typing import Callable, Dict, List
 
+from .config_paths import ConfigPaths
+
 
 class LanguageManager:
-    """多语言管理器（纯 Python 版本）"""
+    """Multilingual Manager (Pure Python version)"""
 
     _instance = None
     _current_language = "zh_CN"
@@ -25,8 +28,8 @@ class LanguageManager:
             self._current_language = self._load_language_preference()
 
     def _load_translations(self):
-        """加载所有语言文件"""
-        # 优先兼容原项目目录结构：D:/opcdcfg/locales
+        """Load all language files"""
+        # Locales live at the repository root next to the package (or inside it when packaged)
         base = Path(__file__).resolve().parent.parent
         locales_dir = base / "locales"
         if not locales_dir.exists():
@@ -43,17 +46,17 @@ class LanguageManager:
                 print(f"Failed to load language file {lang_file}: {e}")
 
     def add_callback(self, fn: Callable[[str], None]) -> None:
-        """添加语言切换回调"""
+        """Add language switch callback"""
         if fn not in self._callbacks:
             self._callbacks.append(fn)
 
     def remove_callback(self, fn: Callable[[str], None]) -> None:
-        """移除语言切换回调"""
+        """Remove language switch callback"""
         if fn in self._callbacks:
             self._callbacks.remove(fn)
 
     def notify(self) -> None:
-        """通知所有回调"""
+        """Notify all callbacks"""
         for cb in list(self._callbacks):
             try:
                 cb(self._current_language)
@@ -61,30 +64,34 @@ class LanguageManager:
                 pass
 
     def set_language(self, lang_code: str):
-        """设置当前语言"""
+        """Set current language"""
         if lang_code in self._translations:
             self._current_language = lang_code
             self._save_language_preference(lang_code)
             self.notify()
 
     def get_current_language(self) -> str:
-        """获取当前语言"""
+        """Get current language"""
         return self._current_language
 
     def get_available_languages(self) -> List[str]:
-        """获取可用语言列表"""
+        """Get available language list"""
         return list(self._translations.keys())
 
-    def tr(self, key: str, **kwargs) -> str:
-        """翻译文本"""
-        keys = key.split(".")
-        value = self._translations.get(self._current_language, {})
+    def _lookup(self, lang_code: str, key: str):
+        """Look up a dotted translation key in one language."""
+        value = self._translations.get(lang_code, {})
+        for part in key.split("."):
+            if not isinstance(value, dict):
+                return None
+            value = value.get(part)
+        return value
 
-        for k in keys:
-            if isinstance(value, dict):
-                value = value.get(k)
-            else:
-                return key
+    def tr(self, key: str, **kwargs) -> str:
+        """Translate text, falling back to English and then the raw key."""
+        value = self._lookup(self._current_language, key)
+        if value is None:
+            value = self._lookup("en_US", key)
 
         if value is None:
             return key
@@ -98,8 +105,8 @@ class LanguageManager:
         return str(value)
 
     def _save_language_preference(self, lang_code: str):
-        """保存语言偏好到配置文件"""
-        config_file = Path.home() / ".config" / "opencode" / "ui_config.json"
+        """Save language preference to config file"""
+        config_file = ConfigPaths.get_config_base_dir() / "ui_config.json"
         config_file.parent.mkdir(parents=True, exist_ok=True)
 
         config = {}
@@ -119,35 +126,37 @@ class LanguageManager:
             print(f"Failed to save language preference: {e}")
 
     def _load_language_preference(self) -> str:
-        """从配置文件加载语言偏好，如果没有则自动识别系统语言"""
-        config_file = Path.home() / ".config" / "opencode" / "ui_config.json"
+        """Load language preference from config file; if not found, automatically detect system language"""
+        config_file = ConfigPaths.get_config_base_dir() / "ui_config.json"
         if config_file.exists():
             try:
                 with open(config_file, "r", encoding="utf-8") as f:
                     config = json.load(f)
                     saved_lang = config.get("language")
-                    if saved_lang:
+                    if saved_lang in self._translations:
                         return saved_lang
             except Exception:
                 pass
         return self._detect_system_language()
 
     def _detect_system_language(self) -> str:
-        """自动识别系统语言"""
+        """Automatically detect system language"""
+        candidates = []
         try:
-            system_locale = locale.getdefaultlocale()[0]
-            if system_locale and system_locale.startswith("zh"):
-                return "zh_CN"
-            else:
-                return "en_US"
+            candidates.append(locale.getlocale()[0])
         except Exception:
             pass
-        return "zh_CN"
+        for env_var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+            candidates.append(os.environ.get(env_var))
+        for candidate in candidates:
+            if candidate and candidate.lower().startswith("zh"):
+                return "zh_CN"
+        return "en_US"
 
 
 _lang_manager = LanguageManager()
 
 
 def tr(key: str, **kwargs) -> str:
-    """全局翻译函数"""
+    """Global translation function"""
     return _lang_manager.tr(key, **kwargs)

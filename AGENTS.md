@@ -7,8 +7,11 @@ It summarizes build/lint/test commands and code style conventions observed in th
 
 - Primary entrypoint: `opencode_config_manager_fluent.py`
 - Legacy/backup entrypoint: `opencode_config_manager_fluent_v1.4.5.py`
+- Core library: `occm_core/`
+- Web UI: `occm_web/` (NiceGUI, Python 3.11+)
+- Tests: `tests/`
 - Locales: `locales/en_US.json`, `locales/zh_CN.json`
-- Build workflow: `.github/workflows/build.yml`
+- Build workflow: `.github/workflows/build.yml`; test workflow: `.github/workflows/tests.yml`
 - No Cursor rules found in `.cursor/rules/` or `.cursorrules`
 - No Copilot rules found in `.github/copilot-instructions.md`
 
@@ -19,6 +22,12 @@ It summarizes build/lint/test commands and code style conventions observed in th
 - Install deps: `pip install -r requirements.txt`
 - Run app: `python opencode_config_manager_fluent.py`
 - Python requirement: 3.8+ (README); CI uses 3.11
+
+### Run Web UI (source)
+
+- Install deps: `pip install -r requirements_web.txt`
+- Run app: `python -m occm_web` (defaults to `http://127.0.0.1:8080`)
+- Python requirement: 3.11+ (uses `datetime.UTC`); CI uses 3.11
 
 ### Build (packaging)
 
@@ -33,12 +42,13 @@ It summarizes build/lint/test commands and code style conventions observed in th
 
 ### Tests
 
-- Test deps exist in `requirements.txt`: `pytest`, `hypothesis`
-- There is no `tests/` directory today; add one for new tests
-- Run all tests: `pytest`
+- Test suite lives in `tests/`
+- Test deps: `pytest` (also in `requirements.txt`); web tests require `requirements_web.txt`
+- Run all tests: `pip install pytest -r requirements_web.txt && pytest`
 - Run a single file: `pytest tests/path/test_file.py -v`
 - Run a single test: `pytest tests/path/test_file.py::test_name -v`
 - Run by keyword: `pytest -k "keyword" -v`
+- Locale tests (`tests/test_locales.py`) check key parity, placeholders, and literal `tr()` key coverage
 
 ### Lint / Format
 
@@ -87,6 +97,7 @@ It summarizes build/lint/test commands and code style conventions observed in th
 - UI strings go through `tr("...")` for localization
 - When adding a new string key, update both `locales/en_US.json` and `locales/zh_CN.json`
 - Keep key naming consistent with existing `common.*`, `provider.*`, `model.*` patterns
+- Run `pytest tests/test_locales.py` after editing translations
 
 ### UI and Qt Patterns
 
@@ -102,7 +113,8 @@ It summarizes build/lint/test commands and code style conventions observed in th
 
 ### Files and Modules
 
-- The project is currently a single large module; be cautious when splitting files
+- The desktop app is still one large module (`opencode_config_manager_fluent.py`); be cautious when splitting it
+- Shared logic lives in `occm_core/`; the NiceGUI web app lives in `occm_web/`
 - If you extract a new module, keep import cycles in mind and update build configs if needed
 
 ## Practical Notes for Agents
@@ -110,7 +122,7 @@ It summarizes build/lint/test commands and code style conventions observed in th
 - Default entrypoint for behavior changes: `opencode_config_manager_fluent.py`
 - For translation/UI text, always update locale JSON files
 - For build issues, check `.github/workflows/build.yml` for authoritative flags
-- Avoid introducing new dependencies without adding them to `requirements.txt`
+- Avoid introducing new dependencies without updating `requirements.txt` (desktop) or `requirements_web.txt` (web)
 
 ## If You Add Tests
 

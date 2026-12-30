@@ -1,4 +1,4 @@
-"""Skill 管理页面（真实业务逻辑）"""
+"""Skill Management Page (Real Business Logic)"""
 
 from __future__ import annotations
 
@@ -57,8 +57,8 @@ def register_page(auth: WebAuth | None):
             return False
 
         def get_target_dir() -> Path:
-            # 统一安装到 OpenCode 全局 skills 目录
-            return Path.home() / ".config" / "opencode" / "skills"
+            # Uniformly install to OpenCode global skills directory
+            return ConfigPaths.get_config_base_dir() / "skills"
 
         def ensure_skill_entry(skill_name: str) -> None:
             skill_cfg = config.get("skill", {})
@@ -186,7 +186,7 @@ def register_page(auth: WebAuth | None):
                                 ui.notify(message, type="negative")
                                 return
 
-                            # 安装后刷新发现列表，并补齐配置源
+                            # After installation, refresh discovery list and supplement config sources
                             for found in SkillDiscovery.discover_all():
                                 ensure_skill_entry(found.name)
                             save_config()

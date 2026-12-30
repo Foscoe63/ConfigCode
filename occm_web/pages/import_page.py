@@ -1,4 +1,4 @@
-"""外部导入页面（真实业务逻辑）"""
+"""External Import Page (real business logic)"""
 
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ def register_page(auth: WebAuth | None):
                     ui.notify(tr("web.please_preview_first"), type="warning")
                     return
 
-                # 合并 provider/permission 到现有 OpenCode 配置
+                # Merge provider/permission into existing OpenCode configuration
                 providers = converted.get("provider", {})
                 permissions = converted.get("permission", {})
 

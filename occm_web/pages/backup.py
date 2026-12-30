@@ -1,4 +1,4 @@
-"""备份管理页面（真实业务逻辑）"""
+"""Backup Management Page (real business logic)"""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def register_page(auth: WebAuth | None):
                 backup_table.update()
 
             def create_backup() -> None:
-                # 按任务要求调用 create_backup()
+                # Call create_backup() as required by the task
                 path = bm.create_backup()
                 if path is None:
                     ui.notify(tr("web.backup_create_failed"), type="negative")
@@ -124,11 +124,25 @@ def register_page(auth: WebAuth | None):
                     ui.notify(tr("common.select_item_first"), type="warning")
                     return
                 backup_path = Path(selected_path)
-                ok = bm.restore(backup_path, ConfigPaths.get_opencode_config())
+                info = BackupManager.parse_backup_name(backup_path)
+                if not info:
+                    ui.notify(tr("web.restore_failed"), type="negative")
+                    return
+                target_path = bm.get_restore_target(info["name"])
+                if target_path is None:
+                    ui.notify(
+                        f"{tr('web.restore_failed')}: {info['name']}", type="negative"
+                    )
+                    return
+                ok = bm.restore(backup_path, target_path)
                 if not ok:
                     ui.notify(tr("web.restore_failed"), type="negative")
                     return
-                ui.notify(tr("backup.restore_success"), type="positive")
+                ui.notify(
+                    f"{tr('backup.restore_success')}: {target_path.name}",
+                    type="positive",
+                )
+                refresh_table()
 
             def delete_selected() -> None:
                 selected_path = selected.get("path")

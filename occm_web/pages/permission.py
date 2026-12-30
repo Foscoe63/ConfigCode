@@ -1,4 +1,4 @@
-"""权限管理页面 - 内联编辑"""
+"""Permission Management Page - Inline Editing"""
 
 from __future__ import annotations
 

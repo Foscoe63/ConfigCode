@@ -1,4 +1,4 @@
-"""Category 管理页面 - 内联编辑"""
+"""Category Management Page - Inline Editing"""
 
 from __future__ import annotations
 

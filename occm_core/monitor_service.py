@@ -22,7 +22,7 @@ DEGRADED_THRESHOLD_MS = 6000
 
 
 def _build_chat_url(base_url: str) -> str:
-    """根据 baseURL 生成 chat/completions 地址"""
+    """Generate chat/completions URL from baseURL"""
     value = (base_url or "").strip()
     if not value:
         return ""
@@ -34,7 +34,7 @@ def _build_chat_url(base_url: str) -> str:
 
 
 def _extract_origin(base_url: str) -> str:
-    """从 baseURL 提取可用于 Ping 的源站"""
+    """Extract origin suitable for Ping from baseURL"""
     if not base_url:
         return ""
     parsed = urlparse(base_url)
@@ -85,7 +85,7 @@ class MonitorResult:
 
 
 class MonitorService:
-    """纯逻辑版本监控服务（回调模式）"""
+    """Logic-only monitoring service (callback mode)"""
 
     def __init__(
         self,
@@ -237,7 +237,7 @@ class MonitorService:
                     latency_ms=None,
                     ping_ms=None,
                     checked_at=datetime.now(),
-                    message="请求超时",
+                    message="Request timeout",
                 )
                 self._record_result(timeout_result)
                 futures.pop(future, None)
@@ -248,7 +248,7 @@ class MonitorService:
             self._notify_poll_done()
 
     def check_target(self, target: MonitorTarget) -> MonitorResult:
-        """检查单个目标的可用性和延迟"""
+        """Check availability and latency of a single target"""
         checked_at = datetime.now()
         origin = _extract_origin(target.base_url)
 
@@ -260,25 +260,25 @@ class MonitorService:
 
         if not self._chat_test_enabled:
             if not target.base_url:
-                message = "未配置 baseURL"
+                message = "baseURL not configured"
             elif ping_ms is not None:
                 status = "operational"
-                message = "对话测试已暂停 (Ping 正常)"
+                message = "Chat test paused (Ping OK)"
             elif origin:
                 status = "error"
-                message = "Ping 失败"
+                message = "Ping failed"
             else:
                 status = "no_config"
-                message = "未配置有效的主机"
+                message = "No valid host configured"
         elif not target.base_url:
-            message = "未配置 baseURL"
+            message = "baseURL not configured"
         elif not target.api_key:
-            message = "未配置 apiKey"
+            message = "apiKey not configured"
         else:
             try:
                 url = _build_chat_url(target.base_url)
                 if not url:
-                    raise ValueError("baseURL 无效")
+                    raise ValueError("Invalid baseURL")
                 payload = json.dumps(
                     {
                         "model": target.model_id,
@@ -301,16 +301,16 @@ class MonitorService:
                 latency_ms = int((time.time() - start) * 1000)
                 if latency_ms <= DEGRADED_THRESHOLD_MS:
                     status = "operational"
-                    message = "正常"
+                    message = "OK"
                 else:
                     status = "degraded"
-                    message = f"延迟较高 ({latency_ms}ms)"
+                    message = f"High latency ({latency_ms}ms)"
             except urllib.error.HTTPError as e:
                 status = "failed"
-                message = "鉴权失败" if e.code in (401, 403) else f"HTTP {e.code}"
+                message = "Authentication failed" if e.code in (401, 403) else f"HTTP {e.code}"
             except urllib.error.URLError as e:
                 status = "error"
-                message = f"连接失败: {e.reason}"
+                message = f"Connection failed: {e.reason}"
             except Exception as e:
                 status = "error"
                 message = str(e)[:50]

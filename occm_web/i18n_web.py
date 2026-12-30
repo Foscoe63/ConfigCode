@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import json
 import locale
+import os
 from pathlib import Path
 from typing import Any, Callable
 
+from occm_core.config_paths import ConfigPaths
 
-CONFIG_PATH = Path.home() / ".config" / "opencode" / "occm-ui.json"
+
+def _config_path() -> Path:
+    return ConfigPaths.get_config_base_dir() / "occm-ui.json"
+
+
 LOCALES_PATH = Path(__file__).resolve().parent.parent / "locales"
 SUPPORTED_LANGUAGES = ("zh_CN", "en_US")
 
@@ -33,23 +39,32 @@ class WebI18N:
                 self._translations[lang] = {}
 
     def _load_config(self) -> dict[str, Any]:
-        if not CONFIG_PATH.exists():
+        config_path = _config_path()
+        if not config_path.exists():
             return {}
         try:
-            return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            return json.loads(config_path.read_text(encoding="utf-8"))
         except Exception:
             return {}
 
     def _save_config(self, config: dict[str, Any]) -> None:
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(
+        config_path = _config_path()
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(
             json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
     def _detect_system_language(self) -> str:
-        sys_lang = (locale.getdefaultlocale()[0] or "").lower()
-        if sys_lang.startswith("zh"):
-            return "zh_CN"
+        candidates = []
+        try:
+            candidates.append(locale.getlocale()[0])
+        except Exception:
+            pass
+        for env_var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+            candidates.append(os.environ.get(env_var))
+        for candidate in candidates:
+            if candidate and candidate.lower().startswith("zh"):
+                return "zh_CN"
         return "en_US"
 
     def _load_saved_language(self) -> str:

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-OpenCode & Oh My OpenCode 配置管理器 v1.7.2 (QFluentWidgets 版本)
-一个可视化的GUI工具，用于管理OpenCode和Oh My OpenCode的配置文件
+OpenCode & Oh My OpenCode Configuration Manager v1.7.2 (QFluentWidgets Edition)
+A visual GUI tool for managing OpenCode and Oh My OpenCode configuration files.
 
-基于 PyQt5 + QFluentWidgets 重写，提供现代化 Fluent Design 界面
+Rewritten using PyQt5 + QFluentWidgets for a modern Fluent Design interface.
 """
 
-# 修复 PyInstaller 打包后中文用户名导致的 DLL 加载问题
-# 必须在所有其他 import 之前执行
+# Fix DLL loading issue caused by Chinese usernames after PyInstaller packaging
+# Must be executed before all other imports
 import os
 import sys
 import platform
@@ -16,25 +16,35 @@ import traceback
 import time
 
 
-# 全局崩溃处理器 (必须在 PyQt5 导入之前设置)
+def _resolve_config_base_dir():
+    """Resolve the config base directory (env override or default)."""
+    from pathlib import Path
+
+    base = os.environ.get("OPENCODE_CONFIG_DIR", "").strip()
+    if base:
+        return Path(base).expanduser().resolve()
+    return Path.home() / ".config" / "opencode"
+
+
+# Global crash handler (must be set before importing PyQt5)
 def setup_global_crash_handler():
-    """设置全局异常处理，避免未捕获异常直接导致程序退出"""
+    """Set global exception handler to prevent uncaught exceptions from terminating the program directly"""
     import threading as _threading
 
     def exception_handler(exc_type, exc_value, exc_traceback):
-        """捕获未处理的异常"""
+        """Catch unhandled exceptions"""
         from pathlib import Path
 
-        # 键盘中断保持默认行为
+        # Keep default behavior for keyboard interrupts
         if exc_type is KeyboardInterrupt:
             sys.__excepthook__(exc_type, exc_value, exc_traceback)
             return
 
-        # 写入崩溃日志（跨平台）
+        # Write crash log (cross-platform)
         if platform.system() == "Darwin":
             crash_log_dir = Path.home() / "Library" / "Logs" / "OCCM"
         else:
-            crash_log_dir = Path.home() / ".config" / "opencode" / "logs"
+            crash_log_dir = _resolve_config_base_dir() / "logs"
         crash_log_dir.mkdir(parents=True, exist_ok=True)
 
         crash_log_file = crash_log_dir / f"crash_{int(time.time())}.log"
@@ -51,46 +61,46 @@ def setup_global_crash_handler():
             f.write("=" * 80 + "\n")
             traceback.print_exception(exc_type, exc_value, exc_traceback, file=f)
 
-        # 尝试显示错误对话框
+        # Attempt to show error dialog
         try:
             from PyQt5.QtWidgets import QMessageBox, QApplication
 
             app = QApplication.instance() or QApplication(sys.argv)
             QMessageBox.critical(
                 None,
-                "OCCM 崩溃",
-                f"应用程序遇到错误并需要关闭。\n\n"
-                f"错误日志已保存到:\n{crash_log_file}\n\n"
-                f"请将此日志文件发送给开发者以帮助修复问题。\n\n"
+                "OCCM Crash",
+                f"The application encountered an error and needs to close.\n\n"
+                f"Error log saved to:\n{crash_log_file}\n\n"
+                f"Please send this log file to the developer to help fix the issue.\n\n"
                 f"GitHub: https://github.com/icysaintdx/OpenCode-Config-Manager/issues",
             )
         except:
-            # 如果 GUI 无法显示,至少打印到控制台
+            # If GUI fails to display, at least print to console
             print(f"\n{'=' * 80}")
-            print(f"OCCM 崩溃 - 日志已保存到: {crash_log_file}")
+            print(f"OCCM Crash - Log saved to: {crash_log_file}")
             print(f"{'=' * 80}\n")
 
-        # 不再调用默认处理器，避免 GUI 进程直接退出
+        # Do not invoke the default handler anymore to prevent GUI process from exiting directly
 
     sys.excepthook = exception_handler
 
-    # 处理后台线程未捕获异常
+    # Handle uncaught exceptions in background threads
     def thread_exception_handler(args):
         exception_handler(args.exc_type, args.exc_value, args.exc_traceback)
 
     _threading.excepthook = thread_exception_handler
 
 
-# 立即设置崩溃处理器
+# Immediately set crash handler
 setup_global_crash_handler()
 
 if sys.platform == "win32" and getattr(sys, "frozen", False):
-    # 检查临时目录路径是否包含非 ASCII 字符
+    # Check if temporary directory path contains non-ASCII characters
     temp_dir = os.environ.get("TEMP", "")
     try:
         temp_dir.encode("ascii")
     except UnicodeEncodeError:
-        # 路径包含非 ASCII 字符，使用安全的临时目录
+        # Path contains non-ASCII characters; use safe temporary directory
         safe_temp = "C:\\Temp"
         if not os.path.exists(safe_temp):
             try:
@@ -131,7 +141,7 @@ from occm_core.model_fetch_utils import (
 
 
 def _resolve_env_value(value: str) -> str:
-    """解析 {env:VAR} 形式的环境变量引用"""
+    """Parse environment variable references in {env:VAR} format"""
     if not value:
         return ""
     match = re.match(r"^\{env:([A-Z0-9_]+)\}$", value.strip())
@@ -141,12 +151,12 @@ def _resolve_env_value(value: str) -> str:
 
 
 def _safe_base_url(value: str) -> str:
-    """规范化 baseURL 字符串"""
+    """Normalize baseURL string"""
     return (value or "").strip().rstrip("/")
 
 
 def _build_chat_url(base_url: str) -> str:
-    """根据 baseURL 生成 chat/completions 地址"""
+    """Generate chat/completions URL from baseURL"""
     value = (base_url or "").strip()
     if not value:
         return ""
@@ -158,7 +168,7 @@ def _build_chat_url(base_url: str) -> str:
 
 
 def _extract_origin(base_url: str) -> str:
-    """从 baseURL 提取可用于 Ping 的源站"""
+    """Extract origin suitable for Ping from baseURL"""
     if not base_url:
         return ""
     parsed = urlparse(base_url)
@@ -191,42 +201,42 @@ class MonitorResult:
     message: str
 
 
-# ==================== CLI 导出模块数据类 ====================
+# ==================== CLI Export Module Data Classes ====================
 @dataclass
 class CLIToolStatus:
-    """CLI 工具安装状态"""
+    """CLI tool installation status"""
 
     cli_type: str  # "claude" | "codex" | "gemini"
-    installed: bool  # 是否已安装（配置目录存在）
-    config_dir: Optional[Path]  # 配置目录路径
-    has_config: bool  # 是否已有配置文件
-    version: Optional[str] = None  # CLI 版本（如果可检测）
+    installed: bool  # Whether installed (configuration directory exists)
+    config_dir: Optional[Path]  # Configuration directory path
+    has_config: bool  # Whether a configuration file already exists
+    version: Optional[str] = None  # CLI version (if detectable)
 
 
 @dataclass
 class ValidationResult:
-    """Provider 配置验证结果"""
+    """Provider configuration validation result"""
 
     valid: bool
-    errors: List[str]  # 错误信息列表
-    warnings: List[str]  # 警告信息列表
+    errors: List[str]  # List of error messages
+    warnings: List[str]  # List of warning messages
 
     @staticmethod
     def success() -> "ValidationResult":
-        """创建成功的验证结果"""
+        """Create a successful validation result"""
         return ValidationResult(valid=True, errors=[], warnings=[])
 
     @staticmethod
     def failure(
         errors: List[str], warnings: Optional[List[str]] = None
     ) -> "ValidationResult":
-        """创建失败的验证结果"""
+        """Create a failed validation result"""
         return ValidationResult(valid=False, errors=errors, warnings=warnings or [])
 
 
 @dataclass
 class ExportResult:
-    """单个 CLI 工具导出结果"""
+    """Single CLI tool export result"""
 
     success: bool
     cli_type: str
@@ -238,7 +248,7 @@ class ExportResult:
     def ok(
         cli_type: str, files_written: List[Path], backup_path: Optional[Path] = None
     ) -> "ExportResult":
-        """创建成功的导出结果"""
+        """Create a successful export result"""
         return ExportResult(
             success=True,
             cli_type=cli_type,
@@ -251,7 +261,7 @@ class ExportResult:
     def fail(
         cli_type: str, error_message: str, backup_path: Optional[Path] = None
     ) -> "ExportResult":
-        """创建失败的导出结果"""
+        """Create a failed export result"""
         return ExportResult(
             success=False,
             cli_type=cli_type,
@@ -263,7 +273,7 @@ class ExportResult:
 
 @dataclass
 class BatchExportResult:
-    """批量导出结果"""
+    """Batch export result"""
 
     total: int
     successful: int
@@ -272,18 +282,18 @@ class BatchExportResult:
 
     @property
     def all_success(self) -> bool:
-        """是否全部成功"""
+        """Whether all exports succeeded"""
         return self.failed == 0
 
     @property
     def partial_success(self) -> bool:
-        """是否部分成功"""
+        """Whether partially successful"""
         return self.successful > 0 and self.failed > 0
 
 
 @dataclass
 class BackupInfo:
-    """备份信息"""
+    """Backup information"""
 
     path: Path
     cli_type: str
@@ -291,76 +301,76 @@ class BackupInfo:
     files: List[str]
 
 
-# ==================== CLI 导出模块异常类 ====================
+# ==================== CLI Export Module Exception Classes ====================
 class CLIExportError(Exception):
-    """CLI 导出错误基类"""
+    """Base class for CLI Export errors"""
 
     pass
 
 
 class ProviderValidationError(CLIExportError):
-    """Provider 配置验证错误"""
+    """Provider configuration validation error"""
 
     def __init__(self, missing_fields: List[str]):
         self.missing_fields = missing_fields
-        super().__init__(f"Provider 配置不完整: 缺少 {', '.join(missing_fields)}")
+        super().__init__(f"Provider configuration incomplete: missing {', '.join(missing_fields)}")
 
 
 class ConfigWriteError(CLIExportError):
-    """配置写入错误"""
+    """Configuration write error"""
 
     def __init__(self, path: Path, reason: str):
         self.path = path
         self.reason = reason
-        super().__init__(f"写入配置失败 ({path}): {reason}")
+        super().__init__(f"Failed to write config ({path}): {reason}")
 
 
 class ConfigParseError(CLIExportError):
-    """配置解析错误"""
+    """Configuration parsing error"""
 
     def __init__(self, path: Path, format_type: str, reason: str):
         self.path = path
         self.format_type = format_type
         self.reason = reason
-        super().__init__(f"解析 {format_type} 配置失败 ({path}): {reason}")
+        super().__init__(f"Failed to parse {format_type} configuration ({path}): {reason}")
 
 
 class BackupError(CLIExportError):
-    """备份操作错误"""
+    """Backup operation error"""
 
     def __init__(self, cli_type: str, reason: str):
         self.cli_type = cli_type
         self.reason = reason
-        super().__init__(f"备份 {cli_type} 配置失败: {reason}")
+        super().__init__(f"Failed to backup {cli_type} configuration: {reason}")
 
 
 class RestoreError(CLIExportError):
-    """恢复操作错误"""
+    """Restore operation error"""
 
     def __init__(self, backup_path: Path, reason: str):
         self.backup_path = backup_path
         self.reason = reason
-        super().__init__(f"恢复备份失败 ({backup_path}): {reason}")
+        super().__init__(f"Failed to restore backup ({backup_path}): {reason}")
 
 
-# ==================== Agent 分组管理 ====================
+# ==================== Agent Group Management ====================
 class AgentGroupManager:
-    """Agent分组管理器
+    """Agent Group Manager
 
-    管理OpenCode和Oh My OpenCode的Agent分组配置，支持：
-    - 创建、编辑、删除自定义分组
-    - 快速应用预设或自定义分组
-    - 导入/导出分组配置
-    - 使用统计追踪
+    Manages Agent group configurations for OpenCode and Oh My OpenCode, supporting:
+    - Creating, editing, and deleting custom groups
+    - Quick application of presets or custom groups
+    - Importing/exporting group configurations
+    - Usage statistics tracking
     """
 
-    # 预设模板定义
+    # Preset templates definition
     PRESETS = [
         {
             "id": "preset-minimal",
-            "name": "最小化配置",
+            "name": "Minimal Configuration",
             "name_en": "Minimal",
-            "description": "仅启用核心Agent，适合简单任务",
+            "description": "Core agents only, for simple tasks",
             "description_en": "Core agents only, for simple tasks",
             "icon": "Fast",
             "agents": {
@@ -370,9 +380,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-standard",
-            "name": "标准配置",
+            "name": "Standard Configuration",
             "name_en": "Standard",
-            "description": "平衡的Agent组合，适合大多数任务",
+            "description": "Balanced agent combination for most tasks",
             "description_en": "Balanced agent combination for most tasks",
             "icon": "Standard",
             "agents": {
@@ -389,9 +399,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-full",
-            "name": "常用配置",
+            "name": "Common Configuration",
             "name_en": "Common",
-            "description": "常用Agent组合，适合大多数复杂项目",
+            "description": "Common agent combination for most complex projects",
             "description_en": "Common agent combination for most complex projects",
             "icon": "Advanced",
             "agents": {
@@ -412,9 +422,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-complete",
-            "name": "完整配置",
+            "name": "Complete Configuration",
             "name_en": "Complete",
-            "description": "启用所有Agent，最大化功能",
+            "description": "All agents enabled, maximum functionality",
             "description_en": "All agents enabled, maximum functionality",
             "icon": "Complete",
             "agents": {
@@ -440,9 +450,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-frontend",
-            "name": "前端开发",
+            "name": "Frontend Development",
             "name_en": "Frontend",
-            "description": "针对前端UI/UX开发优化",
+            "description": "Optimized for frontend UI/UX development",
             "description_en": "Optimized for frontend UI/UX development",
             "icon": "Creative",
             "agents": {
@@ -458,9 +468,9 @@ class AgentGroupManager:
         },
         {
             "id": "preset-backend",
-            "name": "后端开发",
+            "name": "Backend Development",
             "name_en": "Backend",
-            "description": "针对后端API/数据库开发优化",
+            "description": "Optimized for backend API/database development",
             "description_en": "Optimized for backend API/database development",
             "icon": "Dev",
             "agents": {
@@ -479,10 +489,10 @@ class AgentGroupManager:
     ]
 
     def __init__(self, config_dir: Path):
-        """初始化分组管理器
+        """Initialize the group manager
 
         Args:
-            config_dir: 配置文件目录 (~/.config/opencode)
+            config_dir: Configuration directory (~/.config/opencode)
         """
         self.config_dir = config_dir
         self.groups_file = config_dir / "agent-groups.json"
@@ -490,12 +500,12 @@ class AgentGroupManager:
         self.groups_data = {}
         self.load_groups()
 
-    # ========== 数据加载/保存 ==========
+    # ========== Data Loading/Saving ==========
 
     def load_groups(self) -> None:
-        """从文件加载分组配置"""
+        """Load group configuration from file"""
         if not self.groups_file.exists():
-            # 初始化默认配置
+            # Initialize default configuration
             self.groups_data = {
                 "version": "1.0.0",
                 "groups": [],
@@ -512,7 +522,7 @@ class AgentGroupManager:
             with open(self.groups_file, "r", encoding="utf-8") as f:
                 self.groups_data = json.load(f)
 
-            # 确保必要的字段存在
+            # Ensure required fields exist
             if "groups" not in self.groups_data:
                 self.groups_data["groups"] = []
             if "settings" not in self.groups_data:
@@ -522,7 +532,7 @@ class AgentGroupManager:
                     "default_group_id": None,
                 }
         except Exception as e:
-            print(f"加载分组配置失败: {e}")
+            print(f"Failed to load group configuration: {e}")
             self.groups_data = {
                 "version": "1.0.0",
                 "groups": [],
@@ -534,86 +544,86 @@ class AgentGroupManager:
             }
 
     def save_groups(self) -> None:
-        """保存分组配置到文件"""
+        """Save group configuration to file"""
         try:
-            # 确保目录存在
+            # Ensure directory exists
             self.config_dir.mkdir(parents=True, exist_ok=True)
 
-            # 保存前备份
+            # Backup before saving
             if self.groups_data.get("settings", {}).get("auto_backup", True):
                 if self.groups_file.exists():
                     self.backup_groups()
 
-            # 保存配置
+            # Save configuration
             with open(self.groups_file, "w", encoding="utf-8") as f:
                 json.dump(self.groups_data, f, indent=2, ensure_ascii=False)
         except Exception as e:
-            print(f"保存分组配置失败: {e}")
+            print(f"Failed to save group configuration: {e}")
             raise
 
     def backup_groups(self) -> Optional[Path]:
-        """备份当前分组配置
+        """Backup current group configuration
 
         Returns:
-            Path: 备份文件路径，失败返回None
+            Path: Backup file path, or None on failure
         """
         try:
-            # 确保备份目录存在
+            # Ensure backup directory exists
             self.backup_dir.mkdir(parents=True, exist_ok=True)
 
-            # 生成备份文件名
+            # Generate backup filename
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             backup_file = self.backup_dir / f"agent-groups-backup-{timestamp}.json"
 
-            # 复制当前配置
+            # Copy current configuration
             if self.groups_file.exists():
                 import shutil
 
                 shutil.copy2(self.groups_file, backup_file)
 
-                # 清理旧备份（保留最近10个）
+                # Clean up old backups (keep the latest 10)
                 self._cleanup_old_backups()
 
                 return backup_file
         except Exception as e:
-            print(f"备份分组配置失败: {e}")
+            print(f"Failed to backup group configuration: {e}")
             return None
 
     def _cleanup_old_backups(self, keep_count: int = 10) -> None:
-        """清理旧备份文件
+        """Clean up old backup files
 
         Args:
-            keep_count: 保留的备份数量
+            keep_count: Number of backups to retain
         """
         try:
-            # 获取所有备份文件
+            # Get all backup files
             backup_files = sorted(
                 self.backup_dir.glob("agent-groups-backup-*.json"),
                 key=lambda p: p.stat().st_mtime,
                 reverse=True,
             )
 
-            # 删除多余的备份
+            # Delete excess backups
             for backup_file in backup_files[keep_count:]:
                 backup_file.unlink()
         except Exception as e:
-            print(f"清理旧备份失败: {e}")
+            print(f"Failed to clean up old backups: {e}")
 
-    # ========== 分组CRUD操作 ==========
+    # ========== Group CRUD operations ==========
 
     def create_group(
         self, name: str, description: str, agents: Dict, icon: str = "Folder"
     ) -> str:
-        """创建新分组
+        """Create a new group
 
         Args:
-            name: 分组名称
-            description: 分组描述
-            agents: Agent配置字典
-            icon: 分组图标
+            name: Group name
+            description: Group description
+            agents: Agent configuration dictionary
+            icon: Group icon
 
         Returns:
-            str: 分组ID (UUID)
+            str: Group ID (UUID)
         """
         import uuid
 
@@ -638,38 +648,38 @@ class AgentGroupManager:
         return group_id
 
     def update_group(self, group_id: str, **kwargs) -> bool:
-        """更新分组配置
+        """Update group configuration
 
         Args:
-            group_id: 分组ID
-            **kwargs: 要更新的字段
+            group_id: Group ID
+            **kwargs: Fields to update
 
         Returns:
-            bool: 是否成功
+            bool: Whether the update succeeded
         """
         group = self.get_group(group_id)
         if not group:
             return False
 
-        # 更新字段
+        # Update fields
         for key, value in kwargs.items():
             if key in ["name", "description", "icon", "agents"]:
                 group[key] = value
 
-        # 更新时间戳
+        # Update timestamp
         group["updated_at"] = datetime.now().isoformat()
 
         self.save_groups()
         return True
 
     def delete_group(self, group_id: str) -> bool:
-        """删除分组
+        """Delete a group
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
 
         Returns:
-            bool: 是否成功
+            bool: Whether the deletion succeeded
         """
         groups = self.groups_data["groups"]
         original_len = len(groups)
@@ -683,13 +693,13 @@ class AgentGroupManager:
         return False
 
     def get_group(self, group_id: str) -> Optional[Dict]:
-        """获取分组配置
+        """Retrieve group configuration
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
 
         Returns:
-            Optional[Dict]: 分组配置，不存在返回None
+            Optional[Dict]: Group configuration, or None if not found
         """
         for group in self.groups_data["groups"]:
             if group["id"] == group_id:
@@ -697,18 +707,18 @@ class AgentGroupManager:
         return None
 
     def list_groups(self, include_presets: bool = False) -> List[Dict]:
-        """列出所有分组
+        """List all groups
 
         Args:
-            include_presets: 是否包含预设模板
+            include_presets: Whether to include preset templates
 
         Returns:
-            List[Dict]: 分组列表
+            List[Dict]: List of groups
         """
         groups = self.groups_data["groups"].copy()
 
         if include_presets:
-            # 添加预设模板（标记为preset类型）
+            # Add preset templates (marked as 'preset' type)
             for preset in self.PRESETS:
                 preset_copy = preset.copy()
                 preset_copy["type"] = "preset"
@@ -716,25 +726,25 @@ class AgentGroupManager:
 
         return groups
 
-    # ========== 分组应用 ==========
+    # ========== Group application ==========
 
     def apply_group(
         self, group_id: str, opencode_config: Dict, omo_config: Dict
     ) -> Tuple[Dict, Dict]:
-        """应用分组配置到OpenCode和Oh My OpenCode
+        """Apply group configuration to OpenCode and Oh My OpenCode
 
         Args:
-            group_id: 分组ID
-            opencode_config: 当前OpenCode配置
-            omo_config: 当前Oh My OpenCode配置
+            group_id: Group ID
+            opencode_config: Current OpenCode configuration
+            omo_config: Current Oh My OpenCode configuration
 
         Returns:
-            Tuple[Dict, Dict]: 更新后的(opencode_config, omo_config)
+            Tuple[Dict, Dict]: Updated (opencode_config, omo_config)
         """
-        # 获取分组配置（支持预设模板）
+        # Retrieve group configuration (supports preset templates)
         group = self.get_group(group_id)
         if not group:
-            # 尝试从预设模板中查找
+            # Attempt to look up from preset templates
             for preset in self.PRESETS:
                 if preset["id"] == group_id:
                     group = preset
@@ -743,59 +753,59 @@ class AgentGroupManager:
         if not group:
             return opencode_config, omo_config
 
-        # 1. 更新OpenCode Agent配置
+        # 1. Update OpenCode Agent configuration
         if "agent" not in opencode_config:
             opencode_config["agent"] = {}
 
-        # 获取所有OpenCode Agent ID
+        # Get all OpenCode Agent IDs
         all_opencode_agents = set()
         for agent_cfg in group["agents"].get("opencode", []):
             all_opencode_agents.add(agent_cfg["agent_id"])
 
-        # 应用分组配置
+        # Apply group configuration
         for agent_cfg in group["agents"].get("opencode", []):
             agent_id = agent_cfg["agent_id"]
             if agent_cfg["enabled"]:
-                # 启用Agent并应用配置
+                # Enable Agent and apply configuration
                 if agent_id not in opencode_config["agent"]:
                     opencode_config["agent"][agent_id] = {}
 
-                # 合并配置
+                # Merge configuration
                 config = agent_cfg.get("config", {})
                 opencode_config["agent"][agent_id].update(config)
 
-                # 确保disable字段为False或不存在
+                # Ensure 'disable' field is False or absent
                 if "disable" in opencode_config["agent"][agent_id]:
                     opencode_config["agent"][agent_id]["disable"] = False
             else:
-                # 禁用Agent
+                # Disable Agent
                 if agent_id in opencode_config["agent"]:
                     opencode_config["agent"][agent_id]["disable"] = True
 
-        # 2. 更新Oh My OpenCode Agent配置
+        # 2. Update Oh My OpenCode Agent configuration
         if "agents" not in omo_config:
             omo_config["agents"] = {}
 
-        # 获取所有Oh My OpenCode Agent ID
+        # Get all Oh My OpenCode Agent IDs
         all_omo_agents = set()
         for agent_cfg in group["agents"].get("oh_my_opencode", []):
             all_omo_agents.add(agent_cfg["agent_id"])
 
-        # 应用分组配置
+        # Apply group configuration
         for agent_cfg in group["agents"].get("oh_my_opencode", []):
             agent_id = agent_cfg["agent_id"]
             if agent_cfg["enabled"]:
-                # 启用Agent并应用配置
+                # Enable Agent and apply configuration
                 omo_config["agents"][agent_id] = {
                     "provider": agent_cfg.get("provider", ""),
                     "model": agent_cfg.get("model", ""),
                 }
             else:
-                # 禁用Agent（从配置中移除）
+                # Disable Agent (remove from configuration)
                 if agent_id in omo_config["agents"]:
                     del omo_config["agents"][agent_id]
 
-        # 3. 更新使用统计（仅对自定义分组）
+        # 3. Update usage statistics (custom groups only)
         if group.get("type") == "custom":
             self.update_usage_stats(group_id)
 
@@ -804,16 +814,16 @@ class AgentGroupManager:
     def get_current_group_match(
         self, opencode_config: Dict, omo_config: Dict
     ) -> Optional[str]:
-        """检测当前配置是否匹配某个分组
+        """Detect whether the current configuration matches a group.
 
         Args:
-            opencode_config: 当前OpenCode配置
-            omo_config: 当前Oh My OpenCode配置
+            opencode_config: Current OpenCode configuration
+            omo_config: Current Oh My OpenCode configuration
 
         Returns:
-            Optional[str]: 匹配的分组ID，无匹配返回None
+            Optional[str]: Matching group ID, or None if no match
         """
-        # 获取当前启用的Agent
+        # Get currently enabled Agents
         current_opencode_agents = set()
         for agent_id, config in opencode_config.get("agent", {}).items():
             if not config.get("disable", False):
@@ -821,11 +831,11 @@ class AgentGroupManager:
 
         current_omo_agents = set(omo_config.get("agents", {}).keys())
 
-        # 检查所有分组（包括预设）
+        # Check all groups (including presets)
         all_groups = self.list_groups(include_presets=True)
 
         for group in all_groups:
-            # 获取分组中启用的Agent
+            # Get enabled Agents in the group
             group_opencode_agents = set()
             for agent_cfg in group["agents"].get("opencode", []):
                 if agent_cfg["enabled"]:
@@ -836,7 +846,7 @@ class AgentGroupManager:
                 if agent_cfg["enabled"]:
                     group_omo_agents.add(agent_cfg["agent_id"])
 
-            # 检查是否匹配
+            # Check for match
             if (
                 current_opencode_agents == group_opencode_agents
                 and current_omo_agents == group_omo_agents
@@ -845,30 +855,30 @@ class AgentGroupManager:
 
         return None
 
-    # ========== 预设模板 ==========
+    # ========== Preset Templates ==========
 
     def get_presets(self) -> List[Dict]:
-        """获取所有预设模板
+        """Get all preset templates.
 
         Returns:
-            List[Dict]: 预设模板列表
+            List[Dict]: List of preset templates
         """
         return self.PRESETS.copy()
 
     def create_from_preset(
         self, preset_id: str, name: str, description: Optional[str] = None
     ) -> Optional[str]:
-        """从预设模板创建分组
+        """Create a group from a preset template.
 
         Args:
-            preset_id: 预设模板ID
-            name: 新分组名称
-            description: 新分组描述（可选）
+            preset_id: Preset template ID
+            name: New group name
+            description: New group description (optional)
 
         Returns:
-            Optional[str]: 新分组ID，失败返回None
+            Optional[str]: New group ID, or None on failure
         """
-        # 查找预设模板
+        # Find preset template
         preset = None
         for p in self.PRESETS:
             if p["id"] == preset_id:
@@ -878,11 +888,11 @@ class AgentGroupManager:
         if not preset:
             return None
 
-        # 使用预设的描述（如果未提供）
+        # Use preset description if none provided
         if description is None:
             description = preset["description"]
 
-        # 创建新分组
+        # Create new group
         return self.create_group(
             name=name,
             description=description,
@@ -890,62 +900,62 @@ class AgentGroupManager:
             icon=preset["icon"],
         )
 
-    # ========== 导入/导出 ==========
+    # ========== Import/Export ==========
 
     def export_group(self, group_id: str, file_path: Path) -> bool:
-        """导出分组到文件
+        """Export a group to a file.
 
         Args:
-            group_id: 分组ID
-            file_path: 导出文件路径
+            group_id: Group ID
+            file_path: Export file path
 
         Returns:
-            bool: 是否成功
+            bool: Whether the export succeeded
         """
         group = self.get_group(group_id)
         if not group:
             return False
 
         try:
-            # 创建导出数据
+            # Create exported data
             export_data = {
                 "version": "1.0.0",
                 "exported_at": datetime.now().isoformat(),
                 "group": group,
             }
 
-            # 写入文件
+            # Write to file
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(export_data, f, indent=2, ensure_ascii=False)
 
             return True
         except Exception as e:
-            print(f"导出分组失败: {e}")
+            print(f"Failed to export group: {e}")
             return False
 
     def import_group(self, file_path: Path, overwrite: bool = False) -> Optional[str]:
-        """从文件导入分组
+        """Import group from file
 
         Args:
-            file_path: 导入文件路径
-            overwrite: 是否覆盖同名分组
+            file_path: Path to the import file
+            overwrite: Whether to overwrite existing groups with the same name
 
         Returns:
-            Optional[str]: 导入的分组ID，失败返回None
+            Optional[str]: ID of imported group, or None on failure
         """
         try:
-            # 读取文件
+            # Read file
             with open(file_path, "r", encoding="utf-8") as f:
                 import_data = json.load(f)
 
-            # 验证格式
+            # Validate format
             if "group" not in import_data:
-                print("导入文件格式错误：缺少group字段")
+                print("Import file format error: missing 'group' field")
                 return None
 
             group = import_data["group"]
 
-            # 检查同名分组
+            # Check for existing group with same name
             existing_group = None
             for g in self.groups_data["groups"]:
                 if g["name"] == group["name"]:
@@ -953,11 +963,11 @@ class AgentGroupManager:
                     break
 
             if existing_group and not overwrite:
-                print(f"分组 '{group['name']}' 已存在")
+                print(f"Group '{group['name']}' already exists")
                 return None
 
             if existing_group and overwrite:
-                # 覆盖现有分组
+                # Overwrite existing group
                 group_id = existing_group["id"]
                 self.update_group(
                     group_id,
@@ -967,7 +977,7 @@ class AgentGroupManager:
                 )
                 return group_id
             else:
-                # 创建新分组
+                # Create new group
                 return self.create_group(
                     name=group["name"],
                     description=group["description"],
@@ -975,16 +985,16 @@ class AgentGroupManager:
                     icon=group.get("icon", "Folder"),
                 )
         except Exception as e:
-            print(f"导入分组失败: {e}")
+            print(f"Failed to import group: {e}")
             return None
 
-    # ========== 统计信息 ==========
+    # ========== Usage Statistics ==========
 
     def update_usage_stats(self, group_id: str) -> None:
-        """更新分组使用统计
+        """Update group usage statistics
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
         """
         group = self.get_group(group_id)
         if not group:
@@ -1001,13 +1011,13 @@ class AgentGroupManager:
         self.save_groups()
 
     def get_usage_stats(self, group_id: str) -> Dict:
-        """获取分组使用统计
+        """Retrieve group usage statistics
 
         Args:
-            group_id: 分组ID
+            group_id: Group ID
 
         Returns:
-            Dict: 统计信息
+            Dict: Statistics data
         """
         group = self.get_group(group_id)
         if not group:
@@ -1016,12 +1026,12 @@ class AgentGroupManager:
         return group.get("statistics", {"usage_count": 0, "last_used": None})
 
 
-# ==================== 原生 Provider 认证管理 ====================
+# ==================== Native Provider Authentication Management ====================
 class AuthManager:
-    """认证凭证管理器 - 管理 auth.json 文件的读写操作
+    """Authentication credentials manager — handles reading and writing of auth.json
 
-    auth.json 存储原生 Provider 的认证凭证，路径：
-    - Windows: %LOCALAPPDATA%/opencode/auth.json 或 ~/.local/share/opencode/auth.json
+    auth.json stores native Provider credentials at:
+    - Windows: %LOCALAPPDATA%/opencode/auth.json or ~/.local/share/opencode/auth.json
     - macOS/Linux: ~/.local/share/opencode/auth.json
     """
 
@@ -1030,24 +1040,24 @@ class AuthManager:
 
     @property
     def auth_path(self) -> Path:
-        """获取 auth.json 路径（延迟初始化）"""
+        """Get auth.json path (lazy initialization)"""
         if self._auth_path is None:
             self._auth_path = self._get_auth_path()
         return self._auth_path
 
     def _get_auth_path(self) -> Path:
-        """获取 auth.json 路径（跨平台支持）
+        """Get auth.json path (cross-platform support)
 
-        Windows: 优先使用 %LOCALAPPDATA%/opencode，回退到 ~/.local/share/opencode
-        Unix: 使用 ~/.local/share/opencode
+        Windows: Uses %LOCALAPPDATA%/opencode by default, falls back to ~/.local/share/opencode
+        Unix: Uses ~/.local/share/opencode
         """
         if sys.platform == "win32":
-            # Windows: 优先使用 LOCALAPPDATA
+            # Windows: Prefer LOCALAPPDATA
             local_app_data = os.environ.get("LOCALAPPDATA", "")
             if local_app_data:
                 base = Path(local_app_data) / "opencode"
             else:
-                # 回退到 Unix 风格路径
+                # Fall back to Unix-style path
                 base = Path.home() / ".local" / "share" / "opencode"
         else:
             # macOS / Linux
@@ -1056,19 +1066,19 @@ class AuthManager:
         return base / "auth.json"
 
     def _ensure_parent_dir(self) -> None:
-        """确保 auth.json 的父目录存在"""
+        """Ensure parent directory of auth.json exists"""
         parent = self.auth_path.parent
         if not parent.exists():
             parent.mkdir(parents=True, exist_ok=True)
 
     def read_auth(self) -> Dict[str, Any]:
-        """读取 auth.json 文件
+        """Read auth.json file
 
         Returns:
-            认证配置字典，文件不存在时返回空字典
+            Authentication config dictionary; empty dict if file does not exist
 
         Raises:
-            json.JSONDecodeError: 当文件格式错误时（由调用方处理）
+            json.JSONDecodeError: On malformed file content (to be handled by caller)
         """
         if not self.auth_path.exists():
             return {}
@@ -1080,31 +1090,31 @@ class AuthManager:
                     return {}
                 return json.loads(content)
         except json.JSONDecodeError:
-            # 重新抛出，让调用方决定如何处理
+            # Re-raise to let caller decide how to handle
             raise
         except Exception:
-            # 其他读取错误，返回空字典
+            # Other read errors: return empty dict
             return {}
 
     def write_auth(self, auth_data: Dict[str, Any]) -> None:
-        """写入 auth.json 文件
+        """Write to auth.json file
 
         Args:
-            auth_data: 要写入的认证配置字典
+            auth_data: Authentication config dictionary to write
         """
         self._ensure_parent_dir()
         with open(self.auth_path, "w", encoding="utf-8") as f:
             json.dump(auth_data, f, indent=2, ensure_ascii=False)
 
     def get_provider_auth(self, provider_id: str) -> Optional[Dict[str, Any]]:
-        """获取指定 Provider 的认证信息
+        """Get authentication info for a specified Provider
 
         Args:
-            provider_id: Provider 标识符（如 'anthropic', 'openai'）
+            provider_id: Provider identifier (e.g., 'anthropic', 'openai')
 
         Returns:
-            Provider 的认证配置字典，不存在时返回 None
-            返回格式兼容旧格式：{'apiKey': 'xxx'} 用于UI显示
+            Authentication config dict for the Provider, or None if not found
+            Return format is compatible with legacy format: {'apiKey': 'xxx'} for UI display
         """
         auth_data = self.read_auth()
         provider_auth = auth_data.get(provider_id)
@@ -1112,43 +1122,43 @@ class AuthManager:
         if not provider_auth:
             return None
 
-        # 如果是新格式 {"type": "api", "key": "xxx"}，转换为UI兼容格式
+        # If in new format {"type": "api", "key": "xxx"}, convert to UI-compatible format
         if "key" in provider_auth and "type" in provider_auth:
             return {"apiKey": provider_auth["key"], "type": provider_auth["type"]}
 
-        # 保持原格式（用于特殊Provider或旧数据）
+        # Preserve original format (for special Providers or legacy data)
         return provider_auth
 
     def set_provider_auth(self, provider_id: str, auth_config: Dict[str, Any]) -> None:
-        """设置指定 Provider 的认证信息
+        """Set authentication info for a specified Provider
 
         Args:
-            provider_id: Provider 标识符
-            auth_config: 认证配置字典（如 {'apiKey': 'sk-xxx'}）
+            provider_id: Provider identifier
+            auth_config: Authentication config dict (e.g., {'apiKey': 'sk-xxx'})
         """
         auth_data = self.read_auth()
 
-        # 转换为OpenCode官方格式：{"type": "api", "key": "xxx"}
-        # 支持输入格式：{'apiKey': 'xxx'} 或 {'key': 'xxx'}
+        # Convert to OpenCode official format: {"type": "api", "key": "xxx"}
+        # Supported input formats: {'apiKey': 'xxx'} or {'key': 'xxx'}
         api_key = auth_config.get("apiKey") or auth_config.get("key")
-        auth_type = auth_config.get("type", "api")  # 默认为api类型
+        auth_type = auth_config.get("type", "api")  # Default type is 'api'
 
         if api_key:
             auth_data[provider_id] = {"type": auth_type, "key": api_key}
         else:
-            # 如果没有apiKey/key字段，保持原样（用于特殊Provider如AWS）
+            # If no 'apiKey'/'key' field exists, preserve as-is (for special Providers like AWS)
             auth_data[provider_id] = auth_config
 
         self.write_auth(auth_data)
 
     def delete_provider_auth(self, provider_id: str) -> bool:
-        """删除指定 Provider 的认证信息
+        """Delete authentication info for a specified Provider
 
         Args:
-            provider_id: Provider 标识符
+            provider_id: Provider identifier
 
         Returns:
-            是否成功删除（Provider 不存在时返回 False）
+            Whether deletion succeeded (returns False if Provider does not exist)
         """
         auth_data = self.read_auth()
         if provider_id in auth_data:
@@ -1159,15 +1169,15 @@ class AuthManager:
 
     @staticmethod
     def mask_api_key(api_key: str) -> str:
-        """遮蔽 API Key，只显示首尾字符
+        """Mask API Key, showing only first and last 4 characters
 
         Args:
-            api_key: 原始 API Key
+            api_key: Original API Key
 
         Returns:
-            遮蔽后的字符串：
-            - 长度 > 8: 显示首 4 字符 + ... + 尾 4 字符
-            - 长度 <= 8: 显示 ****
+            Masked string:
+            - Length > 8: Show first 4 chars + ... + last 4 chars
+            - Length <= 8: Show ****
         """
         if not api_key:
             return ""
@@ -1176,43 +1186,43 @@ class AuthManager:
         return f"{api_key[:4]}...{api_key[-4:]}"
 
 
-# ==================== 原生 Provider 配置数据类 ====================
+# ==================== Native Provider Configuration Data Class ====================
 @dataclass
 class AuthField:
-    """认证字段定义"""
+    """Authentication field definition"""
 
-    key: str  # 字段键名（如 'apiKey', 'accessKeyId'）
-    label: str  # 显示标签（如 'API Key', 'Access Key ID'）
-    field_type: str  # 字段类型: text, password, file
-    required: bool  # 是否必填
-    placeholder: str  # 占位符文本
+    key: str  # Field key name (e.g., 'apiKey', 'accessKeyId')
+    label: str  # Display label (e.g., 'API Key', 'Access Key ID')
+    field_type: str  # Field type: text, password, file
+    required: bool  # Required or not
+    placeholder: str  # Placeholder text
 
 
 @dataclass
 class OptionField:
-    """选项字段定义"""
+    """Option field definition"""
 
-    key: str  # 字段键名（如 'baseURL', 'region'）
-    label: str  # 显示标签
-    field_type: str  # 字段类型: text, select
-    options: List[str]  # 可选值（select 类型时使用）
-    default: str  # 默认值
+    key: str  # Field key name (e.g., 'baseURL', 'region')
+    label: str  # Display label
+    field_type: str  # Field type: text, select
+    options: List[str]  # Available values (used for select type)
+    default: str  # Default value
 
 
 @dataclass
 class NativeProviderConfig:
-    """原生 Provider 配置定义"""
+    """Native Provider configuration definition"""
 
-    id: str  # Provider ID（如 'anthropic', 'openai'）
-    name: str  # 显示名称（如 'Anthropic (Claude)'）
-    sdk: str  # SDK 包名（如 '@ai-sdk/anthropic'）
-    auth_fields: List[AuthField]  # 认证字段列表
-    option_fields: List[OptionField]  # 选项字段列表
-    env_vars: List[str]  # 相关环境变量
-    test_endpoint: Optional[str]  # 测试端点（用于连接测试）
+    id: str  # Provider ID (e.g., 'anthropic', 'openai')
+    name: str  # Display name (e.g., 'Anthropic (Claude)')
+    sdk: str  # SDK package name (e.g., '@ai-sdk/anthropic')
+    auth_fields: List[AuthField]  # List of authentication fields
+    option_fields: List[OptionField]  # List of option fields
+    env_vars: List[str]  # Related environment variables
+    test_endpoint: Optional[str]  # Test endpoint (used for connection testing)
 
 
-# 所有支持的原生 Provider 配置
+# All supported native Provider configurations
 NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     NativeProviderConfig(
         id="anthropic",
@@ -1385,7 +1395,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="zhipuai",
-        name="Zhipu AI (智谱GLM)",
+        name="Zhipu AI (Zhipu GLM)",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, ""),
@@ -1404,7 +1414,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="zhipuai-coding-plan",
-        name="Zhipu AI Coding Plan (智谱GLM编码套餐)",
+        name="Zhipu AI Coding Plan (Zhipu GLM Coding Plan)",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, ""),
@@ -1461,7 +1471,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="qwen",
-        name="千问 Qwen",
+        name="Qwen",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, "sk-..."),
@@ -1495,7 +1505,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
     ),
     NativeProviderConfig(
         id="yi",
-        name="零一万物 Yi",
+        name="01.ai Yi",
         sdk="@ai-sdk/openai-compatible",
         auth_fields=[
             AuthField("apiKey", "API Key", "password", True, ""),
@@ -1549,7 +1559,7 @@ NATIVE_PROVIDERS: List[NativeProviderConfig] = [
 
 
 def get_native_provider(provider_id: str) -> Optional[NativeProviderConfig]:
-    """根据 ID 获取原生 Provider 配置"""
+    """Get native Provider config by ID"""
     for provider in NATIVE_PROVIDERS:
         if provider.id == provider_id:
             return provider
@@ -1557,7 +1567,7 @@ def get_native_provider(provider_id: str) -> Optional[NativeProviderConfig]:
 
 
 def _get_native_default_base_url(provider_id: str) -> str:
-    """获取原生 Provider 的默认 baseURL（若有）"""
+    """Get the default baseURL for the native Provider (if any)"""
     native_provider = get_native_provider(provider_id)
     if not native_provider:
         return ""
@@ -1568,7 +1578,7 @@ def _get_native_default_base_url(provider_id: str) -> str:
 
 
 def _ensure_provider_for_model_operations(config: Dict, provider_name: str) -> Dict:
-    """确保 Provider 结构满足模型管理读写需求"""
+    """Ensure Provider structure meets model management read/write requirements"""
     if "provider" not in config or not isinstance(config.get("provider"), dict):
         config["provider"] = {}
 
@@ -1600,11 +1610,11 @@ def _ensure_provider_for_model_operations(config: Dict, provider_name: str) -> D
     return provider
 
 
-# ==================== 环境变量检测器 ====================
+# ==================== Environment Variable Detector ====================
 class EnvVarDetector:
-    """环境变量检测器 - 检测系统中已设置的 Provider 相关环境变量"""
+    """Environment variable detector - detects Provider-related environment variables set in the system"""
 
-    # Provider 与环境变量的映射
+    # Mapping between Providers and environment variables
     PROVIDER_ENV_VARS: Dict[str, List[str]] = {
         "anthropic": ["ANTHROPIC_API_KEY"],
         "openai": ["OPENAI_API_KEY"],
@@ -1635,7 +1645,7 @@ class EnvVarDetector:
         "minimax": ["MINIMAX_API_KEY"],
     }
 
-    # 环境变量到认证字段的映射
+    # Mapping between environment variables and authentication fields
     ENV_TO_AUTH_FIELD: Dict[str, str] = {
         "ANTHROPIC_API_KEY": "apiKey",
         "OPENAI_API_KEY": "apiKey",
@@ -1655,13 +1665,13 @@ class EnvVarDetector:
     }
 
     def detect_env_vars(self, provider_id: str) -> Dict[str, str]:
-        """检测指定 Provider 的环境变量
+        """Detect environment variables for the specified Provider
 
         Args:
-            provider_id: Provider 标识符
+            provider_id: Provider identifier
 
         Returns:
-            已设置的环境变量字典 {变量名: 值}
+            Dictionary of detected environment variables {variable_name: value}
         """
         env_vars = self.PROVIDER_ENV_VARS.get(provider_id, [])
         detected = {}
@@ -1672,10 +1682,10 @@ class EnvVarDetector:
         return detected
 
     def detect_all_env_vars(self) -> Dict[str, Dict[str, str]]:
-        """检测所有 Provider 的环境变量
+        """Detect environment variables for all Providers
 
         Returns:
-            {provider_id: {变量名: 值}}
+            {provider_id: {variable_name: value}}
         """
         result = {}
         for provider_id in self.PROVIDER_ENV_VARS:
@@ -1686,7 +1696,7 @@ class EnvVarDetector:
 
 
 def normalize_model_id(value: Any) -> str:
-    """规范化模型ID，兼容 Gemini/Google 风格的 models/* 资源名"""
+    """Normalize model ID to support Gemini/Google-style models/* resource names"""
     if value is None:
         return ""
 
@@ -1694,17 +1704,17 @@ def normalize_model_id(value: Any) -> str:
     if not text:
         return ""
 
-    # 统一路径分隔符，处理类似 model\gemini-2.5-pro 这种情况
+    # Standardize path separators to handle cases like model\gemini-2.5-pro
     normalized = text.replace("\\", "/").lstrip("/")
     lower = normalized.lower()
 
-    # 常见资源名前缀：models/<id> 或 model/<id>
+    # Common resource name prefixes: models/<id> or model/<id>
     if lower.startswith("models/") and len(normalized) > len("models/"):
         return normalized.split("/", 1)[1]
     if lower.startswith("model/") and len(normalized) > len("model/"):
         return normalized.split("/", 1)[1]
 
-    # 完整资源路径：.../models/<id>
+    # Full resource path: .../models/<id>
     marker = "/models/"
     idx = lower.rfind(marker)
     if idx != -1:
@@ -1716,24 +1726,24 @@ def normalize_model_id(value: Any) -> str:
 
     @staticmethod
     def format_env_reference(var_name: str) -> str:
-        """格式化环境变量引用
+        """Format environment variable reference.
 
         Args:
-            var_name: 环境变量名
+            var_name: Environment variable name
 
         Returns:
-            格式化的引用字符串 {env:VARIABLE_NAME}
+            Formatted reference string {env:VARIABLE_NAME}
         """
         return f"{{env:{var_name}}}"
 
     def get_auth_field_for_env(self, env_var: str) -> Optional[str]:
-        """获取环境变量对应的认证字段名
+        """Get the corresponding authentication field name for an environment variable.
 
         Args:
-            env_var: 环境变量名
+            env_var: Environment variable name
 
         Returns:
-            对应的认证字段名，未找到时返回 None
+            Corresponding authentication field name, or None if not found.
         """
         return self.ENV_TO_AUTH_FIELD.get(env_var)
 
@@ -1746,7 +1756,7 @@ STATUS_LABELS = {
     "no_config": "monitor.status_no_config",
 }
 
-# 状态颜色 - 与 UIConfig 配色方案一致
+# Status colors — consistent with UIConfig color scheme
 STATUS_COLORS = {
     "operational": "#4CAF50",  # UIConfig.COLOR_SUCCESS
     "degraded": "#FF9800",  # UIConfig.COLOR_WARNING
@@ -1910,7 +1920,7 @@ from qfluentwidgets import (
 
 
 def _sanitize_qt_text(text: Any) -> Any:
-    """替换/移除可能触发 macOS Qt emoji 渲染崩溃的字符。"""
+    """Replace/remove characters that may trigger macOS Qt emoji rendering crashes."""
     if not isinstance(text, str):
         return text
 
@@ -1943,7 +1953,7 @@ def _sanitize_qt_text(text: Any) -> Any:
 
     text = "".join(replacements.get(ch, ch) for ch in text)
 
-    # 最终兜底：删除 emoji/pictograph 区段及 VS16，避免进入 CopyEmojiImage 路径
+    # Final fallback: remove emoji/pictograph Unicode ranges and VS16 to avoid entering CopyEmojiImage path
     out = []
     for ch in text:
         code = ord(ch)
@@ -1958,7 +1968,7 @@ def _sanitize_qt_text(text: Any) -> Any:
 
 
 def _patch_qt_label_text_safety() -> None:
-    """全局补丁：为 QLabel 文本渲染增加安全过滤，规避 macOS 闪退。"""
+    """Global patch: add safe filtering for QLabel text rendering to prevent macOS crashes."""
     original_init = QLabel.__init__
     original_set_text = QLabel.setText
 
@@ -1979,11 +1989,11 @@ def _patch_qt_label_text_safety() -> None:
 _patch_qt_label_text_safety()
 
 
-# ==================== 语言管理器 ====================
+# ==================== Language Manager ====================
 class LanguageManager(QObject):
-    """多语言管理器"""
+    """Multi-language manager"""
 
-    language_changed = pyqtSignal(str)  # 语言切换信号
+    language_changed = pyqtSignal(str)  # Language change signal
 
     _instance = None
     _current_language = "zh_CN"
@@ -2000,7 +2010,7 @@ class LanguageManager(QObject):
             self._load_translations()
 
     def _load_translations(self):
-        """加载所有语言文件"""
+        """Load all language files"""
         locales_dir = Path(__file__).parent / "locales"
         if not locales_dir.exists():
             return
@@ -2014,31 +2024,31 @@ class LanguageManager(QObject):
                 print(f"Failed to load language file {lang_file}: {e}")
 
     def set_language(self, lang_code: str):
-        """设置当前语言"""
+        """Set current language"""
         if lang_code in self._translations:
             self._current_language = lang_code
-            # 保存到配置文件
+            # Save to config file
             self._save_language_preference(lang_code)
-            # 发出语言切换信号
+            # Emit language change signal
             self.language_changed.emit(lang_code)
 
     def get_current_language(self) -> str:
-        """获取当前语言"""
+        """Get current language"""
         return self._current_language
 
     def get_available_languages(self) -> List[str]:
-        """获取可用语言列表"""
+        """Get available language list"""
         return list(self._translations.keys())
 
     def tr(self, key: str, **kwargs) -> str:
-        """翻译文本
+        """Translate text
 
         Args:
-            key: 翻译键，支持点号分隔的路径，如 "skill.title"
-            **kwargs: 格式化参数
+            key: Translation key, supports dot-separated paths like "skill.title"
+            **kwargs: Format arguments
 
         Returns:
-            翻译后的文本
+            Translated text
         """
         keys = key.split(".")
         value = self._translations.get(self._current_language, {})
@@ -2052,7 +2062,7 @@ class LanguageManager(QObject):
         if value is None:
             return key
 
-        # 格式化参数
+        # Format arguments
         if kwargs and isinstance(value, str):
             try:
                 return value.format(**kwargs)
@@ -2062,8 +2072,8 @@ class LanguageManager(QObject):
         return str(value)
 
     def _save_language_preference(self, lang_code: str):
-        """保存语言偏好到配置文件"""
-        config_file = Path.home() / ".config" / "opencode" / "ui_config.json"
+        """Save language preference to config file"""
+        config_file = _resolve_config_base_dir() / "ui_config.json"
         config_file.parent.mkdir(parents=True, exist_ok=True)
 
         config = {}
@@ -2083,8 +2093,8 @@ class LanguageManager(QObject):
             print(f"Failed to save language preference: {e}")
 
     def _load_language_preference(self) -> str:
-        """从配置文件加载语言偏好，如果没有则自动识别系统语言"""
-        config_file = Path.home() / ".config" / "opencode" / "ui_config.json"
+        """Load language preference from config file; if not found, automatically detect system language"""
+        config_file = _resolve_config_base_dir() / "ui_config.json"
         if config_file.exists():
             try:
                 with open(config_file, "r", encoding="utf-8") as f:
@@ -2095,23 +2105,23 @@ class LanguageManager(QObject):
             except Exception:
                 pass
 
-        # 自动识别系统语言
+        # Auto-detect system language
         return self._detect_system_language()
 
     def _detect_system_language(self) -> str:
-        """自动识别系统语言
+        """Auto-detect system language
 
         Returns:
-            语言代码，zh_CN 或 en_US
+            Language code, e.g., "zh_CN" or "en_US"
         """
         try:
-            # 方法1: 使用 PyQt5 的 QLocale
+            # Method 1: Use PyQt5's QLocale
             from PyQt5.QtCore import QLocale
 
             system_locale = QLocale.system()
-            locale_name = system_locale.name()  # 例如: "zh_CN", "en_US", "ja_JP"
+            locale_name = system_locale.name()  # E.g., "zh_CN", "en_US", "ja_JP"
 
-            # 判断是否为中文
+            # Check if language is Chinese
             if locale_name.startswith("zh"):
                 return "zh_CN"
             else:
@@ -2120,10 +2130,10 @@ class LanguageManager(QObject):
             pass
 
         try:
-            # 方法2: 使用 Python 的 locale 模块
+            # Method 2: Use Python's locale module
             import locale
 
-            system_locale = locale.getdefaultlocale()[0]  # 例如: "zh_CN", "en_US"
+            system_locale = locale.getdefaultlocale()[0]  # E.g., "zh_CN", "en_US"
             if system_locale and system_locale.startswith("zh"):
                 return "zh_CN"
             else:
@@ -2131,60 +2141,60 @@ class LanguageManager(QObject):
         except Exception:
             pass
 
-        # 默认返回中文
+        # Default to Chinese
         return "zh_CN"
 
 
-# 全局语言管理器实例
+# Global language manager instance
 _lang_manager = LanguageManager()
 
 
 def tr(key: str, **kwargs) -> str:
-    """全局翻译函数"""
+    """Global translation function"""
     return _lang_manager.tr(key, **kwargs)
 
 
-# ==================== UI 样式配置 ====================
+# ==================== UI Style Configuration ====================
 class UIConfig:
-    """全局 UI 配置"""
+    """Global UI configuration"""
 
-    # 字体配置 - 参考 Any-code 项目，优先使用系统原生字体
-    # Sans-serif 字体栈：优先系统字体，中文字体作为 fallback
-    FONT_FAMILY_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Microsoft YaHei UI', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', 'SimSun', '宋体', 'Arial Unicode MS', sans-serif"
+    # Font configuration — inspired by Any-code project, prioritize native system fonts
+    # Sans-serif font stack: prefer system fonts, Chinese fonts as fallback
+    FONT_FAMILY_SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Microsoft YaHei UI', 'Microsoft YaHei UI', 'PingFang SC', 'Hiragino Sans GB', 'SimSun', 'SimSun', 'Arial Unicode MS', sans-serif"
 
-    # Monospace 字体栈：用于代码和等宽文本
-    FONT_FAMILY_MONO = "'JetBrains Mono', 'Fira Code', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'Microsoft YaHei Mono', '微软雅黑', monospace"
+    # Monospace font stack: for code and monospaced text
+    FONT_FAMILY_MONO = "'JetBrains Mono', 'Fira Code', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'Microsoft YaHei Mono', 'Microsoft YaHei Mono', monospace"
 
-    # 字体大小配置
+    # Font size configuration
     FONT_SIZE_TITLE = 16
     FONT_SIZE_BODY = 14
     FONT_SIZE_SMALL = 12
     FONT_SIZE_NUMBER = 20
 
-    # 状态颜色（不随主题变化）
-    COLOR_PRIMARY = "#2196F3"  # 高亮/主色
-    COLOR_SUCCESS = "#4CAF50"  # 成功
-    COLOR_WARNING = "#FF9800"  # 警告
-    COLOR_ERROR = "#F44336"  # 错误
+    # Status colors (theme-independent)
+    COLOR_PRIMARY = "#2196F3"  # Highlight / Primary color
+    COLOR_SUCCESS = "#4CAF50"  # Success
+    COLOR_WARNING = "#FF9800"  # Warning
+    COLOR_ERROR = "#F44336"  # Error
 
-    # 深色主题颜色 (GitHub Dark 风格 - 接近纯黑)
-    DARK_BG = "#0d1117"  # 主背景
-    DARK_CARD = "#161b22"  # 卡片背景
-    DARK_BORDER = "#30363d"  # 边框
+    # Dark theme colors (GitHub Dark style — near-black)
+    DARK_BG = "#0d1117"  # Main background
+    DARK_CARD = "#161b22"  # Card background
+    DARK_BORDER = "#30363d"  # Border
 
-    # 布局
+    # Layout
     WINDOW_WIDTH = 1200
     WINDOW_HEIGHT = 870
 
     @staticmethod
     def get_stylesheet() -> str:
-        """获取全局 QSS 样式表 - 优化字体渲染，解决英文显示和遮挡问题"""
-        # 字体栈定义
-        font_sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Microsoft YaHei UI', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', 'SimSun', '宋体', 'Arial Unicode MS', sans-serif"
-        font_mono = "'JetBrains Mono', 'Fira Code', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'Microsoft YaHei Mono', '微软雅黑', monospace"
+        """Get global QSS stylesheet — optimized font rendering, fixed English display and occlusion issues"""
+        # Font stack definitions
+        font_sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Microsoft YaHei UI', 'Microsoft YaHei UI', 'PingFang SC', 'Hiragino Sans GB', 'SimSun', 'SimSun', 'Arial Unicode MS', sans-serif"
+        font_mono = "'JetBrains Mono', 'Fira Code', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', 'Liberation Mono', 'Courier New', 'Microsoft YaHei Mono', 'Microsoft YaHei Mono', monospace"
 
         return f"""
-            /* ==================== 全局字体 ==================== */
+            /* ==================== Global Fonts ==================== */
             * {{
                 font-family: {font_sans};
             }}
@@ -2193,7 +2203,7 @@ class UIConfig:
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
             }}
 
-            /* ==================== 字体大小层级 ==================== */
+            /* ==================== Font Size Hierarchy ==================== */
             TitleLabel {{
                 font-size: 18px;
                 font-weight: bold;
@@ -2218,7 +2228,7 @@ class UIConfig:
                 font-family: {font_sans};
             }}
 
-            /* ==================== 按钮字体 ==================== */
+            /* ==================== Button Fonts ==================== */
             QPushButton, PushButton, PrimaryPushButton, TransparentPushButton, ToolButton {{
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
                 font-family: {font_sans};
@@ -2226,7 +2236,7 @@ class UIConfig:
                 min-height: 32px;
             }}
 
-            /* ==================== 输入框字体 ==================== */
+            /* ==================== Input Field Fonts ==================== */
             QLineEdit, LineEdit {{
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
                 font-family: {font_sans};
@@ -2240,7 +2250,7 @@ class UIConfig:
                 line-height: 1.6;
             }}
 
-            /* ==================== 下拉框字体 ==================== */
+            /* ==================== Combo Box Fonts ==================== */
             QComboBox, ComboBox {{
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
                 font-family: {font_sans};
@@ -2258,7 +2268,7 @@ class UIConfig:
                 padding: 4px;
             }}
 
-            /* ==================== 表格字体 ==================== */
+            /* ==================== Table Fonts ==================== */
             QTableWidget, TableWidget {{
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
                 font-family: {font_sans};
@@ -2271,13 +2281,13 @@ class UIConfig:
                 min-height: 36px;
             }}
             
-            /* ==================== 修复表格左上角单元格白色问题 ==================== */
+            /* ==================== Fix white corner cell in tables ==================== */
             QTableWidget QTableCornerButton::section {{
                 background-color: transparent;
                 border: none;
             }}
 
-            /* ==================== 列表字体 ==================== */
+            /* ==================== List Fonts ==================== */
             QListWidget, ListWidget {{
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
                 font-family: {font_sans};
@@ -2288,7 +2298,7 @@ class UIConfig:
                 min-height: 36px;
             }}
 
-            /* ==================== 菜单字体 ==================== */
+            /* ==================== Menu Fonts ==================== */
             QMenu {{
                 font-size: {UIConfig.FONT_SIZE_BODY}px;
                 font-family: {font_sans};
@@ -2300,7 +2310,7 @@ class UIConfig:
                 min-height: 32px;
             }}
 
-            /* ==================== 滚动条样式 ==================== */
+            /* ==================== Scrollbar Styles ==================== */
             QScrollBar:vertical {{
                 width: 8px;
             }}
@@ -2308,14 +2318,14 @@ class UIConfig:
                 height: 8px;
             }}
 
-            /* ==================== 工具提示字体 ==================== */
+            /* ==================== Tooltip Fonts ==================== */
             QToolTip {{
                 font-size: {UIConfig.FONT_SIZE_SMALL}px;
                 font-family: {font_sans};
                 padding: 6px 10px;
             }}
             
-            /* ==================== 代码/等宽文本 ==================== */
+            /* ==================== Code / Monospaced Text ==================== */
             code, pre, .monospace {{
                 font-family: {font_mono};
                 font-size: {UIConfig.FONT_SIZE_SMALL}px;
@@ -2323,805 +2333,805 @@ class UIConfig:
         """
 
 
-APP_VERSION = "1.8.0"
+APP_VERSION = "1.8.1"
 GITHUB_REPO = "icysaintdx/OpenCode-Config-Manager"
 GITHUB_URL = f"https://github.com/{GITHUB_REPO}"
 GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 AUTHOR_NAME = "IcySaint"
 AUTHOR_GITHUB = "https://github.com/icysaintdx"
 
-# 监控页面配置
+# Monitoring page configuration
 MONITOR_POLL_INTERVAL_MS = 60000
 MONITOR_HISTORY_LIMIT = 60
 DEGRADED_THRESHOLD_MS = 6000
 
-# ==================== 版本检查配置 ====================
-STARTUP_VERSION_CHECK_ENABLED = True  # 启动时是否检查版本
-IMMEDIATE_VERSION_CHECK_MS = 5000  # 启动后首次检查延迟 (5秒)
-UPDATE_INTERVAL_MS = 60 * 60 * 1000  # 定时检查间隔 (1小时)
+# ==================== Version Check Configuration ====================
+STARTUP_VERSION_CHECK_ENABLED = True  # Whether to check version on startup
+IMMEDIATE_VERSION_CHECK_MS = 5000  # Delay before first check after launch (5 seconds)
+UPDATE_INTERVAL_MS = 60 * 60 * 1000  # Interval for periodic checks (1 hour)
 
 
 def get_resource_path(relative_path: str) -> Path:
-    """获取资源文件路径 - 兼容 PyInstaller 打包后的环境"""
+    """Get resource file path — compatible with PyInstaller bundled environment"""
     base_path_value = getattr(sys, "_MEIPASS", None)
     base_path = Path(base_path_value) if base_path_value else Path(__file__).parent
     return base_path / relative_path
 
 
-# ==================== 参数说明提示（用于Tooltip） ====================
-# 根据 OpenCode 官方文档，所有提示都包含：关键字 + 白话解释 + 使用场景 + 示例
+# ==================== Parameter Description Hints (for Tooltips) ====================
+# According to the OpenCode official documentation, all hints include: keyword + plain-language explanation + usage scenario + example
 TOOLTIPS = {
-    # ==================== Provider 相关 ====================
-    "provider_name": """Provider 名称 (provider_name) ⓘ
+    # ==================== Provider-related ====================
+    "provider_name": """Provider Name (provider_name) ⓘ
 
-【作用】Provider的唯一标识符，用于在配置中引用此Provider
+[Purpose]Unique identifier for the Provider, used to reference it in configuration
 
-【格式要求】
-• 使用小写字母和连字符
-• 不能有空格或特殊字符
+[Format Requirements]
+• Use lowercase letters and hyphens only
+• No spaces or special characters allowed
 
-【常见示例】
-• anthropic - Anthropic官方
-• openai - OpenAI官方
-• my-proxy - 自定义中转站
+[Common Examples]
+• anthropic — Anthropic official
+• openai — OpenAI official
+• my-proxy — custom proxy
 
-【使用场景】
-配置模型时需要指定 provider/model-id 格式""",
-    "provider_display": """显示名称 (display name) ⓘ
+[Usage Scenario]
+Required when configuring models using the provider/model-id format""",
+    "provider_display": """Display Name (display name) ⓘ
 
-【作用】在界面中显示的友好名称，方便识别
+[Purpose]User-friendly name shown in the UI for easy identification
 
-【格式要求】
-• 可以使用中文、空格
-• 建议简洁明了
+[Format Requirements]
+• Supports Chinese characters and spaces
+• Recommended to be concise and clear
 
-【常见示例】
+[Common Examples]
 • Anthropic (Claude)
-• OpenAI 官方
-• 我的中转站""",
-    "provider_sdk": """SDK 包名 (npm package) ⓘ
+• OpenAI Official
+• My Proxy""",
+    "provider_sdk": """SDK Package Name (npm package) ⓘ
 
-【作用】指定使用哪个AI SDK来调用API
+[Purpose]Specifies which AI SDK to use for API calls
 
-【选择指南】
-• Claude系列 → @ai-sdk/anthropic
-• GPT/OpenAI系列 → @ai-sdk/openai
-• Gemini系列 → @ai-sdk/google
+[Selection Guide]
+• Claude series → @ai-sdk/anthropic
+• GPT/OpenAI series → @ai-sdk/openai
+• Gemini series → @ai-sdk/google
 • Azure OpenAI → @ai-sdk/azure
-• 其他兼容OpenAI的API → @ai-sdk/openai-compatible
+• Other OpenAI-compatible APIs → @ai-sdk/openai-compatible
 
-【重要提示】
-SDK必须与模型厂商匹配，否则无法正常调用！""",
-    "provider_url": """API 地址 (baseURL) ⓘ
+[Important Note]
+The SDK must match the model provider; otherwise, API calls will fail!""",
+    "provider_url": """API Endpoint (baseURL) ⓘ
 
-【作用】API服务的访问地址
+[Purpose]Access URL for the API service
 
-【使用场景】
-• 使用官方API → 留空（自动使用默认地址）
-• 使用中转站 → 填写中转站地址
-• 使用私有部署 → 填写私有服务地址
+[Usage Scenarios]
+• Using official API → leave empty (uses default automatically)
+• Using a proxy → enter proxy URL
+• Using private deployment → enter private service URL
 
-【格式示例】
+[Format Examples]
 • https://api.openai.com/v1
 • https://my-proxy.com/api
-• 留空 = 使用SDK默认地址""",
-    "provider_apikey": """API 密钥 (apiKey) ⓘ
+• Empty = use SDK default""",
+    "provider_apikey": """API Key (apiKey) ⓘ
 
-【作用】用于身份验证的密钥
+[Purpose]Key used for authentication
 
-【获取方式】
+[How to Obtain]
 • Anthropic: console.anthropic.com
 • OpenAI: platform.openai.com
 • Google: aistudio.google.com
 
-【安全提示】
-• 支持环境变量引用: {env:ANTHROPIC_API_KEY}
-• 不要将密钥提交到代码仓库
-• 定期轮换密钥""",
-    "provider_timeout": """请求超时 (timeout) ⓘ
+[Security Tips]
+• Supports environment variable references: {env:ANTHROPIC_API_KEY}
+• Never commit keys to code repositories
+• Rotate keys regularly""",
+    "provider_timeout": """Request Timeout (timeout) ⓘ
 
-【作用】API请求的最大等待时间
+[Purpose]Maximum wait time for an API request
 
-【单位】毫秒 (ms)
+[Unit]milliseconds (ms)
 
-【推荐设置】
-• 默认: 300000 (5分钟)
-• 快速响应场景: 60000 (1分钟)
-• 长文本生成: 600000 (10分钟)
+[Recommended Settings]
+• Default: 300000 (5 minutes)
+• Fast-response scenarios: 60000 (1 minute)
+• Long-text generation: 600000 (10 minutes)
 
-【特殊值】
-• false = 禁用超时（不推荐）""",
-    # ==================== Model 相关 ====================
-    "model_id": """模型 ID (model identifier) ⓘ
+[Special Values]
+• false = disable timeout (not recommended)""",
+    # ==================== Model-related ====================
+    "model_id": """Model ID (model identifier) ⓘ
 
-【作用】模型的唯一标识符，必须与API提供商的模型ID完全一致
+[Purpose]Unique identifier for the model; must exactly match the model ID provided by the API provider
 
-【格式要求】
-• 必须是API支持的有效模型名称
-• 区分大小写
+[Format Requirements]
+• Must be a valid model name supported by the API
+• Case-sensitive
 
-【常见示例】
+[Common Examples]
 • Claude: claude-sonnet-4-5-20250929
 • GPT: gpt-5, gpt-4o
 • Gemini: gemini-3-pro
 
-【重要提示】
-模型ID错误会导致API调用失败！""",
-    "model_name": """显示名称 (display name) ⓘ
+[Important Note]
+An incorrect model ID will cause API call failures!""",
+    "model_name": """Display Name (display name) ⓘ
 
-【作用】在界面中显示的友好名称
+[Purpose]User-friendly name shown in the UI
 
-【建议】
-• 使用易于识别的名称
-• 可以包含版本信息
+[Recommendation]
+• Use easily recognizable names
+• May include version information
 
-【示例】
+[Examples]
 • Claude Sonnet 4.5
-• GPT-5 旗舰版
+• GPT-5 Premium
 • Gemini 3 Pro""",
-    "model_attachment": """支持附件 (attachment support) ⓘ
+    "model_attachment": """Attachment Support (attachment support) ⓘ
 
-【作用】是否支持上传文件（图片、文档等）
+[Purpose]Whether file uploads (images, documents, etc.) are supported
 
-【支持情况】
-[OK] 多模态模型通常支持（Claude、GPT-4o、Gemini）
-[X] 纯文本模型不支持（o1系列）
+[Support Status]
+[OK] Multimodal models typically support this (Claude, GPT-4o, Gemini)
+[X] Text-only models do not (o1 series)
 
-【使用场景】
-• 图片分析
-• 文档解读
-• 代码截图理解""",
-    "model_context": """上下文窗口 (context window) ⓘ
+[Usage Scenarios]
+• Image analysis
+• Document interpretation
+• Code screenshot understanding""",
+    "model_context": """Context Window (context window) ⓘ
 
-【作用】模型能处理的最大输入长度（tokens）
+[Purpose]Maximum input length (in tokens) the model can process
 
-【单位】tokens（约等于0.75个英文单词或0.5个中文字符）
+[Unit]tokens (~0.75 English words or ~0.5 Chinese characters)
 
-【常见大小】
-• 128K = 128,000 tokens ≈ 10万字
-• 200K = 200,000 tokens ≈ 15万字
-• 1M = 1,048,576 tokens ≈ 80万字
-• 2M = 2,097,152 tokens ≈ 160万字
+[Common Sizes]
+• 128K = 128,000 tokens ≈ 100,000 Chinese characters
+• 200K = 200,000 tokens ≈ 150,000 Chinese characters
+• 1M = 1,048,576 tokens ≈ 800,000 Chinese characters
+• 2M = 2,097,152 tokens ≈ 1,600,000 Chinese characters
 
-【影响】
-上下文越大，能处理的对话历史和文件越多""",
-    "model_output": """最大输出 (max output) ⓘ
+[Impact]
+Larger context windows allow more conversation history and files to be processed""",
+    "model_output": """Max Output (max output) ⓘ
 
-【作用】模型单次回复的最大长度（tokens）
+[Purpose]Maximum length (in tokens) of a single model response
 
-【常见大小】
-• 8K = 8,192 tokens ≈ 6000字
-• 16K = 16,384 tokens ≈ 12000字
-• 32K = 32,768 tokens ≈ 24000字
-• 64K = 65,536 tokens ≈ 48000字
+[Common Sizes]
+• 8K = 8,192 tokens ≈ 6,000 Chinese characters
+• 16K = 16,384 tokens ≈ 12,000 Chinese characters
+• 32K = 32,768 tokens ≈ 24,000 Chinese characters
+• 64K = 65,536 tokens ≈ 48,000 Chinese characters
 
-【影响】
-输出限制越大，单次回复可以越长""",
-    "model_options": """模型默认配置 (Options) ⓘ
+[Impact]
+Higher output limits allow longer single-turn responses""",
+    "model_options": """Model Default Configuration (Options) ⓘ
 
-【作用】每次调用模型时自动使用的参数
+[Purpose]Parameters automatically applied on every model call
 
-【重要区别】
-• Options = 默认配置，每次都用
-• Variants = 可切换的预设，按需切换
+[Key Distinction]
+• Options = default configuration, always used
+• Variants = switchable presets, used on demand
 
-【Claude thinking模式】
+[Claude Thinking Mode]
 thinking.type = "enabled"
 thinking.budgetTokens = 16000
 
-【OpenAI推理模式】
+[OpenAI Reasoning Mode]
 reasoningEffort = "high"
 textVerbosity = "low"
 
-【Gemini thinking模式】
+[Gemini Thinking Mode]
 thinkingConfig.thinkingBudget = 8000
 
-【提示】选择预设模型会自动填充推荐配置""",
-    "model_variants": """模型变体 (Variants) ⓘ
+[Tip]Selecting a preset model automatically populates recommended configurations""",
+    "model_variants": """Model Variants (Variants) ⓘ
 
-【作用】可通过快捷键切换的预设配置组合
+[Purpose]Preset configuration combinations switchable via keyboard shortcuts
 
-【使用场景】
-• 同一模型的不同配置
-• 快速切换推理强度
-• 切换thinking开关
+[Usage Scenarios]
+• Different configurations for the same model
+• Quick switching of reasoning intensity
+• Toggle thinking mode on/off
 
-【切换方式】
-使用 variant_cycle 快捷键循环切换
+[Switching Method]
+Use the variant_cycle shortcut to cycle through variants
 
-【配置示例】
+[Configuration Example]
 high: {reasoningEffort: high}
 low: {reasoningEffort: low}
 
-【与Options的区别】
-Options是默认值，Variants是可选预设""",
-    "model_preset_category": """预设模型分类 ⓘ
+[Difference from Options]
+Options are defaults; Variants are optional presets""",
+    "model_preset_category": """Preset Model Categories ⓘ
 
-【作用】快速选择常用模型系列
+[Purpose]Quickly select common model families
 
-【可选分类】
-• Claude 系列 - Anthropic的Claude模型
-• OpenAI/Codex 系列 - GPT和推理模型
-• Gemini 系列 - Google的Gemini模型
-• 其他模型 - DeepSeek、Qwen等
+[Available Categories]
+• Claude Series — Anthropic’s Claude models
+• OpenAI/Codex Series — GPT and reasoning models
+• Gemini Series — Google’s Gemini models
+• Other Models — DeepSeek, Qwen, etc.
 
-【使用方法】
-选择分类后，在右侧选择具体模型""",
-    "model_preset_model": """预设模型选择 ⓘ
+[How to Use]
+Select a category, then choose a specific model on the right""",
+    "model_preset_model": """Preset Model Selection ⓘ
 
-【作用】从预设列表中快速选择模型
+[Purpose]Quickly select a model from a preset list
 
-【自动填充】
-选择预设模型后会自动填充：
-• 模型ID
-• 显示名称
-• 上下文/输出限制
-• Options默认配置
-• Variants变体配置
+[Auto-Fill]
+After selecting a preset model, the following are auto-filled:
+• Model ID
+• Display Name
+• Context/Output Limits
+• Options (default configuration)
+• Variants (preset configurations)
 
-【提示】
-选择后仍可手动修改任何参数""",
-    # ==================== Options 快捷添加 ====================
-    "option_reasoningEffort": """推理强度 (reasoningEffort) - OpenAI模型 ⓘ
+[Note]
+Any parameter can still be manually adjusted after selection""",
+    # ==================== Options Quick Add ====================
+    "option_reasoningEffort": """Reasoning Effort (reasoningEffort) — OpenAI Models ⓘ
 
-【作用】控制模型的推理深度和思考时间
+[Purpose]Controls the depth and duration of model reasoning
 
-【可选值】
-• xhigh - 超高强度，最深入的推理（GPT-5专属）
-• high - 高强度，更准确但更慢
-• medium - 中等强度，平衡速度和质量
-• low - 低强度，更快但可能不够准确
+[Available Values]
+• xhigh — Ultra-high effort, deepest reasoning (GPT-5 exclusive)
+• high — High effort, more accurate but slower
+• medium — Medium effort, balanced speed and quality
+• low — Low effort, faster but potentially less accurate
 
-【适用模型】
-GPT-5、o1、o3系列
+[Applicable Models]
+GPT-5, o1, o3 series
 
-【使用建议】
-• 复杂问题 → high/xhigh
-• 简单问题 → low/medium""",
-    "option_textVerbosity": """输出详细程度 (textVerbosity) - OpenAI模型 ⓘ
+[Usage Tips]
+• Complex problems → high/xhigh
+• Simple problems → low/medium""",
+    "option_textVerbosity": """Text Verbosity (textVerbosity) — OpenAI Models ⓘ
 
-【作用】控制回复的详细程度
+[Purpose]Controls the level of detail in responses
 
-【可选值】
-• low - 简洁输出，只给关键信息
-• high - 详细输出，包含更多解释
+[Available Values]
+• low — Concise output, only key information
+• high — Detailed output, with more explanations
 
-【适用模型】
-GPT-5系列
+[Applicable Models]
+GPT-5 series
 
-【使用建议】
-• 代码生成 → low（减少废话）
-• 学习解释 → high（详细说明）""",
-    "option_reasoningSummary": """推理摘要 (reasoningSummary) - OpenAI模型 ⓘ
+[Usage Tips]
+• Code generation → low (reduce filler)
+• Learning explanations → high (detailed explanations)""",
+    "option_reasoningSummary": """Reasoning Summary (reasoningSummary) — OpenAI Models ⓘ
 
-【作用】是否生成推理过程的摘要
+[Purpose]Whether to generate a summary of the reasoning process
 
-【可选值】
-• auto - 自动决定是否生成摘要
-• none - 不生成摘要
+[Available Values]
+• auto — Automatically decide whether to generate a summary
+• none — Do not generate a summary
 
-【适用模型】
-GPT-5、o1、o3系列
+[Applicable Models]
+GPT-5, o1, o3 series
 
-【使用场景】
-• 需要了解推理过程 → auto
-• 只要结果 → none""",
-    "option_thinking_type": """Thinking模式类型 (thinking.type) - Claude模型 ⓘ
+[Usage Scenarios]
+• Need to understand reasoning → auto
+• Only need final result → none""",
+    "option_thinking_type": """Thinking Mode Type (thinking.type) — Claude Models ⓘ
 
-【作用】是否启用Claude的extended thinking功能
+[Purpose]Whether to enable Claude’s extended thinking feature
 
-【可选值】
-• enabled - 启用thinking模式
-• disabled - 禁用thinking模式
+[Available Values]
+• enabled — Enable thinking mode
+• disabled — Disable thinking mode
 
-【什么是Thinking模式？】
-让Claude在回答前进行深度思考，
-类似于人类的"让我想想..."
+[What Is Thinking Mode?]
+Enables Claude to perform deep reasoning before responding,
+similar to human "Let me think..."
 
-【适用模型】
-Claude Opus 4.5、Claude Sonnet 4.5
+[Applicable Models]
+Claude Opus 4.5, Claude Sonnet 4.5
 
-【使用建议】
-• 复杂推理/编程 → enabled
-• 简单对话 → disabled""",
-    "option_thinking_budget": """Thinking预算 (budgetTokens/thinkingBudget) ⓘ
+[Usage Tips]
+• Complex reasoning/programming → enabled
+• Simple conversation → disabled""",
+    "option_thinking_budget": """Thinking Budget (budgetTokens/thinkingBudget) ⓘ
 
-【作用】控制模型思考的token数量
+[Purpose]Controls the number of tokens used for model reasoning
 
-【单位】tokens
+[Unit]tokens
 
-【推荐值】
-• Claude: 8000-32000
-• Gemini: 4000-16000
+[Recommended Values]
+• Claude: 8000–32000
+• Gemini: 4000–16000
 
-【影响】
-• 预算越高 → 思考越深入 → 回答越准确
-• 预算越高 → 消耗tokens越多 → 成本越高
+[Impact]
+• Higher budget → deeper reasoning → more accurate responses
+• Higher budget → more tokens consumed → higher cost
 
-【使用建议】
-• 简单问题: 4000-8000
-• 复杂问题: 16000-32000
-• 极难问题: 32000-64000""",
-    # ==================== OpenCode Agent 相关 ====================
-    "agent_name": """Agent 名称 (agent name) ⓘ
+[Usage Recommendations]
+• Simple queries: 4000–8000
+• Complex queries: 16000–32000
+• Extremely difficult queries: 32000–64000""",
+    # ==================== OpenCode Agent Related ====================
+    "agent_name": """Agent Name (agent name) ⓘ
 
-【作用】Agent的唯一标识符
+[Purpose]Unique identifier for the Agent
 
-【格式要求】
-• 小写字母、数字、连字符
-• 不能有空格
+[Format Requirements]
+• Lowercase letters, digits, hyphens only
+• No spaces allowed
 
-【内置Agent】
-• build - 默认主Agent
-• plan - 规划分析Agent
+[Built-in Agents]
+• build — default main Agent
+• plan — planning and analysis Agent
 
-【自定义示例】
+[Custom Examples]
 • code-reviewer
 • docs-writer
 • security-auditor""",
-    "agent_model": """绑定模型 (model) ⓘ
+    "agent_model": """Bound Model (model) ⓘ
 
-【作用】指定Agent使用的模型
+[Purpose]Specifies the model used by the Agent
 
-【格式】
+[Format]
 provider/model-id
 
-【示例】
+[Examples]
 • anthropic/claude-sonnet-4-5-20250929
 • openai/gpt-5
 • google/gemini-3-pro
 
-【留空】
-使用系统默认模型""",
-    "agent_description": """Agent 描述 (description) ⓘ
+[Leave Empty]
+Use the system default model""",
+    "agent_description": """Agent Description (description) ⓘ
 
-【作用】描述Agent的功能和用途
+[Purpose]Describes the Agent’s functionality and purpose
 
-【要求】
-• 必填项
-• 简洁明了地说明Agent的专长
+[Requirements]
+• Required field
+• Concise and clear description of the Agent’s expertise
 
-【示例】
-• 代码审查专家，专注于代码质量和安全分析
-• 技术文档写作专家，擅长README和API文档
-• 快速代码库探索，用于搜索和模式发现""",
-    "opencode_agent_mode": """Agent 模式 (mode) ⓘ
+[Examples]
+• Code review specialist, focused on code quality and security analysis
+• Technical documentation writer, skilled in README and API documentation
+• Fast codebase exploration for searching and pattern discovery""",
+    "opencode_agent_mode": """Agent Mode (mode) ⓘ
 
-【作用】定义Agent的调用方式
+[Purpose]Defines how the Agent is invoked
 
-【可选值】
-• primary - 主Agent，可通过Tab键切换
-• subagent - 子Agent，通过@提及调用
-• all - 两种模式都支持
+[Options]
+• primary — main Agent, switchable via Tab key
+• subagent — sub-Agent, invoked via @ mention
+• all — supports both modes
 
-【使用场景】
-• primary: 常用的主力Agent
-• subagent: 专门任务的辅助Agent
-• all: 灵活使用的通用Agent""",
-    "opencode_agent_temperature": """生成温度 (temperature) ⓘ
+[Usage Scenarios]
+• primary: frequently used primary Agent
+• subagent: auxiliary Agent for specialized tasks
+• all: flexible, general-purpose Agent""",
+    "opencode_agent_temperature": """Generation Temperature (temperature) ⓘ
 
-【作用】控制回复的随机性和创造性
+[Purpose]Controls randomness and creativity of responses
 
-【取值范围】0.0 - 2.0
+[Range]0.0 – 2.0
 
-【推荐设置】
-• 0.0-0.2: 确定性高，适合代码/分析
-• 0.3-0.5: 平衡创造性和准确性
-• 0.6-1.0: 创造性高，适合创意任务
-• 1.0-2.0: 高度随机，可能不稳定
+[Recommended Settings]
+• 0.0–0.2: deterministic, suitable for code/analysis
+• 0.3–0.5: balanced creativity and accuracy
+• 0.6–1.0: highly creative, suitable for creative tasks
+• 1.0–2.0: highly random, may be unstable
 
-【使用建议】
-• 代码生成 → 0.1-0.3
-• 文档写作 → 0.3-0.5
-• 创意写作 → 0.7-1.0""",
-    "opencode_agent_maxSteps": """最大步数 (maxSteps) ⓘ
+[Usage Recommendations]
+• Code generation → 0.1–0.3
+• Documentation writing → 0.3–0.5
+• Creative writing → 0.7–1.0""",
+    "opencode_agent_maxSteps": """Maximum Steps (maxSteps) ⓘ
 
-【作用】限制Agent执行的工具调用次数
+[Purpose]Limits the number of tool calls an Agent can perform
 
-【工作原理】
-Agent每调用一次工具算一步，
-达到限制后强制返回文本响应
+[How It Works]
+Each tool invocation counts as one step;
+once the limit is reached, the Agent is forced to return a text response
 
-【推荐设置】
-• 留空 = 无限制
-• 10-20: 简单任务
-• 50-100: 复杂任务
+[Recommended Settings]
+• Leave empty = no limit
+• 10–20: simple tasks
+• 50–100: complex tasks
 
-【使用场景】
-防止Agent陷入无限循环""",
-    "opencode_agent_prompt": """系统提示词 (prompt) ⓘ
+[Usage Scenario]
+Prevent the Agent from entering infinite loops""",
+    "opencode_agent_prompt": """System Prompt (prompt) ⓘ
 
-【作用】定义Agent的行为和专长
+[Purpose]Defines the Agent’s behavior and expertise
 
-【支持格式】
-• 直接写入提示词文本
-• 文件引用: {file:./prompts/agent.txt}
+[Supported Formats]
+• Direct prompt text
+• File reference: {file:./prompts/agent.txt}
 
-【编写建议】
-• 明确Agent的角色和专长
-• 说明工作方式和限制
-• 给出输出格式要求""",
-    "opencode_agent_tools": """工具配置 (tools) ⓘ
+[Writing Tips]
+• Clearly define the Agent’s role and expertise
+• Explain its working approach and limitations
+• Specify output format requirements""",
+    "opencode_agent_tools": """Tool Configuration (tools) ⓘ
 
-【作用】配置Agent可用的工具
+[Purpose]Configures tools available to the Agent
 
-【格式】JSON对象
+[Format]JSON object
 
-【配置方式】
-• true - 启用工具
-• false - 禁用工具
+[Configuration Options]
+• true — enable tool
+• false — disable tool
 
-【支持通配符】
-• mcp_* - 匹配所有MCP工具
+[Wildcard Support]
+• mcp_* — matches all MCP tools
 
-【示例】
+[Example]
 {"write": true, "edit": true, "bash": false}""",
-    "opencode_agent_permission": """权限配置 (permission) ⓘ
+    "opencode_agent_permission": """Permission Configuration (permission) ⓘ
 
-【作用】配置Agent的操作权限
+[Purpose]Configures operation permissions for the Agent
 
-【格式】JSON对象
+[Format]JSON object
 
-【权限级别】
-• allow - 允许，无需确认
-• ask - 每次询问用户
-• deny - 禁止使用
+[Permission Levels]
+• allow — permitted without confirmation
+• ask — prompt user for confirmation each time
+• deny — prohibited
 
-【示例】
+[Example]
 {"edit": "ask", "bash": "deny"}""",
-    "opencode_agent_hidden": """隐藏 (hidden) ⓘ
+    "opencode_agent_hidden": """Hidden (hidden) ⓘ
 
-【作用】是否在@自动完成中隐藏此Agent
+[Purpose]Whether to hide this Agent in @ auto-completion
 
-【仅对subagent有效】
+[Applies Only to subagents]
 
-【使用场景】
-• 内部使用的辅助Agent
-• 不希望用户直接调用的Agent
+[Usage Scenarios]
+• Auxiliary Agents used internally
+• Agents not intended for direct user invocation
 
-【注意】
-隐藏的Agent仍可被其他Agent调用""",
-    "opencode_agent_disable": """禁用 (disable) ⓘ
+[Note]
+Hidden Agents can still be invoked by other Agents""",
+    "opencode_agent_disable": """Disabled (disable) ⓘ
 
-【作用】完全禁用此Agent
+[Purpose]Completely disables this Agent
 
-【使用场景】
-• 临时停用某个Agent
-• 保留配置但不加载
+[Usage Scenarios]
+• Temporarily deactivate an Agent
+• Retain configuration without loading
 
-【与hidden的区别】
-• hidden: 隐藏但可调用
-• disable: 完全不加载""",
-    # ==================== Oh My OpenCode Agent 相关 ====================
-    "ohmyopencode_agent_name": """Agent 名称 ⓘ
+[Difference from hidden]
+• hidden: visible but invocable
+• disable: not loaded at all""",
+    # ==================== Oh My OpenCode Agent Related ====================
+    "ohmyopencode_agent_name": """Agent Name ⓘ
 
-【作用】Oh My OpenCode中Agent的唯一标识符
+[Purpose]Unique identifier for the Agent in Oh My OpenCode
 
-【预设Agent】
-• oracle - 架构设计、代码审查专家
-• librarian - 文档查找、实现示例专家
-• explore - 代码库探索专家
-• frontend-ui-ux-engineer - UI/UX专家
-• document-writer - 技术文档专家""",
-    "ohmyopencode_agent_model": """绑定模型 ⓘ
+[Predefined Agents]
+• oracle — architecture design, code review expert
+• librarian — document lookup, implementation examples expert
+• explore — codebase exploration expert
+• frontend-ui-ux-engineer — UI/UX expert
+• document-writer — technical documentation expert""",
+    "ohmyopencode_agent_model": """Bound Model ⓘ
 
-【作用】指定Agent使用的模型
+[Purpose]Specifies the model used by the Agent
 
-【格式】provider/model-id
+[Format]provider/model-id
 
-【示例】
+[Examples]
 • anthropic/claude-sonnet-4-5-20250929
 • openai/gpt-5
 
-【注意】
-必须是已配置的Provider下的模型""",
-    "ohmyopencode_agent_description": """Agent 描述 ⓘ
+[Note]
+Must be a model configured under an existing Provider""",
+    "ohmyopencode_agent_description": """Agent Description ⓘ
 
-【作用】描述Agent的功能和适用场景
+[Purpose]Describes the Agent’s functionality and applicable scenarios
 
-【建议】
-• 说明Agent的专长领域
-• 描述适合处理的任务类型""",
-    "ohmyopencode_preset_agent": """预设 Agent ⓘ
+[Recommendations]
+• Specify the Agent’s areas of expertise
+• Describe the types of tasks it handles well""",
+    "ohmyopencode_preset_agent": """Preset Agent ⓘ
 
-【作用】快速选择预配置的Agent模板
+[Purpose]Quickly select a preconfigured Agent template
 
-【可选预设】
-• oracle - 复杂决策和深度分析
-• librarian - 查找外部资源和文档
-• explore - 代码搜索和模式发现
-• code-reviewer - 代码审查任务
-• debugger - 调试和问题排查""",
-    # ==================== Category 相关 ====================
-    "category_name": """Category 名称 ⓘ
+[Available Presets]
+• oracle — complex decision-making and deep analysis
+• librarian — external resource and document lookup
+• explore — code search and pattern discovery
+• code-reviewer — code review tasks
+• debugger — debugging and troubleshooting""",
+    # ==================== Category Related ====================
+    "category_name": """Category Name ⓘ
 
-【作用】任务分类的唯一标识符
+[Purpose]Unique identifier for task categorization
 
-【预设分类】
-• visual - 前端、UI/UX相关
-• business-logic - 后端逻辑、架构
-• documentation - 文档编写
-• code-analysis - 代码审查、重构""",
-    "category_model": """绑定模型 ⓘ
+[Predefined Categories]
+• visual — frontend, UI/UX related
+• business-logic — backend logic, architecture
+• documentation — documentation writing
+• code-analysis — code review, refactoring""",
+    "category_model": """Bound Model ⓘ
 
-【作用】该分类使用的默认模型
+[Purpose]Default model used for this category
 
-【格式】provider/model-id
+[Format]provider/model-id
 
-【使用场景】
-不同类型的任务使用不同的模型""",
-    "category_temperature": """Temperature (温度) ⓘ
+[Usage Scenario]
+Use different models for different task types""",
+    "category_temperature": """Temperature ⓘ
 
-【作用】控制该分类任务的回复随机性
+[Purpose]Controls response randomness for tasks in this category
 
-【推荐设置】
-• visual (前端): 0.7 - 需要创造性
-• business-logic (后端): 0.1 - 需要准确性
-• documentation (文档): 0.3 - 平衡
-• code-analysis (分析): 0.2 - 需要准确性""",
-    "category_description": """分类描述 ⓘ
+[Recommended Settings]
+• visual (frontend): 0.7 — requires creativity
+• business-logic (backend): 0.1 — requires accuracy
+• documentation: 0.3 — balanced
+• code-analysis: 0.2 — requires accuracy""",
+    "category_description": """Category Description ⓘ
 
-【作用】说明该分类的用途和适用场景
+[Purpose]Explains the purpose and applicable scenarios of this category
 
-【示例】
-• 前端、UI/UX、设计相关任务
-• 后端逻辑、架构设计、战略推理
-• 文档编写、技术写作任务""",
-    # ==================== Permission 相关 ====================
-    "permission_tool": """工具名称 (tool name) ⓘ
+[Examples]
+• Frontend, UI/UX, and design-related tasks
+• Backend logic, architecture design, strategic reasoning
+• Documentation writing and technical writing tasks""",
+    # ==================== Permission Related ====================
+    "permission_tool": """Tool Name (tool name) ⓘ
 
-【作用】指定要配置权限的工具
+[Purpose]Specify the tool for which to configure permissions
 
-【内置工具】
-• Bash - 执行命令行命令
-• Read - 读取文件
-• Write - 写入文件
-• Edit - 编辑文件
-• Glob - 文件搜索
-• Grep - 内容搜索
-• WebFetch - 网页抓取
-• WebSearch - 网页搜索
-• Task - 任务管理
+[Built-in Tools]
+• Bash — Execute command-line commands
+• Read — Read files
+• Write — Write files
+• Edit — Edit files
+• Glob — File search
+• Grep — Content search
+• WebFetch — Web scraping
+• WebSearch — Web search
+• Task — Task management
 
-【MCP工具格式】
+[MCP Tool Format]
 mcp_servername_toolname""",
-    "permission_level": """权限级别 (permission level) ⓘ
+    "permission_level": """Permission Level (permission level) ⓘ
 
-【作用】控制工具的使用权限
+[Purpose]Control tool usage permissions
 
-【可选值】
-• allow (允许) - 直接使用，无需确认
-• ask (询问) - 每次使用前询问用户
-• deny (拒绝) - 禁止使用
+[Allowed Values]
+• allow — Use directly without confirmation
+• ask — Prompt user before each use
+• deny — Prohibit use
 
-【安全建议】
-• 危险操作 → ask 或 deny
-• 只读操作 → allow
-• 网络操作 → ask""",
-    "permission_bash_pattern": """Bash 命令模式 ⓘ
+[Security Recommendations]
+• Dangerous operations → ask or deny
+• Read-only operations → allow
+• Network operations → ask""",
+    "permission_bash_pattern": """Bash Command Mode ⓘ
 
-【作用】精细控制Bash命令的权限
+[Purpose]Fine-grained control over Bash command permissions
 
-【支持通配符】
-• * - 匹配所有命令
-• git * - 匹配所有git命令
-• git push - 匹配特定命令
+[Wildcard Support]
+• * — Match all commands
+• git * — Match all git commands
+• git push — Match specific command
 
-【示例配置】
+[Example Configuration]
 git *: allow
 rm *: ask
 sudo *: deny""",
-    # ==================== MCP 相关 ====================
-    "mcp_name": """MCP 名称 (server name) ⓘ
+    # ==================== MCP Related ====================
+    "mcp_name": """MCP Name (server name) ⓘ
 
-【作用】MCP服务器的唯一标识符
+[Purpose]Unique identifier for the MCP server
 
-【命名建议】
-• 简洁明了
-• 反映服务功能
+[Naming Guidelines]
+• Concise and clear
+• Reflects service functionality
 
-【常见示例】
-• context7 - Context7文档服务
-• sentry - Sentry错误追踪
-• gh_grep - GitHub代码搜索
-• filesystem - 文件系统操作""",
-    "mcp_type": """MCP 类型 (type) ⓘ
+[Common Examples]
+• context7 — Context7 documentation service
+• sentry — Sentry error tracking
+• gh_grep — GitHub code search
+• filesystem — Filesystem operations""",
+    "mcp_type": """MCP Type (type) ⓘ
 
-【作用】指定MCP服务器的运行方式
+[Purpose]Specify how the MCP server runs
 
-【可选值】
-• local - 本地进程
-  通过命令启动，运行在本机
+[Allowed Values]
+• local — Local process
+  Started via command, runs on local machine
   
-• remote - 远程服务
-  通过URL连接，运行在远程服务器
+• remote — Remote service
+  Connected via URL, runs on remote server
 
-【选择建议】
-• 自己开发的MCP → local
-• 第三方托管服务 → remote""",
-    "mcp_enabled": """启用状态 (enabled) ⓘ
+[Selection Guidelines]
+• Self-developed MCP → local
+• Third-party hosted service → remote""",
+    "mcp_enabled": """Enabled Status (enabled) ⓘ
 
-【作用】是否启用此MCP服务器
+[Purpose]Whether to enable this MCP server
 
-【使用场景】
-• 勾选 = 启动时加载
-• 不勾选 = 保留配置但不加载
+[Usage Scenarios]
+• Checked = Load at startup
+• Unchecked = Keep config but do not load
 
-【提示】
-禁用后可随时重新启用""",
-    "mcp_command": """启动命令 (command) - Local类型 ⓘ
+[Note]
+Can be re-enabled at any time after disabling""",
+    "mcp_command": """Start Command (command) — Local Type ⓘ
 
-【作用】本地MCP的启动命令
+[Purpose]Startup command for local MCP
 
-【格式】JSON数组
+[Format]JSON array
 
-【常见格式】
-• npx方式: ["npx", "-y", "@mcp/server"]
-• bun方式: ["bun", "x", "my-mcp"]
-• node方式: ["node", "./mcp-server.js"]
-• python方式: ["python", "-m", "mcp_server"]""",
-    "mcp_url": """服务器 URL (url) - Remote类型 ⓘ
+[Common Formats]
+• npx: ["npx", "-y", "@mcp/server"]
+• bun: ["bun", "x", "my-mcp"]
+• node: ["node", "./mcp-server.js"]
+• python: ["python", "-m", "mcp_server"]""",
+    "mcp_url": """Server URL (url) — Remote Type ⓘ
 
-【作用】远程MCP服务器的访问地址
+[Purpose]Access URL for remote MCP server
 
-【格式】完整的HTTP/HTTPS URL
+[Format]Full HTTP/HTTPS URL
 
-【示例】
+[Examples]
 • https://mcp.context7.com/mcp
 • https://api.example.com/mcp/v1
 
-【注意】
-确保URL可访问且支持MCP协议""",
-    "mcp_headers": """请求头 (headers) - Remote类型 ⓘ
+[Note]
+Ensure the URL is accessible and supports the MCP protocol""",
+    "mcp_headers": """Request Headers (headers) — Remote Type ⓘ
 
-【作用】远程MCP请求时附带的HTTP头
+[Purpose]HTTP headers sent with remote MCP requests
 
-【格式】JSON对象
+[Format]JSON object
 
-【常见用途】
-• 身份认证
-• API密钥传递
+[Common Uses]
+• Authentication
+• API key transmission
 
-【示例】
+[Example]
 {"Authorization": "Bearer your-api-key"}""",
-    "mcp_environment": """环境变量 (environment) - Local类型 ⓘ
+    "mcp_environment": """Environment Variables (environment) — Local Type ⓘ
 
-【作用】本地MCP启动时的环境变量
+[Purpose]Environment variables for local MCP startup
 
-【格式】JSON对象
+[Format]JSON object
 
-【常见用途】
-• 传递API密钥
-• 配置运行参数
+[Common Uses]
+• Passing API keys
+• Configuring runtime parameters
 
-【示例】
+[Example]
 {"API_KEY": "your-api-key", "DEBUG": "true"}""",
-    "mcp_timeout": """超时时间 (timeout) ⓘ
+    "mcp_timeout": """Timeout (timeout) ⓘ
 
-【作用】MCP工具获取的超时时间
+[Purpose]Timeout duration for MCP tool retrieval
 
-【单位】毫秒 (ms)
+[Unit]Milliseconds (ms)
 
-【默认值】5000 (5秒)
+[Default]5000 (5 seconds)
 
-【调整建议】
-• 网络慢 → 增加超时
-• 本地MCP → 可以减少""",
-    "mcp_oauth": """OAuth 配置 (oauth) ⓘ
+[Adjustment Guidelines]
+• Slow network → increase timeout
+• Local MCP → may reduce timeout""",
+    "mcp_oauth": """OAuth Configuration (oauth) ⓘ
 
-【作用】OAuth认证配置
+[Purpose]OAuth authentication configuration
 
-【可选值】
-• 留空 - 自动检测
-• false - 禁用OAuth
-• JSON对象 - 预注册凭证""",
-    # ==================== Skill 相关 ====================
-    "skill_name": """Skill 名称 (skill name) ⓘ
+[Allowed Values]
+• Leave empty — Auto-detect
+• false — Disable OAuth
+• JSON object — Pre-registered credentials""",
+    # ==================== Skill Related ====================
+    "skill_name": """Skill Name (skill name) ⓘ
 
-【作用】Skill的唯一标识符
+[Purpose]Unique identifier for the Skill
 
-【格式要求】
-• 1-64字符
-• 小写字母、数字、连字符
-• 不能以连字符开头或结尾
-• 不能有连续的连字符
+[Format Requirements]
+• 1–64 characters
+• Lowercase letters, digits, hyphens
+• Cannot start or end with a hyphen
+• No consecutive hyphens
 
-【示例】
+[Examples]
 • git-release
 • pr-review
 • code-format""",
-    "skill_permission": """Skill 权限 (permission) ⓘ
+    "skill_permission": """Skill Permission (permission) ⓘ
 
-【作用】控制Skill的加载权限
+[Purpose]Control Skill loading permissions
 
-【可选值】
-• allow - 立即加载，无需确认
-• deny - 隐藏并拒绝访问
-• ask - 加载前询问用户
+[Allowed Values]
+• allow — Load immediately without confirmation
+• deny — Hide and block access
+• ask — Prompt user before loading
 
-【安全建议】
-• 信任的Skill → allow
-• 未知来源 → ask
-• 不需要的 → deny""",
-    "skill_pattern": """权限模式 (pattern) ⓘ
+[Security Recommendations]
+• Trusted Skills → allow
+• Unknown origin → ask
+• Unneeded Skills → deny""",
+    "skill_pattern": """Permission Pattern (pattern) ⓘ
 
-【作用】使用通配符批量配置Skill权限
+[Purpose]Bulk configure Skill permissions using wildcards
 
-【支持通配符】
-• * - 匹配所有Skill
-• internal-* - 匹配internal-开头的Skill
-• *-review - 匹配以-review结尾的Skill""",
-    # ==================== Instructions/Rules 相关 ====================
-    "instructions_path": """指令文件路径 (instructions) ⓘ
+[Wildcard Support]
+• * — Match all Skills
+• internal-* — Match Skills starting with "internal-"
+• *-review — Match Skills ending with "-review""",
+    # ==================== Instructions/Rules Related ====================
+    "instructions_path": """Instructions File Path (instructions) ⓘ
 
-【作用】指定额外的指令文件
+[Purpose]Specify additional instruction files
 
-【支持格式】
-• 相对路径: CONTRIBUTING.md
-• 绝对路径: /path/to/rules.md
-• Glob模式: docs/*.md
-• 远程URL: https://example.com/rules.md
+[Supported Formats]
+• Relative path: CONTRIBUTING.md
+• Absolute path: /path/to/rules.md
+• Glob pattern: docs/*.md
+• Remote URL: https://example.com/rules.md
 
-【使用场景】
-• 复用现有文档作为指令
-• 团队共享规则
-• 项目特定指南""",
-    "rules_agents_md": """AGENTS.md 文件 ⓘ
+[Usage Scenarios]
+• Reuse existing documents as instructions
+• Team-shared rules
+• Project-specific guidelines""",
+    "rules_agents_md": """AGENTS.md File ⓘ
 
-【作用】项目级AI指令文件
+[Purpose]Project-level AI instruction file
 
-【文件位置】
-• 项目级: 项目根目录/AGENTS.md
-• 全局级: ~/.config/opencode/AGENTS.md
+[File Locations]
+• Project-level: project-root/AGENTS.md
+• Global-level: ~/.config/opencode/AGENTS.md
 
-【内容建议】
-• 项目结构说明
-• 代码规范要求
-• 特殊约定说明
+[Content Suggestions]
+• Project structure overview
+• Code style requirements
+• Special conventions
 
-【创建方式】
-运行 /init 命令自动生成""",
-    # ==================== Compaction 相关 ====================
-    "compaction_auto": """自动压缩 (auto) ⓘ
+[Creation]
+Run /init command to auto-generate""",
+    # ==================== Compaction Related ====================
+    "compaction_auto": """Auto Compaction (auto) ⓘ
 
-【作用】当上下文接近满时自动压缩会话
+[Purpose]Automatically compress sessions when context approaches capacity
 
-【工作原理】
-OpenCode会自动检测上下文使用情况，
-在接近限制时压缩历史消息
+[How It Works]
+OpenCode automatically monitors context usage and
+compresses historical messages when nearing the limit
 
-【建议】
-• 长对话 → 启用
-• 短对话 → 可以禁用
+[Recommendations]
+• Long conversations → enable
+• Short conversations → may disable
 
-【默认值】true (启用)""",
-    "compaction_prune": """修剪旧输出 (prune) ⓘ
+[Default]true (enabled)""",
+    "compaction_prune": """Prune Old Outputs (prune) ⓘ
 
-【作用】删除旧的工具输出以节省tokens
+[Purpose]Remove old tool outputs to save tokens
 
-【工作原理】
-保留工具调用记录，但删除详细输出内容
+[How It Works]
+Retains tool call records but removes detailed output content
 
-【好处】
-• 节省tokens
-• 保持对话连续性
-• 减少成本
+[Benefits]
+• Saves tokens
+• Preserves conversation continuity
+• Reduces cost
 
-【默认值】true (启用)""",
+[Default]true (enabled)""",
 }
 
 
 def get_tooltip(key: str) -> str:
-    """获取tooltip文本，如果不存在返回空字符串"""
+    """Get tooltip text; return empty string if not present"""
     return TOOLTIPS.get(key, "")
 
 
-# ==================== 预设常用模型（含完整配置） ====================
-# 根据 OpenCode 官方文档 (https://opencode.ai/docs/models/)
-# - options: 模型的默认配置参数，每次调用都会使用
-# - variants: 可切换的变体配置，用户可通过 variant_cycle 快捷键切换
+# ==================== Preset Common Models (with Full Config) ====================
+# Based on OpenCode official docs (https://opencode.ai/docs/models/)
+# - options: Default config parameters for the model, applied on every call
+# - variants: Switchable variant configurations; users can toggle via variant_cycle shortcut
 PRESET_MODEL_CONFIGS = {
-    "Claude 系列": {
+    "Claude Series": {
         "sdk": "@ai-sdk/anthropic",
         "models": {
             "claude-opus-4-5-20251101": {
@@ -3131,7 +3141,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text", "image"], "output": ["text"]},
                 "options": {"thinking": {"type": "enabled", "budgetTokens": 16000}},
                 "variants": {},
-                "description": "最强大的Claude模型，支持extended thinking模式\noptions.thinking.budgetTokens 控制思考预算",
+                "description": "Most powerful Claude model, supports extended thinking mode\noptions.thinking.budgetTokens controls thinking budget",
             },
             "claude-sonnet-4-5-20250929": {
                 "name": "Claude Sonnet 4.5",
@@ -3140,7 +3150,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text", "image"], "output": ["text"]},
                 "options": {"thinking": {"type": "enabled", "budgetTokens": 8000}},
                 "variants": {},
-                "description": "平衡性能与成本的Claude模型，支持thinking模式",
+                "description": "Balanced Claude model for performance and cost, supports thinking mode",
             },
             "claude-sonnet-4-20250514": {
                 "name": "Claude Sonnet 4",
@@ -3149,7 +3159,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text", "image"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "Claude Sonnet 4基础版，不支持thinking",
+                "description": "Claude Sonnet 4 base version, does not support thinking",
             },
             "claude-haiku-4-5-20250514": {
                 "name": "Claude Haiku 4.5",
@@ -3158,11 +3168,11 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text", "image"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "快速响应的轻量级Claude模型",
+                "description": "Fast-response lightweight Claude model",
             },
         },
     },
-    "OpenAI/Codex 系列": {
+    "OpenAI/Codex Series": {
         "sdk": "@ai-sdk/openai",
         "models": {
             "gpt-5": {
@@ -3197,7 +3207,7 @@ PRESET_MODEL_CONFIGS = {
                         "reasoningSummary": "auto",
                     },
                 },
-                "description": "OpenAI最新旗舰模型\noptions.reasoningEffort: high/medium/low/xhigh",
+                "description": "OpenAI's latest flagship model\noptions.reasoningEffort: high/medium/low/xhigh",
             },
             "gpt-5.1-codex": {
                 "name": "GPT-5.1 Codex",
@@ -3210,7 +3220,7 @@ PRESET_MODEL_CONFIGS = {
                     "medium": {"reasoningEffort": "medium"},
                     "low": {"reasoningEffort": "low"},
                 },
-                "description": "OpenAI代码专用模型，针对编程任务优化",
+                "description": "OpenAI code-specialized model, optimized for programming tasks",
             },
             "gpt-4o": {
                 "name": "GPT-4o",
@@ -3219,7 +3229,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text", "image"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "OpenAI多模态模型",
+                "description": "OpenAI multimodal model",
             },
             "o1-preview": {
                 "name": "o1 Preview",
@@ -3232,7 +3242,7 @@ PRESET_MODEL_CONFIGS = {
                     "medium": {"reasoningEffort": "medium"},
                     "low": {"reasoningEffort": "low"},
                 },
-                "description": "OpenAI推理模型，支持reasoningEffort参数",
+                "description": "OpenAI reasoning model, supports reasoningEffort parameter",
             },
             "o3-mini": {
                 "name": "o3 Mini",
@@ -3245,11 +3255,11 @@ PRESET_MODEL_CONFIGS = {
                     "medium": {"reasoningEffort": "medium"},
                     "low": {"reasoningEffort": "low"},
                 },
-                "description": "OpenAI最新推理模型",
+                "description": "OpenAI's latest reasoning model",
             },
         },
     },
-    "Gemini 系列": {
+    "Gemini Series": {
         "sdk": "@ai-sdk/google",
         "models": {
             "gemini-3-pro": {
@@ -3263,7 +3273,7 @@ PRESET_MODEL_CONFIGS = {
                     "high": {"thinkingConfig": {"thinkingBudget": 16000}},
                     "max": {"thinkingConfig": {"thinkingBudget": 32000}},
                 },
-                "description": "Google最新Pro模型，支持thinking模式",
+                "description": "Google's latest Pro model, supports thinking mode",
             },
             "gemini-2.0-flash": {
                 "name": "Gemini 2.0 Flash",
@@ -3275,7 +3285,7 @@ PRESET_MODEL_CONFIGS = {
                     "low": {"thinkingConfig": {"thinkingBudget": 2000}},
                     "high": {"thinkingConfig": {"thinkingBudget": 8000}},
                 },
-                "description": "Google Flash模型，支持thinking模式",
+                "description": "Google Flash model, supports thinking mode",
             },
             "gemini-2.0-flash-thinking-exp": {
                 "name": "Gemini 2.0 Flash Thinking",
@@ -3284,7 +3294,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text", "image"], "output": ["text"]},
                 "options": {"thinkingConfig": {"thinkingBudget": 10000}},
                 "variants": {},
-                "description": "Gemini专用thinking实验模型",
+                "description": "Gemini-specific thinking experimental model",
             },
             "gemini-1.5-pro": {
                 "name": "Gemini 1.5 Pro",
@@ -3296,11 +3306,11 @@ PRESET_MODEL_CONFIGS = {
                 },
                 "options": {},
                 "variants": {},
-                "description": "超长上下文的Gemini Pro模型",
+                "description": "Gemini Pro model with ultra-long context support",
             },
         },
     },
-    "其他模型": {
+    "Other Models": {
         "sdk": "@ai-sdk/openai-compatible",
         "models": {
             "minimax-m2.1": {
@@ -3310,7 +3320,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "Minimax M2.1模型",
+                "description": "Minimax M2.1 model",
             },
             "deepseek-chat": {
                 "name": "DeepSeek Chat",
@@ -3319,7 +3329,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "DeepSeek对话模型",
+                "description": "DeepSeek chat model",
             },
             "deepseek-reasoner": {
                 "name": "DeepSeek Reasoner",
@@ -3328,7 +3338,7 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "DeepSeek推理模型",
+                "description": "DeepSeek reasoning model",
             },
             "qwen-max": {
                 "name": "Qwen Max",
@@ -3337,13 +3347,13 @@ PRESET_MODEL_CONFIGS = {
                 "modalities": {"input": ["text"], "output": ["text"]},
                 "options": {},
                 "variants": {},
-                "description": "阿里通义千问Max模型",
+                "description": "Alibaba Tongyi Qianwen Max Model",
             },
         },
     },
 }
 
-# 简化的模型列表（用于下拉选择）
+# Simplified model list (for dropdown selection)
 PRESET_MODELS = {
     category: list(data["models"].keys())
     for category, data in PRESET_MODEL_CONFIGS.items()
@@ -3357,31 +3367,31 @@ PRESET_SDKS = [
     "@ai-sdk/openai-compatible",
 ]
 
-# 模型配置包预设（用于批量添加时的可选模板）
+# Model configuration preset packs (for optional templates during batch addition)
 MODEL_PRESET_PACKS = {
-    "Claude 系列": {
-        "默认": {
+    "Claude Series": {
+        "Default": {
             "attachment": False,
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 200000, "output": 16000},
             "options": {"thinking": {"type": "enabled", "budgetTokens": 16000}},
             "variants": {},
         },
-        "高思考": {
+        "High Thinking": {
             "attachment": False,
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 200000, "output": 16000},
             "options": {"thinking": {"type": "enabled", "budgetTokens": 32000}},
             "variants": {},
         },
-        "最大思考": {
+        "Maximum Thinking": {
             "attachment": False,
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 200000, "output": 16000},
             "options": {"thinking": {"type": "enabled", "budgetTokens": 64000}},
             "variants": {},
         },
-        "轻量": {
+        "Lightweight": {
             "attachment": False,
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 200000, "output": 16000},
@@ -3389,8 +3399,8 @@ MODEL_PRESET_PACKS = {
             "variants": {},
         },
     },
-    "OpenAI/Codex 系列": {
-        "基础": {
+    "OpenAI/Codex Series": {
+        "Basic": {
             "attachment": False,
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 200000, "output": 16000},
@@ -3419,8 +3429,8 @@ MODEL_PRESET_PACKS = {
             "variants": {},
         },
     },
-    "Gemini 系列": {
-        "默认": {
+    "Gemini Series": {
+        "Default": {
             "attachment": True,
             "modalities": {"input": ["text", "image"], "output": ["text"]},
             "limit": {"context": 1048576, "output": 8192},
@@ -3434,7 +3444,7 @@ MODEL_PRESET_PACKS = {
             "options": {"thinkingConfig": {"thinkingBudget": 16000}},
             "variants": {},
         },
-        "高": {
+        "High": {
             "attachment": True,
             "modalities": {"input": ["text", "image"], "output": ["text"]},
             "limit": {"context": 1048576, "output": 8192},
@@ -3442,8 +3452,8 @@ MODEL_PRESET_PACKS = {
             "variants": {},
         },
     },
-    "其他模型": {
-        "基础": {
+    "Other Models": {
+        "Basic": {
             "attachment": False,
             "modalities": {"input": ["text"], "output": ["text"]},
             "limit": {"context": 64000, "output": 8192},
@@ -3454,48 +3464,48 @@ MODEL_PRESET_PACKS = {
 }
 
 MODEL_PRESET_DEFAULT = {
-    "Claude 系列": "默认",
-    "OpenAI/Codex 系列": "基础",
-    "Gemini 系列": "默认",
-    "其他模型": "基础",
+    "Claude Series": "Default",
+    "OpenAI/Codex Series": "Basic",
+    "Gemini Series": "Default",
+    "Other Models": "Basic",
 }
 
 MODEL_PRESET_CUSTOM = {
-    "Claude 系列": {},
-    "OpenAI/Codex 系列": {},
-    "Gemini 系列": {},
-    "其他模型": {},
+    "Claude Series": {},
+    "OpenAI/Codex Series": {},
+    "Gemini Series": {},
+    "Other Models": {},
 }
 
-# SDK与模型厂商的对应关系（用于提示）
+# Mapping between SDKs and model providers (for reference)
 SDK_MODEL_COMPATIBILITY = {
-    "@ai-sdk/anthropic": ["Claude 系列"],
-    "@ai-sdk/openai": ["OpenAI/Codex 系列", "其他模型"],
-    "@ai-sdk/google": ["Gemini 系列"],
-    "@ai-sdk/azure": ["OpenAI/Codex 系列"],
-    "@ai-sdk/openai-compatible": ["其他模型"],
+    "@ai-sdk/anthropic": ["Claude Series"],
+    "@ai-sdk/openai": ["OpenAI/Codex Series", "Other Models"],
+    "@ai-sdk/google": ["Gemini Series"],
+    "@ai-sdk/azure": ["OpenAI/Codex Series"],
+    "@ai-sdk/openai-compatible": ["Other Models"],
 }
 
-# Oh My OpenCode Agent 预设
+# Oh My OpenCode Agent Presets
 PRESET_AGENTS = {
-    "sisyphus": "主编排 Agent（Orchestrator）- 负责复杂任务拆解、委派与流程推进",
-    "hephaestus": "工程实现 Agent（Builder）- 偏向代码实现、修改与交付",
-    "prometheus": "规划 Agent（Planner）- 负责计划生成、任务顺序与执行策略设计",
-    "metis": "计划顾问 Agent（Plan Consultant）- 用于方案评审、补充与优化",
-    "momus": "创意 Agent（Creative）- 适合发散性思考与非常规解法",
-    "atlas": "执行协同 Agent（Execution Support）- 适合长流程推进与交付跟踪",
-    "oracle": "架构设计、代码审查、策略规划专家 - 用于复杂决策和深度分析",
-    "librarian": "多仓库分析、文档查找、实现示例专家 - 用于查找外部资源和文档",
-    "explore": "快速代码库探索和模式匹配专家 - 用于代码搜索和模式发现",
-    "multimodal-looker": "多模态分析 Agent - 用于图片、截图、文档等视觉内容理解",
-    # 兼容历史版本中的额外预设名称
-    "frontend-ui-ux-engineer": "UI/UX 设计和前端开发专家 - 用于前端视觉相关任务",
-    "document-writer": "技术文档写作专家 - 用于生成README、API文档等",
-    "code-reviewer": "代码质量审查、安全分析专家 - 用于代码审查任务",
-    "debugger": "问题诊断、Bug 修复专家 - 用于调试和问题排查",
+    "sisyphus": "Chief Orchestrator Agent - Handles complex task decomposition, delegation, and workflow progression",
+    "hephaestus": "Implementation Agent (Builder) - Focuses on code implementation, modification, and delivery",
+    "prometheus": "Planning Agent (Planner) - Responsible for plan generation, task sequencing, and execution strategy design",
+    "metis": "Plan Consultant Agent - Used for solution review, enhancement, and optimization",
+    "momus": "Creative Agent - Suited for divergent thinking and unconventional solutions",
+    "atlas": "Execution Support Agent - Suited for long-process progression and delivery tracking",
+    "oracle": "Architecture Design, Code Review, and Strategy Planning Expert - For complex decision-making and deep analysis",
+    "librarian": "Multi-Repository Analysis, Documentation Search, and Implementation Example Expert - For locating external resources and documentation",
+    "explore": "Fast Codebase Exploration and Pattern Matching Expert - For code search and pattern discovery",
+    "multimodal-looker": "Multimodal Analysis Agent - For understanding visual content such as images, screenshots, and documents",
+    # Additional preset names for backward compatibility
+    "frontend-ui-ux-engineer": "UI/UX Design and Frontend Development Expert - For frontend visual-related tasks",
+    "document-writer": "Technical Documentation Writing Expert - For generating READMEs, API docs, etc.",
+    "code-reviewer": "Code Quality Review & Security Analysis Expert - for code review tasks",
+    "debugger": "Problem Diagnosis & Bug Fixing Expert - for debugging and troubleshooting",
 }
 
-# Oh My OpenCode Agent 推荐模型（来源：oh-my-opencode configuration reference）
+# Oh My OpenCode Agent Recommended Models (Source: oh-my-opencode configuration reference)
 OHMY_AGENT_MODEL_RECOMMENDATIONS = {
     "sisyphus": {
         "default": "claude-opus-4-6",
@@ -3533,77 +3543,77 @@ OHMY_AGENT_MODEL_RECOMMENDATIONS = {
     "atlas": {"default": "claude-sonnet-4-6", "fallback": ["gpt-5.4"]},
 }
 
-# OpenCode 原生 Agent 预设
+# OpenCode Native Agent Presets
 PRESET_OPENCODE_AGENTS = {
     "build": {
         "mode": "primary",
-        "description": "默认主Agent，拥有所有工具权限，用于开发工作",
+        "description": "Default primary Agent with full tool permissions, for development work",
         "tools": {"write": True, "edit": True, "bash": True},
     },
     "plan": {
         "mode": "primary",
-        "description": "规划分析Agent，限制写入权限，用于代码分析和规划",
+        "description": "Planning Analysis Agent, with restricted write permissions, for code analysis and planning",
         "permission": {"edit": "ask", "bash": "ask"},
     },
     "general": {
         "mode": "subagent",
-        "description": "通用子Agent，用于研究复杂问题和执行多步骤任务",
+        "description": "General-purpose Subagent, for researching complex problems and executing multi-step tasks",
     },
     "explore": {
         "mode": "subagent",
-        "description": "快速探索Agent，用于代码库搜索和模式发现",
+        "description": "Rapid Exploration Agent, for codebase search and pattern discovery",
     },
     "code-reviewer": {
         "mode": "subagent",
-        "description": "代码审查Agent，只读权限，专注于代码质量分析",
+        "description": "Code Review Agent, read-only permissions, focused on code quality analysis",
         "tools": {"write": False, "edit": False},
     },
     "docs-writer": {
         "mode": "subagent",
-        "description": "文档编写Agent，专注于技术文档创作",
+        "description": "Documentation Writer Agent, focused on technical documentation creation",
         "tools": {"bash": False},
     },
     "security-auditor": {
         "mode": "subagent",
-        "description": "安全审计Agent，只读权限，专注于安全漏洞分析",
+        "description": "Security Auditor Agent, read-only permissions, focused on security vulnerability analysis",
         "tools": {"write": False, "edit": False},
     },
 }
 
-# Category 预设
+# Category Presets
 PRESET_CATEGORIES = {
-    # oh-my-opencode 内置分类（配置参考 docs/reference/configuration.md）
+    # oh-my-opencode Built-in Categories (Configuration reference: docs/reference/configuration.md)
     "visual-engineering": {
         "temperature": 0.7,
-        "description": "前端、UI/UX、设计、动画等视觉工程任务",
+        "description": "Frontend, UI/UX, design, animation, and other visual engineering tasks",
     },
     "ultrabrain": {
         "temperature": 0.2,
-        "description": "深度逻辑推理、复杂架构设计与关键方案决策",
+        "description": "Deep logical reasoning, complex architecture design, and critical decision-making",
     },
-    "deep": {"temperature": 0.3, "description": "自主问题求解与深入研究分析任务"},
+    "deep": {"temperature": 0.3, "description": "Autonomous problem solving and in-depth research analysis tasks"},
     "artistry": {
         "temperature": 0.9,
-        "description": "创意型、非常规思路与高自由度表达任务",
+        "description": "Creative, unconventional approaches and high-freedom expression tasks",
     },
-    "quick": {"temperature": 0.1, "description": "简单任务、拼写修复、单文件小改动"},
-    "unspecified-low": {"temperature": 0.2, "description": "通用任务（低复杂度、低投入）"},
+    "quick": {"temperature": 0.1, "description": "Simple tasks, spelling fixes, minor single-file changes"},
+    "unspecified-low": {"temperature": 0.2, "description": "General tasks (low complexity, low effort)"},
     "unspecified-high": {
         "temperature": 0.3,
-        "description": "通用任务（高复杂度、高投入）",
+        "description": "General tasks (high complexity, high effort)",
     },
-    "writing": {"temperature": 0.4, "description": "文档写作、说明文案与技术写作任务"},
-    # 兼容历史版本分类
-    "visual": {"temperature": 0.7, "description": "前端、UI/UX、设计相关任务"},
+    "writing": {"temperature": 0.4, "description": "Documentation writing, explanatory copy, and technical writing tasks"},
+    # Compatibility: Legacy category definitions
+    "visual": {"temperature": 0.7, "description": "Frontend, UI/UX, and design-related tasks"},
     "business-logic": {
         "temperature": 0.1,
-        "description": "后端逻辑、架构设计、战略推理",
+        "description": "Backend logic, architecture design, and strategic reasoning",
     },
-    "documentation": {"temperature": 0.3, "description": "文档编写、技术写作任务"},
-    "code-analysis": {"temperature": 0.2, "description": "代码审查、重构分析任务"},
+    "documentation": {"temperature": 0.3, "description": "Documentation writing, technical writing tasks"},
+    "code-analysis": {"temperature": 0.2, "description": "Code review, refactoring analysis tasks"},
 }
 
-# Oh My OpenCode Category 推荐模型（来源：oh-my-opencode configuration reference）
+# Oh My OpenCode Category Recommended Models (Source: oh-my-opencode configuration reference)
 OHMY_CATEGORY_MODEL_RECOMMENDATIONS = {
     "visual-engineering": {
         "default": "gemini-3.1-pro",
@@ -3641,7 +3651,7 @@ OHMY_CATEGORY_MODEL_RECOMMENDATIONS = {
 
 
 def format_ohmy_model_recommendation(item_name: str, is_category: bool = False) -> str:
-    """格式化 Oh My OpenCode Agent/Category 的推荐模型提示文本。"""
+    """Format the recommended model prompt text for Oh My OpenCode Agent/Category."""
     mapping = (
         OHMY_CATEGORY_MODEL_RECOMMENDATIONS
         if is_category
@@ -3656,20 +3666,20 @@ def format_ohmy_model_recommendation(item_name: str, is_category: bool = False) 
 
     if default_model and fallback_models:
         return (
-            f"推荐模型: {default_model}\n"
-            f"回退链: {' -> '.join(str(m) for m in fallback_models)}"
+            f"Recommended model: {default_model}\n"
+            f"Fallback chain: {' -> '.join(str(m) for m in fallback_models)}"
         )
     if default_model:
-        return f"推荐模型: {default_model}"
+        return f"Recommended model: {default_model}"
     if fallback_models:
-        return f"回退链: {' -> '.join(str(m) for m in fallback_models)}"
+        return f"Fallback chain: {' -> '.join(str(m) for m in fallback_models)}"
     return ""
 
 
 def format_ohmy_reference_text(
     item_name: str, base_description: str, is_category: bool = False
 ) -> str:
-    """组合基础描述与推荐模型参考文本。"""
+    """Combine base description with recommended model reference text."""
     base_description = (base_description or "").strip()
     recommendation = format_ohmy_model_recommendation(item_name, is_category=is_category)
     if base_description and recommendation:
@@ -3680,7 +3690,7 @@ def format_ohmy_reference_text(
 def format_ohmy_compact_text(
     item_name: str, base_description: str, is_category: bool = False
 ) -> str:
-    """用于表格/列表的紧凑展示文本，避免界面显示过长。"""
+    """Compact display text for tables/lists to avoid overly long UI text."""
     base_description = (base_description or "").strip()
     if base_description:
         one_line = base_description.replace("\n", " ")
@@ -3690,85 +3700,86 @@ def format_ohmy_compact_text(
     if not recommendation:
         return ""
 
-    first_line = recommendation.splitlines()[0]  # 推荐模型: xxx
-    first_line = first_line.replace("推荐模型: ", "推荐: ")
+    first_line = recommendation.splitlines()[0]  # Recommended model: xxx
+    first_line = first_line.replace("Recommended model: ", "Recommended: ")
     return first_line[:46] + "..." if len(first_line) > 46 else first_line
 
-# 参数说明提示（用于Tooltip）- 根据 OpenCode 官方文档
+# Parameter description hints (for Tooltip) - Based on OpenCode official documentation
 TOOLTIPS = {
-    # Provider相关
-    "provider_name": "Provider 名称 - Provider的唯一标识符，用于在配置中引用\n格式：小写字母和连字符，如 anthropic, openai, my-proxy",
-    "provider_display": "显示名称 - 在界面中显示的友好名称\n示例：Anthropic (Claude)、OpenAI 官方",
-    "provider_sdk": "SDK 包名 - 指定使用哪个AI SDK来调用API\n• Claude系列 → @ai-sdk/anthropic\n• GPT/OpenAI系列 → @ai-sdk/openai\n• Gemini系列 → @ai-sdk/google",
-    "provider_url": "API 地址 (baseURL) - API服务的访问地址\n• 官方API → 留空（自动使用默认地址）\n• 中转站 → 填写中转站地址",
-    "provider_apikey": "API 密钥 - 用于身份验证的密钥\n支持环境变量: {env:ANTHROPIC_API_KEY}",
-    "provider_timeout": "请求超时 - 单位：毫秒 (ms)\n默认：300000 (5分钟)",
-    # Model相关
-    "model_id": "模型 ID - 模型的唯一标识符，必须与API提供商一致\n示例：claude-sonnet-4-5-20250929, gpt-5",
-    "model_name": "显示名称 - 在界面中显示的友好名称",
-    "model_attachment": "支持附件 - 是否支持上传文件（图片、文档等）",
-    "model_context": "上下文窗口 - 模型能处理的最大输入长度（tokens）",
-    "model_output": "最大输出 - 模型单次回复的最大长度（tokens）",
-    "model_options": "模型默认配置 (Options) - 每次调用模型时自动使用的参数\n• Claude thinking: thinking.type, thinking.budgetTokens\n• OpenAI: reasoningEffort, textVerbosity\n• Gemini: thinkingConfig.thinkingBudget",
-    "model_variants": "模型变体 (Variants) - 可通过快捷键切换的预设配置组合\n用于同一模型的不同配置，如不同的thinking预算",
-    # Agent相关 (Oh My OpenCode)
-    "agent_name": "Agent 名称 - Agent的唯一标识符\n预设Agent：oracle, librarian, explore, code-reviewer",
-    "agent_model": "绑定模型 - 格式：provider/model-id\n示例：anthropic/claude-sonnet-4-5-20250929",
-    "agent_description": "Agent 描述 - 描述Agent的功能和适用场景",
-    # Agent相关 (OpenCode原生)
-    "opencode_agent_mode": "Agent 模式\n• primary - 主Agent，可通过Tab键切换\n• subagent - 子Agent，通过@提及调用\n• all - 两种模式都支持",
-    "opencode_agent_temperature": "生成温度 - 取值范围：0.0 - 2.0\n• 0.0-0.2: 适合代码/分析\n• 0.3-0.5: 平衡创造性和准确性",
-    "opencode_agent_maxSteps": "最大步数 - 限制Agent执行的工具调用次数\n留空 = 无限制",
-    "opencode_agent_prompt": "系统提示词 - 定义Agent的行为和专长\n支持文件引用: {file:./prompts/agent.txt}",
-    "opencode_agent_tools": "工具配置 - JSON对象格式\n• true - 启用工具\n• false - 禁用工具",
-    "opencode_agent_permission": "权限配置\n• allow - 允许，无需确认\n• ask - 每次询问用户\n• deny - 禁止使用",
-    "opencode_agent_hidden": "隐藏 - 是否在@自动完成中隐藏此Agent\n仅对subagent有效",
-    # Category相关
-    "category_name": "Category 名称\n预设分类：visual-engineering, ultrabrain, deep, artistry, quick, unspecified-low, unspecified-high, writing",
-    "category_model": "绑定模型 - 格式：provider/model-id",
-    "category_temperature": "Temperature - 推荐设置：\n• visual-engineering: 0.7\n• ultrabrain: 0.2\n• deep: 0.3\n• artistry: 0.9\n• quick: 0.1",
-    "category_description": "分类描述 - 说明该分类的用途和适用场景",
-    # Permission相关
-    "permission_tool": "工具名称\n内置工具：Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch, Task\nMCP工具格式：mcp_servername_toolname",
-    "permission_level": "权限级别\n• allow - 直接使用，无需确认\n• ask - 每次使用前询问用户\n• deny - 禁止使用",
-    "permission_bash_pattern": "Bash 命令模式 - 支持通配符\n• * - 匹配所有命令\n• git * - 匹配所有git命令",
-    # MCP相关
-    "mcp_name": "MCP 名称 - MCP服务器的唯一标识符\n示例：context7, sentry, gh_grep",
-    "mcp_type": "MCP 类型\n• local - 本地进程，通过命令启动\n• remote - 远程服务，通过URL连接",
-    "mcp_enabled": "启用状态 - 是否启用此MCP服务器\n禁用后保留配置但不加载",
-    "mcp_command": '启动命令 (Local类型) - JSON数组格式\n示例：["npx", "-y", "@mcp/server"]',
-    "mcp_url": "服务器 URL (Remote类型) - 完整的HTTP/HTTPS URL",
-    "mcp_headers": '请求头 (Remote类型) - JSON对象格式\n示例：{"Authorization": "Bearer your-api-key"}',
-    "mcp_environment": '环境变量 (Local类型) - JSON对象格式\n示例：{"API_KEY": "xxx"}',
-    "mcp_timeout": "超时时间 - 单位：毫秒 (ms)\n默认值：5000 (5秒)",
-    # Skill相关
-    "skill_name": "Skill 名称 - 1-64字符，小写字母、数字、连字符\n示例：git-release, pr-review",
-    "skill_permission": "Skill 权限\n• allow - 立即加载，无需确认\n• deny - 隐藏并拒绝访问\n• ask - 加载前询问用户",
-    "skill_pattern": "权限模式 - 支持通配符\n• * - 匹配所有Skill\n• internal-* - 匹配internal-开头的Skill",
-    "skill_description": "Skill 描述 - 描述Skill的功能，帮助Agent选择",
-    # Instructions/Rules相关
-    "instructions_path": "指令文件路径 - 支持相对路径、绝对路径、Glob模式、远程URL",
-    "rules_agents_md": "AGENTS.md 文件 - 项目级或全局级的规则文件\n内容建议：项目结构说明、代码规范要求",
-    # Compaction相关
-    "compaction_auto": "自动压缩 - 当上下文接近满时自动压缩会话\n默认值：true (启用)",
-    "compaction_prune": "修剪旧输出 - 删除旧的工具输出以节省tokens\n默认值：true (启用)",
+    # Provider-related
+    "provider_name": "Provider name - Unique identifier for the provider, used for reference in configuration\nFormat: lowercase letters and hyphens, e.g., anthropic, openai, my-proxy",
+    "provider_display": "Display name - User-friendly name shown in the UI\nExample: Anthropic (Claude), OpenAI Official",
+    "provider_sdk": "SDK package name - Specifies which AI SDK to use for API calls\n• Claude series → @ai-sdk/anthropic\n• GPT/OpenAI series → @ai-sdk/openai\n• Gemini series → @ai-sdk/google",
+    "provider_url": "API URL (baseURL) - Access address for the API service\n• Official API → Leave empty (uses default address automatically)\n• Proxy/relay → Enter proxy/relay address",
+    "provider_apikey": "API key - Secret key for authentication\nSupports environment variables: {env:ANTHROPIC_API_KEY}",
+    "provider_timeout": "Request timeout - Unit: milliseconds (ms)\nDefault: 300000 (5 minutes)",
+    # Model-related
+    "model_id": "Model ID - Unique identifier for the model, must match the API provider\nExample: claude-sonnet-4-5-20250929, gpt-5",
+    "model_name": "Display name - User-friendly name shown in the UI",
+    "model_attachment": "Supports attachments - Whether file uploads (images, documents, etc.) are supported",
+    "model_context": "Context Window - Maximum input length (tokens) the model can handle",
+    "model_output": "Max Output - Maximum length (tokens) of a single model response",
+    "model_options": "Model Default Config (Options) - Parameters automatically applied on each model invocation\n• Claude thinking: thinking.type, thinking.budgetTokens\n• OpenAI: reasoningEffort, textVerbosity\n• Gemini: thinkingConfig.thinkingBudget",
+    "model_variants": "Model Variants - Preset configuration combinations switchable via keyboard shortcuts\nUsed for different configurations of the same model, e.g., varying thinking budgets",
+    # Agent-related (Oh My OpenCode)
+    "agent_name": "Agent Name - Unique identifier for the Agent\nBuilt-in Agents: oracle, librarian, explore, code-reviewer",
+    "agent_model": "Bound Model - Format: provider/model-id\nExample: anthropic/claude-sonnet-4-5-20250929",
+    "agent_description": "Agent Description - Description of the Agent's functionality and applicable scenarios",
+    # Agent-related (OpenCode Native)
+    "opencode_agent_mode": "Agent Mode\n• primary - Primary Agent, switchable via Tab key\n• subagent - Sub-Agent, invoked via @ mention\n• all - Supports both modes",
+    "opencode_agent_temperature": "Generation Temperature - Range: 0.0 - 2.0\n• 0.0–0.2: Suitable for code/analysis\n• 0.3–0.5: Balanced creativity and accuracy",
+    "opencode_agent_maxSteps": "Max Steps - Limit on the number of tool calls an Agent can execute\nEmpty = no limit",
+    "opencode_agent_prompt": "System Prompt - Defines the Agent's behavior and expertise\nSupports file references: {file:./prompts/agent.txt}",
+    "opencode_agent_tools": "Tool Configuration - JSON object format\n• true - Enable tools\n• false - Disable tools",
+    "opencode_agent_permission": "Permission Configuration\n• allow - Permit without confirmation\n• ask - Prompt user each time\n• deny - Prohibit usage",
+    "opencode_agent_hidden": "Hidden - Whether to hide this Agent from @ auto-completion\nApplies only to subagents",
+    # Category-related
+    "category_name": "Category Name\nBuilt-in categories: visual-engineering, ultrabrain, deep, artistry, quick, unspecified-low, unspecified-high, writing",
+    "category_model": "Bound Model - Format: provider/model-id",
+    "category_temperature": "Temperature - Recommended settings:\n• visual-engineering: 0.7\n• ultrabrain: 0.2\n• deep: 0.3\n• artistry: 0.9\n• quick: 0.1",
+    "category_description": "Category Description - Explanation of the category's purpose and applicable scenarios",
+    # Permission-related
+    "permission_tool": "Tool Name\nBuilt-in tools: Bash, Read, Write, Edit, Glob, Grep, WebFetch, WebSearch, Task\nMCP tools format: mcp_servername_toolname",
+    "permission_level": "Permission Level\n• allow - Use directly without confirmation\n• ask - Prompt user before each use\n• deny - Prohibit usage",
+    "permission_bash_pattern": "Bash Command Mode - Supports wildcards\n• * - matches all commands\n• git * - matches all git commands",
+    # MCP-related
+    "mcp_name": "MCP Name - unique identifier for the MCP server\nExample: context7, sentry, gh_grep",
+    "mcp_type": "MCP Type\n• local - local process, started via command\n• remote - remote service, connected via URL",
+    "mcp_enabled": "Enabled Status - whether to enable this MCP server\nDisabled servers retain their config but are not loaded",
+    "mcp_command": 'Start Command (Local type) - JSON array format\nExample: ["npx", "-y", "@mcp/server"]',
+    "mcp_url": "Server URL (Remote type) - full HTTP/HTTPS URL",
+    "mcp_headers": 'Request Headers (Remote type) - JSON object format\nExample: {"Authorization": "Bearer your-api-key"}',
+    "mcp_environment": 'Environment Variables (Local type) - JSON object format\nExample: {"API_KEY": "xxx"}',
+    "mcp_timeout": "Timeout - unit: milliseconds (ms)\nDefault: 5000 (5 seconds)",
+    # Skill-related
+    "skill_name": "Skill Name - 1–64 characters, lowercase letters, digits, hyphens\nExample: git-release, pr-review",
+    "skill_permission": "Skill Permission\n• allow - load immediately without confirmation\n• deny - hide and block access\n• ask - prompt user before loading",
+    "skill_pattern": "Permission Mode - supports wildcards\n• * - matches all Skills\n• internal-* - matches Skills starting with 'internal-'",
+    "skill_description": "Skill Description - describes the Skill’s functionality to help the Agent select it",
+    # Instructions/Rules-related
+    "instructions_path": "Instruction File Path - supports relative paths, absolute paths, glob patterns, and remote URLs",
+    "rules_agents_md": "AGENTS.md File - project-level or global rules file\nRecommended content: project structure overview, code style requirements",
+    # Compaction-related
+    "compaction_auto": "Auto Compaction - automatically compresses the session when context approaches capacity\nDefault: true (enabled)",
+    "compaction_prune": "Trim Old Outputs - removes old tool outputs to save tokens\nDefault: true (enabled)",
 }
 
 
-# ==================== 核心服务类 ====================
+# ==================== Core Service Classes ====================
 class ConfigPaths:
     """
-    配置文件路径管理 - 跨平台支持 (Windows/Linux/macOS)
+    Configuration file path management — cross-platform support (Windows/Linux/macOS)
 
-    默认路径：
+    Default paths:
     - Windows: C:/Users/<user>/.config/opencode/
     - Linux: /home/<user>/.config/opencode/
     - macOS: /Users/<user>/.config/opencode/
 
-    支持 .json 和 .jsonc 扩展名，支持自定义路径
+    Supports .json and .jsonc extensions; custom paths supported
     """
 
-    # 自定义路径存储（None 表示使用默认路径）
+    # Custom path storage (None means use default path)
+    _custom_base_dir: Optional[Path] = None
     _custom_opencode_path: Optional[Path] = None
     _custom_ohmyopencode_path: Optional[Path] = None
     _custom_backup_path: Optional[Path] = None
@@ -3776,12 +3787,12 @@ class ConfigPaths:
 
     @staticmethod
     def get_user_home() -> Path:
-        """获取用户主目录（跨平台）"""
+        """Get user home directory (cross-platform)"""
         return Path.home()
 
     @staticmethod
     def get_platform() -> str:
-        """获取当前平台: windows, linux, macos"""
+        """Get current platform: windows, linux, macos"""
         import platform
 
         system = platform.system().lower()
@@ -3792,37 +3803,62 @@ class ConfigPaths:
     @classmethod
     def get_config_base_dir(cls) -> Path:
         """
-        获取配置文件基础目录（跨平台）
+        Get configuration file base directory (cross-platform)
 
-        所有平台统一使用 ~/.config/opencode/
+        Precedence: explicit custom base dir > OPENCODE_CONFIG_DIR env var >
+        ~/.config/opencode/
         """
-        return cls.get_user_home() / ".config" / "opencode"
+        if cls._custom_base_dir is not None:
+            return cls._custom_base_dir
+        return _resolve_config_base_dir()
+
+    @classmethod
+    def set_config_base_dir(cls, path: Optional[Path]) -> None:
+        """Set a custom base directory for all config-related files.
+
+        Passing ``None`` restores the default base directory. Also clears
+        per-file overrides so they do not shadow the new base directory.
+        """
+        if path is None:
+            if (
+                cls._custom_base_dir is not None
+                and os.environ.get("OPENCODE_CONFIG_DIR") == str(cls._custom_base_dir)
+            ):
+                os.environ.pop("OPENCODE_CONFIG_DIR", None)
+            cls._custom_base_dir = None
+            return
+        resolved = Path(path).expanduser().resolve()
+        cls._custom_base_dir = resolved
+        os.environ["OPENCODE_CONFIG_DIR"] = str(resolved)
+        cls._custom_opencode_path = None
+        cls._custom_ohmyopencode_path = None
+        cls._custom_backup_path = None
 
     @classmethod
     def _get_config_path(cls, base_dir: Path, base_name: str) -> Path:
-        """获取配置文件路径，优先检测 .jsonc，其次 .json"""
+        """Get configuration file path, prioritizing .jsonc, then .json"""
         jsonc_path = base_dir / f"{base_name}.jsonc"
         json_path = base_dir / f"{base_name}.json"
 
-        # 优先返回存在的 .jsonc 文件
+        # Prefer returning existing .jsonc file
         if jsonc_path.exists():
             return jsonc_path
-        # 其次返回存在的 .json 文件
+        # Then return existing .json file
         if json_path.exists():
             return json_path
-        # 都不存在时，默认返回 .json 路径（用于创建新文件）
+        # If neither exists, default to .json path (for creating new files)
         return json_path
 
     @classmethod
     def check_config_conflict(cls, base_name: str) -> Optional[Tuple[Path, Path]]:
         """
-        检查是否同时存在 .json 和 .jsonc 配置文件
+        Check if both .json and .jsonc config files exist simultaneously
 
         Args:
-            base_name: 配置文件基础名称（如 "opencode" 或 "oh-my-opencode"）
+            base_name: Base name of the config file (e.g., "opencode" or "oh-my-opencode")
 
         Returns:
-            如果存在冲突，返回 (json_path, jsonc_path)；否则返回 None
+            If conflict exists, returns (json_path, jsonc_path); otherwise returns None
         """
         base_dir = cls.get_config_base_dir()
         jsonc_path = base_dir / f"{base_name}.jsonc"
@@ -3834,7 +3870,7 @@ class ConfigPaths:
 
     @classmethod
     def get_config_file_info(cls, path: Path) -> Dict:
-        """获取配置文件信息（大小、修改时间）"""
+        """Get configuration file info (size, modification time)"""
         import os
         from datetime import datetime
 
@@ -3845,7 +3881,7 @@ class ConfigPaths:
         return {
             "exists": True,
             "size": stat.st_size,
-            "size_str": f"{stat.st_size:,} 字节",
+            "size_str": f"{stat.st_size:,} bytes",
             "mtime": datetime.fromtimestamp(stat.st_mtime),
             "mtime_str": datetime.fromtimestamp(stat.st_mtime).strftime(
                 "%Y-%m-%d %H:%M:%S"
@@ -3854,32 +3890,34 @@ class ConfigPaths:
 
     @classmethod
     def get_opencode_config(cls) -> Path:
-        """获取 OpenCode 配置路径（优先使用自定义路径）"""
+        """Get OpenCode config path (custom path takes precedence)"""
         if cls._custom_opencode_path is not None:
             return cls._custom_opencode_path
         return cls._get_config_path(cls.get_config_base_dir(), "opencode")
 
     @classmethod
     def set_opencode_config(cls, path: Optional[Path]) -> None:
-        """设置自定义 OpenCode 配置路径"""
+        """Set custom OpenCode config path"""
         cls._custom_opencode_path = path
 
     @classmethod
     def get_ohmyopencode_config(cls) -> Path:
-        """获取 Oh My OpenCode 配置路径（优先使用自定义路径）"""
+        """Get Oh My OpenCode config path (custom path takes precedence)"""
         if cls._custom_ohmyopencode_path is not None:
             return cls._custom_ohmyopencode_path
         return cls._get_config_path(cls.get_config_base_dir(), "oh-my-opencode")
 
     @classmethod
     def set_ohmyopencode_config(cls, path: Optional[Path]) -> None:
-        """设置自定义 Oh My OpenCode 配置路径"""
+        """Set custom Oh My OpenCode config path"""
         cls._custom_ohmyopencode_path = path
 
     @classmethod
     def is_custom_path(cls, config_type: str) -> bool:
-        """检查是否使用自定义路径"""
-        if config_type == "opencode":
+        """Check if custom path is used"""
+        if config_type == "base":
+            return cls._custom_base_dir is not None
+        elif config_type == "opencode":
             return cls._custom_opencode_path is not None
         elif config_type == "ohmyopencode":
             return cls._custom_ohmyopencode_path is not None
@@ -3889,8 +3927,10 @@ class ConfigPaths:
 
     @classmethod
     def reset_to_default(cls, config_type: str) -> None:
-        """重置为默认路径"""
-        if config_type == "opencode":
+        """Reset to default path"""
+        if config_type == "base":
+            cls._custom_base_dir = None
+        elif config_type == "opencode":
             cls._custom_opencode_path = None
         elif config_type == "ohmyopencode":
             cls._custom_ohmyopencode_path = None
@@ -3899,38 +3939,38 @@ class ConfigPaths:
 
     @classmethod
     def get_claude_settings(cls) -> Path:
-        """获取 Claude Code 设置路径"""
+        """Get Claude Code settings path"""
         base_dir = cls.get_user_home() / ".claude"
         return cls._get_config_path(base_dir, "settings")
 
     @classmethod
     def get_claude_providers(cls) -> Path:
-        """获取 Claude Code providers 路径"""
+        """Get Claude Code providers path"""
         base_dir = cls.get_user_home() / ".claude"
         return cls._get_config_path(base_dir, "providers")
 
     @classmethod
     def get_backup_dir(cls) -> Path:
-        """获取备份目录（优先使用自定义路径）"""
+        """Get backup directory (custom path takes precedence)"""
         if cls._custom_backup_path is not None:
             return cls._custom_backup_path
         return cls.get_config_base_dir() / "backups"
 
     @classmethod
     def set_backup_dir(cls, path: Optional[Path]) -> None:
-        """设置自定义备份目录"""
+        """Set custom backup directory"""
         cls._custom_backup_path = path
 
     @classmethod
     def get_import_path(cls, source_type: str) -> Optional[Path]:
-        """获取自定义导入路径"""
+        """Get custom import path"""
         if cls._custom_import_paths is None:
             return None
         return cls._custom_import_paths.get(source_type)
 
     @classmethod
     def set_import_path(cls, source_type: str, path: Optional[Path]) -> None:
-        """设置自定义导入路径"""
+        """Set custom import path"""
         if cls._custom_import_paths is None:
             cls._custom_import_paths = {}
         if path is None:
@@ -3939,54 +3979,54 @@ class ConfigPaths:
         cls._custom_import_paths[source_type] = path
 
 
-# ==================== JSON语法高亮器 ====================
+# ==================== JSON Syntax Highlighter ====================
 class JsonSyntaxHighlighter(QSyntaxHighlighter):
-    """JSON语法高亮器 - 支持彩色括号、关键字高亮、括号匹配"""
+    """JSON Syntax Highlighter - supports colored brackets, keyword highlighting, and bracket matching"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._setup_formats()
-        self._bracket_level = 0  # 跨行括号层级追踪
+        self._bracket_level = 0  # Bracket nesting level tracking across lines
 
     def _setup_formats(self):
-        """设置高亮格式"""
-        # 键名（属性名）- 蓝色
+        """Set highlight formats"""
+        # Key names (property names) - blue
         self.key_format = QTextCharFormat()
-        self.key_format.setForeground(QColor("#9CDCFE"))  # 浅蓝色
+        self.key_format.setForeground(QColor("#9CDCFE"))  # Light blue
 
-        # 字符串值 - 橙色
+        # String values - orange
         self.string_format = QTextCharFormat()
-        self.string_format.setForeground(QColor("#CE9178"))  # 橙色
+        self.string_format.setForeground(QColor("#CE9178"))  # Orange
 
-        # 数字 - 浅绿色
+        # Numbers - light green
         self.number_format = QTextCharFormat()
-        self.number_format.setForeground(QColor("#B5CEA8"))  # 浅绿色
+        self.number_format.setForeground(QColor("#B5CEA8"))  # Light green
 
-        # 布尔值和null - 紫色
+        # Booleans and null - purple
         self.keyword_format = QTextCharFormat()
-        self.keyword_format.setForeground(QColor("#569CD6"))  # 蓝紫色
+        self.keyword_format.setForeground(QColor("#569CD6"))  # Blue-purple
 
-        # 括号 - 彩色括号（6种颜色循环）
+        # Brackets - rainbow brackets (6 colors cycling)
         self.bracket_colors = [
-            QColor("#FFD700"),  # 金色 - 第1层
-            QColor("#DA70D6"),  # 兰花紫 - 第2层
-            QColor("#87CEEB"),  # 天蓝色 - 第3层
-            QColor("#FF6347"),  # 番茄红 - 第4层
-            QColor("#98FB98"),  # 淡绿色 - 第5层
-            QColor("#DDA0DD"),  # 梅红色 - 第6层
+            QColor("#FFD700"),  # Gold - Level 1
+            QColor("#DA70D6"),  # Orchid purple - Level 2
+            QColor("#87CEEB"),  # Sky blue - Level 3
+            QColor("#FF6347"),  # Tomato red - Level 4
+            QColor("#98FB98"),  # Pale green - Level 5
+            QColor("#DDA0DD"),  # Magenta - Level 6
         ]
 
-        # 匹配括号高亮格式
+        # Matched bracket highlight format
         self.matched_bracket_format = QTextCharFormat()
         self.matched_bracket_format.setBackground(QColor("#3a3d41"))
         self.matched_bracket_format.setForeground(QColor("#FFFF00"))
         self.matched_bracket_format.setFontWeight(QFont.Bold)
 
     def highlightBlock(self, text):
-        """高亮当前文本块"""
+        """Highlight current text block"""
         import re
 
-        # 获取前一个块的括号层级状态
+        # Get bracket nesting level state from previous block
         prev_block = self.currentBlock().previous()
         if prev_block.isValid():
             prev_state = prev_block.userState()
@@ -3997,24 +4037,24 @@ class JsonSyntaxHighlighter(QSyntaxHighlighter):
         else:
             self._bracket_level = 0
 
-        # 高亮键名（"key":）
+        # Highlight key names ("key":)
         for match in re.finditer(r'"([^"\\]|\\.)*"\s*:', text):
             self.setFormat(
                 match.start(), match.end() - match.start() - 1, self.key_format
             )
 
-        # 高亮字符串值（不是键名的字符串）
+        # Highlight string values (strings that are not key names)
         i = 0
         while i < len(text):
             if text[i] == '"':
-                # 找到字符串的结束位置
+                # Find the end position of the string
                 j = i + 1
                 while j < len(text):
                     if text[j] == '"' and (j == i + 1 or text[j - 1] != "\\"):
                         break
                     j += 1
 
-                # 检查是否是键名（后面跟着冒号）
+                # Check if it's a key name (followed by a colon)
                 is_key = False
                 k = j + 1
                 while k < len(text) and text[k] in " \t":
@@ -4029,19 +4069,19 @@ class JsonSyntaxHighlighter(QSyntaxHighlighter):
             else:
                 i += 1
 
-        # 高亮数字
+        # Highlight numbers
         for match in re.finditer(r"\b-?\d+\.?\d*\b", text):
             self.setFormat(
                 match.start(), match.end() - match.start(), self.number_format
             )
 
-        # 高亮关键字（true, false, null）
+        # Highlight keywords (true, false, null)
         for match in re.finditer(r"\b(true|false|null)\b", text):
             self.setFormat(
                 match.start(), match.end() - match.start(), self.keyword_format
             )
 
-        # 高亮括号（彩色括号 - 跨行层级追踪）
+        # Highlight brackets (colored brackets - cross-line level tracking)
         for i, char in enumerate(text):
             if char in "{[":
                 level = self._bracket_level % len(self.bracket_colors)
@@ -4058,12 +4098,12 @@ class JsonSyntaxHighlighter(QSyntaxHighlighter):
                 bracket_format.setFontWeight(QFont.Bold)
                 self.setFormat(i, 1, bracket_format)
 
-        # 保存当前块的括号层级状态
+        # Save the current bracket nesting level state
         self.currentBlock().setUserState(self._bracket_level)
 
 
 class JsonBracketMatcher:
-    """JSON括号匹配器 - 用于高亮匹配的括号对"""
+    """JSON Bracket Matcher - highlights matching bracket pairs"""
 
     OPEN_BRACKETS = "{["
     CLOSE_BRACKETS = "}]"
@@ -4074,7 +4114,7 @@ class JsonBracketMatcher:
         self.extra_selections = []
 
     def highlight_matching_bracket(self):
-        """高亮当前光标位置的匹配括号"""
+        """Highlight the matching bracket at the current cursor position"""
         self.extra_selections = []
 
         cursor = self.text_edit.textCursor()
@@ -4085,14 +4125,14 @@ class JsonBracketMatcher:
             self.text_edit.setExtraSelections([])
             return
 
-        # 检查光标位置和前一个位置的字符
+        # Check the character at the cursor position and the preceding position
         char_at_pos = text[pos] if pos < len(text) else ""
         char_before = text[pos - 1] if pos > 0 else ""
 
         bracket_pos = -1
         bracket_char = ""
 
-        # 优先检查光标前的字符
+        # Prioritize checking the character before the cursor
         if char_before in self.OPEN_BRACKETS + self.CLOSE_BRACKETS:
             bracket_pos = pos - 1
             bracket_char = char_before
@@ -4104,26 +4144,26 @@ class JsonBracketMatcher:
             self.text_edit.setExtraSelections([])
             return
 
-        # 查找匹配的括号
+        # Find the matching bracket
         match_pos = self._find_matching_bracket(text, bracket_pos, bracket_char)
 
         if match_pos >= 0:
-            # 高亮两个括号
+            # Highlight both brackets
             self._add_bracket_highlight(bracket_pos)
             self._add_bracket_highlight(match_pos)
 
         self.text_edit.setExtraSelections(self.extra_selections)
 
     def _find_matching_bracket(self, text: str, pos: int, bracket: str) -> int:
-        """查找匹配的括号位置"""
+        """Find the position of the matching bracket"""
         if bracket in self.OPEN_BRACKETS:
-            # 向前搜索闭括号
+            # Search forward for the closing bracket
             target = self.BRACKET_PAIRS[bracket]
             direction = 1
             start = pos + 1
             end = len(text)
         else:
-            # 向后搜索开括号
+            # Search backward for the opening bracket
             target = self.BRACKET_PAIRS[bracket]
             direction = -1
             start = pos - 1
@@ -4135,9 +4175,9 @@ class JsonBracketMatcher:
         while (direction == 1 and i < end) or (direction == -1 and i > end):
             char = text[i]
 
-            # 跳过字符串内的括号
+            # Skip brackets inside strings
             if char == '"':
-                # 找到字符串的另一端
+                # Locate the other end of the string
                 if direction == 1:
                     i += 1
                     while i < len(text):
@@ -4148,7 +4188,7 @@ class JsonBracketMatcher:
                     i -= 1
                     while i >= 0:
                         if text[i] == '"':
-                            # 检查是否是转义的引号
+                            # Check whether the quote is escaped
                             escape_count = 0
                             j = i - 1
                             while j >= 0 and text[j] == "\\":
@@ -4172,15 +4212,15 @@ class JsonBracketMatcher:
         return -1
 
     def _add_bracket_highlight(self, pos: int):
-        """添加括号高亮"""
+        """Add bracket highlighting"""
         selection = QTextEdit.ExtraSelection()
 
-        # 设置高亮格式
+        # Set highlight formatting
         selection.format.setBackground(QColor("#515a6b"))
         selection.format.setForeground(QColor("#FFFF00"))
         selection.format.setFontWeight(QFont.Bold)
 
-        # 设置光标位置
+        # Set cursor position
         cursor = self.text_edit.textCursor()
         cursor.setPosition(pos)
         cursor.movePosition(QTextCursor.Right, QTextCursor.KeepAnchor)
@@ -4190,11 +4230,11 @@ class JsonBracketMatcher:
 
 
 class ConfigManager:
-    """配置文件读写管理 - 支持 JSON 和 JSONC (带注释的JSON)"""
+    """Configuration file read/write management — supports JSON and JSONC (JSON with comments)"""
 
     @staticmethod
     def strip_jsonc_comments(content: str) -> str:
-        """移除 JSONC 中的注释，支持 // 单行注释和 /* */ 多行注释"""
+        """Removes comments from JSONC, supporting both single-line // and multi-line /* */ comments"""
         result = []
         i = 0
         in_string = False
@@ -4203,51 +4243,51 @@ class ConfigManager:
         while i < len(content):
             char = content[i]
 
-            # 处理字符串内的转义
+            # Handle escapes inside strings
             if escape_next:
                 result.append(char)
                 escape_next = False
                 i += 1
                 continue
 
-            # 检测转义字符
+            # Detect escape characters
             if char == "\\" and in_string:
                 result.append(char)
                 escape_next = True
                 i += 1
                 continue
 
-            # 检测字符串边界
+            # Detect string boundaries
             if char == '"' and not escape_next:
                 in_string = not in_string
                 result.append(char)
                 i += 1
                 continue
 
-            # 不在字符串内时处理注释
+            # Handle comments when not inside a string
             if not in_string:
-                # 检测单行注释 //
+                # Detect single-line comment //
                 if char == "/" and i + 1 < len(content) and content[i + 1] == "/":
-                    # 跳过到行尾
+                    # Skip to end of line
                     while i < len(content) and content[i] != "\n":
                         i += 1
-                    # 保留换行符（如果存在）
+                    # Preserve newline character (if present)
                     if i < len(content) and content[i] == "\n":
                         result.append("\n")
                         i += 1
                     continue
 
-                # 检测多行注释 /* */
+                # Detect multi-line comment /* */
                 if char == "/" and i + 1 < len(content) and content[i + 1] == "*":
-                    i += 2  # 跳过 /*
-                    # 查找 */
+                    i += 2  # Skip /*
+                    # Find */
                     while i < len(content):
                         if (
                             content[i] == "*"
                             and i + 1 < len(content)
                             and content[i + 1] == "/"
                         ):
-                            i += 2  # 跳过 */
+                            i += 2  # Skip */
                             break
                         i += 1
                     continue
@@ -4259,7 +4299,7 @@ class ConfigManager:
 
     @staticmethod
     def remove_trailing_commas(content: str) -> str:
-        """移除 JSON/JSONC 中对象或数组末尾的多余逗号"""
+        """Removes trailing commas after objects or arrays in JSON/JSONC"""
         result = []
         i = 0
         in_string = False
@@ -4301,17 +4341,17 @@ class ConfigManager:
 
     @staticmethod
     def load_json(path: Path) -> Optional[Dict]:
-        """加载 JSON/JSONC 文件"""
+        """Load JSON/JSONC file"""
         try:
             if path.exists():
                 with open(path, "r", encoding="utf-8") as f:
                     content = f.read()
 
-                # 尝试直接解析 JSON
+                # Attempt direct JSON parsing
                 try:
                     return json.loads(content)
                 except json.JSONDecodeError as e1:
-                    # 如果失败，尝试移除注释后再解析 (JSONC)
+                    # If that fails, try removing comments first (JSONC)
                     try:
                         stripped_content = ConfigManager.strip_jsonc_comments(content)
                         try:
@@ -4322,14 +4362,14 @@ class ConfigManager:
                             )
                             return json.loads(cleaned_content)
                     except json.JSONDecodeError as e2:
-                        # 详细记录解析失败原因
+                        # Log detailed parsing failure reasons
                         print(f"Load failed {path}:")
-                        print(f"  - 标准JSON解析失败: {e1}")
-                        print(f"  - JSONC解析失败: {e2}")
-                        print(f"  - 文件大小: {len(content)} 字节")
-                        # 打印前200个字符用于调试
+                        print(f"  - Standard JSON parsing failed: {e1}")
+                        print(f"  - JSONC parsing failed: {e2}")
+                        print(f"  - File size: {len(content)} bytes")
+                        # Print first 200 characters for debugging
                         preview = content[:200].replace("\n", "\\n")
-                        print(f"  - 文件预览: {preview}...")
+                        print(f"  - File preview: {preview}...")
                         return None
         except Exception as e:
             print(f"Load failed {path}: {e}")
@@ -4337,30 +4377,30 @@ class ConfigManager:
 
     @staticmethod
     def is_jsonc_file(path: Path) -> bool:
-        """检查文件是否为 JSONC 格式（包含注释）"""
+        """Check if the file is in JSONC format (contains comments)"""
         try:
             if path.exists():
                 with open(path, "r", encoding="utf-8") as f:
                     content = f.read()
-                # 尝试直接解析，如果失败说明可能有注释
+                # Try direct parsing; if it fails, comments may be present
                 try:
                     json.loads(content)
-                    return False  # 标准 JSON
+                    return False  # Standard JSON
                 except json.JSONDecodeError:
-                    return True  # 可能是 JSONC
+                    return True  # Likely JSONC
         except Exception:
             pass
         return False
 
     @staticmethod
     def has_jsonc_comments(path: Path) -> bool:
-        """检查文件是否包含 JSONC 注释（// 或 /* */）"""
+        """Check if the file contains JSONC comments (// or /* */)"""
         try:
             if path.exists():
                 with open(path, "r", encoding="utf-8") as f:
                     content = f.read()
-                # 检查是否包含注释标记（简单检测）
-                # 需要排除字符串内的 // 和 /*
+                # Check for comment markers (simple detection)
+                # Exclude // and /* inside strings
                 in_string = False
                 escape_next = False
                 i = 0
@@ -4379,7 +4419,7 @@ class ConfigManager:
                         i += 1
                         continue
                     if not in_string:
-                        # 检测 // 或 /*
+                        # Detect // or /*
                         if char == "/" and i + 1 < len(content):
                             next_char = content[i + 1]
                             if next_char == "/" or next_char == "*":
@@ -4391,7 +4431,7 @@ class ConfigManager:
 
     @staticmethod
     def extract_jsonc_comments(content: str) -> List[str]:
-        """提取 JSONC 注释内容（不含字符串内的注释标记）"""
+        """Extract JSONC comment content (excluding comment markers inside strings)"""
         comments: List[str] = []
         in_string = False
         escape_next = False
@@ -4475,7 +4515,7 @@ class ConfigManager:
 
     @staticmethod
     def _jsonc_build_value_ranges(content: str) -> Dict[Tuple[Any, ...], Tuple[int, int]]:
-        """构建 JSONC 值区间映射：path(tuple) -> (start, end)"""
+        """Build JSONC value range mapping: path(tuple) -> (start, end)"""
         ranges: Dict[Tuple[Any, ...], Tuple[int, int]] = {}
         n = len(content)
 
@@ -4549,7 +4589,7 @@ class ConfigManager:
         end = parse_value(0, tuple())
         end = ConfigManager._jsonc_skip_ws_and_comments(content, end)
         if end != n:
-            # 允许末尾空白
+            # Allow trailing whitespace
             tail = content[end:]
             if tail.strip():
                 raise ValueError("Trailing non-whitespace content in JSONC")
@@ -4562,7 +4602,7 @@ class ConfigManager:
         path: Tuple[Any, ...],
         out_changes: List[Tuple[Tuple[Any, ...], Any]],
     ) -> bool:
-        """收集叶子变更；若出现结构变化返回 False"""
+        """Collect leaf changes; return False if structural changes occur"""
         if isinstance(old_value, dict) and isinstance(new_value, dict):
             if set(old_value.keys()) != set(new_value.keys()):
                 return False
@@ -4589,7 +4629,7 @@ class ConfigManager:
 
     @staticmethod
     def patch_jsonc_in_place(original_content: str, old_data: Any, new_data: Any) -> Optional[str]:
-        """在无结构变化时，仅就地替换叶子值，尽量保留原注释和格式"""
+        """When no structural changes occur, replace leaf values in-place while preserving original comments and formatting as much as possible"""
         if old_data is None:
             return None
 
@@ -4613,7 +4653,7 @@ class ConfigManager:
             new_text = json.dumps(new_value, ensure_ascii=False)
             replacements.append((start, end, new_text))
 
-        # 逆序替换，避免区间位移
+        # Reverse-order replacement to avoid interval shifting
         patched = original_content
         for start, end, text in sorted(replacements, key=lambda x: x[0], reverse=True):
             patched = patched[:start] + text + patched[end:]
@@ -4622,27 +4662,27 @@ class ConfigManager:
     @staticmethod
     def save_json(path: Path, data: Dict, backup_manager=None) -> Tuple[bool, bool]:
         """
-        保存为标准 JSON 格式
+        Save in standard JSON format
 
-        注意：如果原文件是 JSONC 格式（带注释），保存后注释会丢失。
-        会自动检测并备份 JSONC 文件。
+        Note: If the original file is JSONC (with comments), comments will be lost after saving.
+        JSONC files are automatically backed up.
 
         Args:
-            path: 保存路径
-            data: 要保存的数据
-            backup_manager: 备份管理器实例（用于自动备份 JSONC 文件）
+            path: Save path
+            data: Data to save
+            backup_manager: Backup manager instance (used for automatic JSONC backup)
 
         Returns:
-            Tuple[bool, bool]: (保存是否成功, 是否为 JSONC 文件且注释已丢失)
+            Tuple[bool, bool]: (save success, is JSONC file with lost comments)
         """
         jsonc_warning = False
         jsonc_comments: List[str] = []
         try:
-            # 保存前自动备份当前文件
+            # Automatically back up current file before saving
             if backup_manager and path.exists():
                 backup_manager.backup(path, tag="before-save")
 
-            # 检测是否为 JSONC 文件（包含注释）
+            # Detect if file is JSONC (contains comments)
             original_content = ""
             original_data = None
             if path.exists() and ConfigManager.has_jsonc_comments(path):
@@ -4650,31 +4690,31 @@ class ConfigManager:
                     original_content = f.read()
                 jsonc_comments = ConfigManager.extract_jsonc_comments(original_content)
                 original_data = ConfigManager.load_json(path)
-                # 自动备份 JSONC 文件
+                # Automatically back up JSONC file
                 if backup_manager:
                     backup_manager.backup(path, tag="jsonc-auto")
 
-            # 如果是 oh-my-opencode 配置文件，自动添加 $schema 字段
+            # Automatically add $schema field for oh-my-opencode config files
             if "oh-my-opencode" in str(path):
-                # 创建新的数据副本，避免修改原始数据
+                # Create a new data copy to avoid modifying the original
                 data_to_save = data.copy()
-                # 添加 $schema 字段到最前面
+                # Add $schema field at the beginning
                 schema_url = "https://raw.githubusercontent.com/code-yeongyu/oh-my-opencode/master/assets/oh-my-opencode.schema.json"
-                # 使用 OrderedDict 确保 $schema 在最前面
+                # Use OrderedDict to ensure $schema is first
                 from collections import OrderedDict
 
                 ordered_data = OrderedDict()
                 ordered_data["$schema"] = schema_url
-                # 添加其他字段
+                # Add other fields
                 for key, value in data_to_save.items():
-                    if key != "$schema":  # 避免重复
+                    if key != "$schema":  # Avoid duplicates
                         ordered_data[key] = value
                 data_to_save = ordered_data
             else:
                 data_to_save = data
 
             path.parent.mkdir(parents=True, exist_ok=True)
-            # 优先尝试“就地补丁”，尽量保留注释与原格式
+            # Prefer in-place patching to preserve comments and original formatting
             if original_content and original_data is not None:
                 patched_text = ConfigManager.patch_jsonc_in_place(
                     original_content, original_data, data_to_save
@@ -4684,10 +4724,10 @@ class ConfigManager:
                         f.write(patched_text)
                     return True, False
 
-            # 无法就地补丁时回退完整重写
+            # Fall back to full rewrite when in-place patching is impossible
             jsonc_warning = bool(jsonc_comments)
             json_text = json.dumps(data_to_save, indent=2, ensure_ascii=False)
-            # JSONC 文件中的注释按注释块保留到文件头，避免“完全丢失”
+            # Preserve JSONC comments as comment blocks at the top of the file to avoid "complete loss"
             if jsonc_comments:
                 header_lines = [
                     "/*",
@@ -4712,14 +4752,14 @@ class ConfigManager:
 
 
 class BackupManager:
-    """备份管理器"""
+    """Backup Manager"""
 
     def __init__(self):
         self.backup_dir = ConfigPaths.get_backup_dir()
         self.backup_dir.mkdir(parents=True, exist_ok=True)
 
     def backup(self, config_path: Path, tag: str = "auto") -> Optional[Path]:
-        """创建配置文件备份，支持自定义标签"""
+        """Create a backup of the config file, supporting custom tags"""
         try:
             if not config_path.exists():
                 return None
@@ -4735,7 +4775,7 @@ class BackupManager:
     def backup_data(
         self, config_path: Path, data: Dict, tag: str = "memory"
     ) -> Optional[Path]:
-        """备份当前内存态配置（不依赖磁盘内容）"""
+        """Backup current in-memory config (independent of disk content)"""
         try:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             backup_name = f"{config_path.stem}.{timestamp}.{tag}.bak"
@@ -4749,7 +4789,7 @@ class BackupManager:
 
     @staticmethod
     def file_hash(path: Path) -> Optional[str]:
-        """计算文件哈希，用于检测外部修改"""
+        """Compute file hash for detecting external modifications"""
         try:
             if not path.exists():
                 return None
@@ -4761,7 +4801,7 @@ class BackupManager:
             return None
 
     def list_backups(self, config_name: Optional[str] = None) -> List[Dict]:
-        """列出所有备份文件，按时间倒序"""
+        """List all backup files, sorted by time in descending order"""
         try:
             backups = []
             for f in self.backup_dir.glob("*.bak"):
@@ -4787,7 +4827,7 @@ class BackupManager:
             return []
 
     def restore(self, backup_path: Path, target_path: Path) -> bool:
-        """从备份恢复配置"""
+        """Restore config from backup"""
         try:
             if not backup_path.exists():
                 return False
@@ -4799,7 +4839,7 @@ class BackupManager:
             return False
 
     def delete_backup(self, backup_path: Path) -> bool:
-        """删除指定备份"""
+        """Delete specified backup"""
         try:
             if backup_path.exists():
                 backup_path.unlink()
@@ -4810,28 +4850,28 @@ class BackupManager:
             return False
 
 
-# ==================== CLI 导出模块 ====================
+# ==================== CLI Export Module ====================
 class CLIConfigWriter:
-    """CLI 配置写入器 - 原子写入配置文件"""
+    """CLI Configuration Writer — Atomic write of configuration files"""
 
     @staticmethod
     def get_claude_dir() -> Path:
-        """获取 Claude 配置目录 (~/.claude/)"""
+        """Get Claude configuration directory (~/.claude/)"""
         return Path.home() / ".claude"
 
     @staticmethod
     def get_codex_dir() -> Path:
-        """获取 Codex 配置目录 (~/.codex/)"""
+        """Get Codex configuration directory (~/.codex/)"""
         return Path.home() / ".codex"
 
     @staticmethod
     def get_gemini_dir() -> Path:
-        """获取 Gemini 配置目录 (~/.gemini/)"""
+        """Get Gemini configuration directory (~/.gemini/)"""
         return Path.home() / ".gemini"
 
     @staticmethod
     def get_cli_dir(cli_type: str) -> Path:
-        """根据 CLI 类型获取配置目录"""
+        """Get configuration directory based on CLI type"""
         if cli_type == "claude":
             return CLIConfigWriter.get_claude_dir()
         elif cli_type == "codex":
@@ -4842,32 +4882,32 @@ class CLIConfigWriter:
             raise ValueError(f"Unknown CLI type: {cli_type}")
 
     def atomic_write_json(self, path: Path, data: Dict) -> None:
-        """原子写入 JSON 文件
+        """Atomically write a JSON file
 
-        1. 写入临时文件 (path.tmp.timestamp)
-        2. 验证 JSON 格式
-        3. 重命名替换原文件
+        1. Write to a temporary file (path.tmp.timestamp)
+        2. Validate JSON format
+        3. Atomically replace the original file via rename
 
         Raises:
-            ConfigWriteError: 写入失败时抛出
+            ConfigWriteError: Raised if writing fails
         """
-        # 确保父目录存在
+        # Ensure parent directories exist
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        # 生成临时文件路径
+        # Generate temporary file path
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         temp_path = path.parent / f"{path.name}.tmp.{timestamp}"
 
         try:
-            # 写入临时文件
+            # Write to temporary file
             with open(temp_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=2, ensure_ascii=False)
 
-            # 验证写入的 JSON 格式
+            # Validate written JSON format
             with open(temp_path, "r", encoding="utf-8") as f:
                 json.load(f)
 
-            # 原子替换（Windows 需要先删除目标文件）
+            # Atomic replacement (on Windows, delete target file first)
             if sys.platform == "win32" and path.exists():
                 path.unlink()
             temp_path.rename(path)
@@ -4875,31 +4915,31 @@ class CLIConfigWriter:
         except json.JSONDecodeError as e:
             if temp_path.exists():
                 temp_path.unlink()
-            raise ConfigWriteError(path, f"JSON 格式验证失败: {e}")
+            raise ConfigWriteError(path, f"JSON format validation failed: {e}")
         except Exception as e:
             if temp_path.exists():
                 temp_path.unlink()
             raise ConfigWriteError(path, str(e))
 
     def atomic_write_text(self, path: Path, content: str) -> None:
-        """原子写入文本文件 (用于 TOML/.env)
+        """Atomically write a text file (for TOML/.env)
 
         Raises:
-            ConfigWriteError: 写入失败时抛出
+            ConfigWriteError: Raised if writing fails
         """
-        # 确保父目录存在
+        # Ensure parent directories exist
         path.parent.mkdir(parents=True, exist_ok=True)
 
-        # 生成临时文件路径
+        # Generate temporary file path
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         temp_path = path.parent / f"{path.name}.tmp.{timestamp}"
 
         try:
-            # 写入临时文件
+            # Write to temporary file
             with open(temp_path, "w", encoding="utf-8") as f:
                 f.write(content)
 
-            # 原子替换
+            # Atomic replacement
             if sys.platform == "win32" and path.exists():
                 path.unlink()
             temp_path.rename(path)
@@ -4910,24 +4950,24 @@ class CLIConfigWriter:
             raise ConfigWriteError(path, str(e))
 
     def set_file_permissions(self, path: Path, mode: int = 0o600) -> None:
-        """设置文件权限 (Unix only)
+        """Set file permissions (Unix only)
 
         Args:
-            path: 文件路径
-            mode: 权限模式，默认 600 (仅所有者可读写)
+            path: File path
+            mode: Permission mode, default 600 (owner read/write only)
         """
         if sys.platform != "win32" and path.exists():
             try:
                 path.chmod(mode)
             except Exception as e:
-                print(f"设置文件权限失败 ({path}): {e}")
+                print(f"Failed to set file permissions ({path}): {e}")
 
     def write_claude_settings(self, config: Dict, merge: bool = True) -> None:
-        """写入 Claude settings.json
+        """Write to Claude settings.json
 
         Args:
-            config: 要写入的配置（包含 env 字段）
-            merge: 是否与现有配置合并 (保留非 env 字段)
+            config: Configuration to write (must include 'env' field)
+            merge: Whether to merge with existing config (preserving non-env fields)
         """
         settings_path = self.get_claude_dir() / "settings.json"
 
@@ -4935,26 +4975,26 @@ class CLIConfigWriter:
             try:
                 with open(settings_path, "r", encoding="utf-8") as f:
                     existing = json.load(f)
-                # 合并配置：保留现有字段，更新 env
+                # Merge config: preserve existing fields, update only 'env'
                 existing["env"] = config.get("env", {})
                 config = existing
             except (json.JSONDecodeError, Exception):
-                # 现有文件无效，直接覆盖
+                # Existing file is invalid; overwrite directly
                 pass
 
         self.atomic_write_json(settings_path, config)
 
     def write_codex_auth(self, auth: Dict) -> None:
-        """写入 Codex auth.json"""
+        """Write Codex auth.json"""
         auth_path = self.get_codex_dir() / "auth.json"
         self.atomic_write_json(auth_path, auth)
 
     def write_codex_config(self, config_toml: str, merge: bool = True) -> None:
-        """写入 Codex config.toml
+        """Write Codex config.toml
 
         Args:
-            config_toml: TOML 格式配置字符串
-            merge: 是否保留现有的 MCP 配置等
+            config_toml: TOML-formatted configuration string
+            merge: Whether to retain existing MCP configuration, etc.
         """
         config_path = self.get_codex_dir() / "config.toml"
 
@@ -4962,7 +5002,7 @@ class CLIConfigWriter:
             try:
                 with open(config_path, "r", encoding="utf-8") as f:
                     existing_content = f.read()
-                # 简单合并：保留 [mcp] 段
+                # Simple merge: retain [mcp] section
                 mcp_section = self._extract_toml_section(existing_content, "mcp")
                 if mcp_section:
                     config_toml = config_toml.rstrip() + "\n\n" + mcp_section
@@ -4972,7 +5012,7 @@ class CLIConfigWriter:
         self.atomic_write_text(config_path, config_toml)
 
     def _extract_toml_section(self, content: str, section_name: str) -> Optional[str]:
-        """从 TOML 内容中提取指定段落"""
+        """Extract specified section from TOML content"""
         lines = content.split("\n")
         result = []
         in_section = False
@@ -4992,27 +5032,27 @@ class CLIConfigWriter:
         return "\n".join(result) if result else None
 
     def write_gemini_env(self, env_map: Dict[str, str]) -> None:
-        """写入 Gemini .env 文件
+        """Write Gemini .env file
 
-        格式: KEY=VALUE (每行一个)
+        Format: KEY=VALUE (one per line)
         """
         env_path = self.get_gemini_dir() / ".env"
 
-        # 生成 .env 内容
+        # Generate .env content
         lines = [f"{key}={value}" for key, value in env_map.items()]
         content = "\n".join(lines) + "\n"
 
         self.atomic_write_text(env_path, content)
 
-        # 设置文件权限 (Unix: 600)
+        # Set file permissions (Unix: 600)
         self.set_file_permissions(env_path, 0o600)
 
     def write_gemini_settings(self, security_config: Dict, merge: bool = True) -> None:
-        """写入 Gemini settings.json
+        """Write Gemini settings.json
 
         Args:
-            security_config: security.auth.selectedType 配置
-            merge: 是否保留现有的 mcpServers 等字段
+            security_config: security.auth.selectedType configuration
+            merge: Whether to retain existing mcpServers and other fields
         """
         settings_path = self.get_gemini_dir() / "settings.json"
 
@@ -5022,11 +5062,11 @@ class CLIConfigWriter:
             try:
                 with open(settings_path, "r", encoding="utf-8") as f:
                     existing = json.load(f)
-                # 合并配置：保留 mcpServers 等字段
+                # Merge configuration: retain mcpServers and other fields
                 for key, value in existing.items():
                     if key != "security":
                         config[key] = value
-                # 深度合并 security 字段
+                # Deep merge security fields
                 if "security" in existing:
                     existing_security = existing["security"]
                     new_security = config.get("security", {})
@@ -5041,7 +5081,7 @@ class CLIConfigWriter:
 
 
 class CLIBackupManager:
-    """CLI 配置备份管理器"""
+    """CLI configuration backup manager"""
 
     BACKUP_DIR = Path.home() / ".opencode-backup"
     MAX_BACKUPS = 5
@@ -5051,28 +5091,28 @@ class CLIBackupManager:
         self.backup_dir.mkdir(parents=True, exist_ok=True)
 
     def create_backup(self, cli_type: str) -> Optional[Path]:
-        """创建指定 CLI 工具的配置备份
+        """Create a configuration backup for the specified CLI tool.
 
         Args:
             cli_type: "claude" | "codex" | "gemini"
 
         Returns:
-            备份目录路径，如 ~/.opencode-backup/claude_20250119_143052/
+            Backup directory path, e.g., ~/.opencode-backup/claude_20250119_143052/
 
         Raises:
-            BackupError: 备份失败时抛出
+            BackupError: Raised if backup fails.
         """
         try:
             cli_dir = CLIConfigWriter.get_cli_dir(cli_type)
             if not cli_dir.exists():
                 return None
 
-            # 创建备份目录
+            # Create backup directory
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             backup_path = self.backup_dir / f"{cli_type}_{timestamp}"
             backup_path.mkdir(parents=True, exist_ok=True)
 
-            # 复制所有配置文件
+            # Copy all configuration files
             files_backed_up = []
             for item in cli_dir.iterdir():
                 if item.is_file():
@@ -5081,11 +5121,11 @@ class CLIBackupManager:
                     files_backed_up.append(item.name)
 
             if not files_backed_up:
-                # 没有文件需要备份，删除空目录
+                # No files need backup; remove empty directory
                 backup_path.rmdir()
                 return None
 
-            # 清理旧备份
+            # Clean up old backups
             self.cleanup_old_backups(cli_type)
 
             return backup_path
@@ -5094,29 +5134,29 @@ class CLIBackupManager:
             raise BackupError(cli_type, str(e))
 
     def restore_backup(self, backup_path: Path, cli_type: str) -> bool:
-        """从备份恢复配置
+        """Restore configuration from a backup.
 
         Args:
-            backup_path: 备份目录路径
-            cli_type: CLI 类型
+            backup_path: Backup directory path
+            cli_type: CLI type
 
         Returns:
-            是否恢复成功
+            Whether restoration succeeded
 
         Raises:
-            RestoreError: 恢复失败时抛出
+            RestoreError: Raised if restoration fails.
         """
         try:
             if not backup_path.exists():
-                raise RestoreError(backup_path, "备份目录不存在")
+                raise RestoreError(backup_path, "Backup directory does not exist")
 
             cli_dir = CLIConfigWriter.get_cli_dir(cli_type)
             cli_dir.mkdir(parents=True, exist_ok=True)
 
-            # 先备份当前配置
+            # First, back up current configuration
             self.create_backup(cli_type)
 
-            # 恢复备份文件
+            # Restore backup files
             for item in backup_path.iterdir():
                 if item.is_file():
                     dest = cli_dir / item.name
@@ -5130,13 +5170,13 @@ class CLIBackupManager:
             raise RestoreError(backup_path, str(e))
 
     def list_backups(self, cli_type: str) -> List[BackupInfo]:
-        """列出指定 CLI 工具的所有备份
+        """List all backups for the specified CLI tool.
 
         Args:
-            cli_type: CLI 类型
+            cli_type: CLI type
 
         Returns:
-            备份信息列表，按时间倒序
+            List of backup info, sorted by time in descending order.
         """
         backups = []
         prefix = f"{cli_type}_"
@@ -5144,14 +5184,14 @@ class CLIBackupManager:
         try:
             for item in self.backup_dir.iterdir():
                 if item.is_dir() and item.name.startswith(prefix):
-                    # 解析时间戳
+                    # Parse timestamp
                     timestamp_str = item.name[len(prefix) :]
                     try:
                         created_at = datetime.strptime(timestamp_str, "%Y%m%d_%H%M%S")
                     except ValueError:
                         continue
 
-                    # 获取备份文件列表
+                    # Get backup file list
                     files = [f.name for f in item.iterdir() if f.is_file()]
 
                     backups.append(
@@ -5163,42 +5203,42 @@ class CLIBackupManager:
                         )
                     )
 
-            # 按时间倒序排序
+            # Sort by time in descending order
             backups.sort(key=lambda x: x.created_at, reverse=True)
 
         except Exception as e:
-            print(f"列出备份失败: {e}")
+            print(f"Failed to list backups: {e}")
 
         return backups
 
     def cleanup_old_backups(self, cli_type: str) -> None:
-        """清理旧备份，保留最近 MAX_BACKUPS 个
+        """Clean up old backups, keeping only the most recent MAX_BACKUPS.
 
         Args:
-            cli_type: CLI 类型
+            cli_type: CLI type
         """
         backups = self.list_backups(cli_type)
 
-        # 删除超出限制的旧备份
+        # Delete old backups exceeding the limit
         for backup in backups[self.MAX_BACKUPS :]:
             try:
                 shutil.rmtree(backup.path)
             except Exception as e:
-                print(f"删除旧备份失败 ({backup.path}): {e}")
+                print(f"Failed to delete old backup ({backup.path}): {e}")
 
 
 class CLIConfigGenerator:
-    """CLI 配置生成器 - 将 OpenCode 配置转换为各 CLI 工具格式"""
+    """CLI configuration generator - Convert OpenCode configuration to various CLI tool formats"""
 
     def generate_claude_config(self, provider: Dict, model: str = None) -> Dict:
-        """生成 Claude Code settings.json 配置
+        """Generate Claude Code settings.json configuration.
 
         Args:
-            provider: OpenCode Provider 配置，包含 baseURL 和 apiKey
-            model: 默认模型 ID，如果为 None 或空字符串则不包含 ANTHROPIC_MODEL
+            provider: OpenCode Provider configuration, containing baseURL and apiKey
+            model: Default model ID; if None or empty string, ANTHROPIC_MODEL is omitted
 
         Returns:
-            Claude settings.json 配置字典
+            Claude settings.json configuration dictionary
         """
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
@@ -5212,11 +5252,11 @@ class CLIConfigGenerator:
             "ANTHROPIC_AUTH_TOKEN": api_key,
         }
 
-        # 仅当 model 有值时才添加
+        # Add only when model has a value
         if model:
             env["ANTHROPIC_MODEL"] = model
 
-        # 添加模型映射（如果有）
+        # Add model mapping (if available)
         model_mappings = provider.get("modelMappings", {})
         if model_mappings.get("haiku"):
             env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = model_mappings["haiku"]
@@ -5228,13 +5268,13 @@ class CLIConfigGenerator:
         return {"env": env}
 
     def generate_codex_auth(self, provider: Dict) -> Dict:
-        """生成 Codex auth.json 配置
+        """Generate Codex auth.json configuration.
 
         Args:
-            provider: OpenCode Provider 配置
+            provider: OpenCode Provider configuration
 
         Returns:
-            Codex auth.json 配置字典
+            Codex auth.json configuration dictionary
         """
         api_key = provider.get("apiKey", "") or provider.get("options", {}).get(
             "apiKey", ""
@@ -5242,20 +5282,20 @@ class CLIConfigGenerator:
         return {"OPENAI_API_KEY": api_key}
 
     def generate_codex_config(self, provider: Dict, model: str) -> str:
-        """生成 Codex config.toml 配置
+        """Generate Codex config.toml configuration.
 
         Args:
-            provider: OpenCode Provider 配置
-            model: 默认模型 ID
+            provider: OpenCode Provider configuration
+            model: Default model ID
 
         Returns:
-            TOML 格式配置字符串
+            TOML-formatted configuration string
         """
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
         )
 
-        # 确保 base_url 以 /v1 结尾
+        # Ensure base_url ends with /v1
         if base_url and not base_url.rstrip("/").endswith("/v1"):
             base_url = base_url.rstrip("/") + "/v1"
 
@@ -5277,14 +5317,14 @@ class CLIConfigGenerator:
         return "\n".join(lines) + "\n"
 
     def generate_gemini_env(self, provider: Dict, model: str) -> Dict[str, str]:
-        """生成 Gemini .env 配置
+        """Generate Gemini .env configuration
 
         Args:
-            provider: OpenCode Provider 配置
-            model: 默认模型 ID
+            provider: OpenCode Provider configuration
+            model: Default model ID
 
         Returns:
-            环境变量字典
+            Dictionary of environment variables
         """
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
@@ -5300,19 +5340,19 @@ class CLIConfigGenerator:
         }
 
     def generate_gemini_settings(self, auth_type: str = "gemini-api-key") -> Dict:
-        """生成 Gemini settings.json 中的 security 配置
+        """Generate security configuration for Gemini settings.json
 
         Args:
-            auth_type: 认证类型，默认 "gemini-api-key"
+            auth_type: Authentication type, default "gemini-api-key"
 
         Returns:
-            security 配置字典
+            security configuration dictionary
         """
         return {"security": {"auth": {"selectedType": auth_type}}}
 
 
 class CLIExportManager:
-    """CLI 工具导出管理器"""
+    """CLI Tool Export Manager"""
 
     def __init__(self):
         self.config_generator = CLIConfigGenerator()
@@ -5320,10 +5360,10 @@ class CLIExportManager:
         self.backup_manager = CLIBackupManager()
 
     def detect_cli_tools(self) -> Dict[str, CLIToolStatus]:
-        """检测已安装的 CLI 工具
+        """Detect installed CLI tools
 
         Returns:
-            {cli_type: CLIToolStatus} 字典
+            Dictionary {cli_type: CLIToolStatus}
         """
         result = {}
 
@@ -5331,7 +5371,7 @@ class CLIExportManager:
             cli_dir = CLIConfigWriter.get_cli_dir(cli_type)
             installed = cli_dir.exists()
 
-            # 检查是否有配置文件
+            # Check if configuration file exists
             has_config = False
             if installed:
                 if cli_type == "claude":
@@ -5350,16 +5390,16 @@ class CLIExportManager:
                 installed=installed,
                 config_dir=cli_dir if installed else None,
                 has_config=has_config,
-                version=None,  # 版本检测暂不实现
+                version=None,  # Version detection not yet implemented
             )
 
         return result
 
     def validate_provider(self, provider: Dict) -> ValidationResult:
-        """验证 Provider 配置完整性
+        """Validate Provider configuration completeness
 
         Args:
-            provider: OpenCode Provider 配置
+            provider: OpenCode Provider configuration
 
         Returns:
             ValidationResult
@@ -5367,35 +5407,35 @@ class CLIExportManager:
         errors = []
         warnings = []
 
-        # 检查 baseURL
+        # Check baseURL
         base_url = provider.get("baseURL", "") or provider.get("options", {}).get(
             "baseURL", ""
         )
         if not base_url or not base_url.strip():
-            errors.append("缺少 API 地址 (baseURL)")
+            errors.append("Missing API URL (baseURL)")
 
-        # 检查 apiKey
+        # Check apiKey
         api_key = provider.get("apiKey", "") or provider.get("options", {}).get(
             "apiKey", ""
         )
         if not api_key or not api_key.strip():
-            errors.append("缺少 API 密钥 (apiKey)")
+            errors.append("Missing API Key (apiKey)")
 
-        # 检查 Model 配置
+        # Check Model configuration
         models = provider.get("models", {})
         if not models:
-            warnings.append("未配置任何模型")
+            warnings.append("No models configured")
 
         if errors:
             return ValidationResult.failure(errors, warnings)
         return ValidationResult(valid=True, errors=[], warnings=warnings)
 
     def export_to_claude(self, provider: Dict, model: str) -> ExportResult:
-        """导出到 Claude Code
+        """Export to Claude Code
 
         Args:
-            provider: OpenCode Provider 配置
-            model: 默认模型 ID
+            provider: OpenCode Provider configuration
+            model: Default model ID
 
         Returns:
             ExportResult
@@ -5404,18 +5444,18 @@ class CLIExportManager:
         backup_path = None
 
         try:
-            # 验证 Provider
+            # Validate Provider
             validation = self.validate_provider(provider)
             if not validation.valid:
                 return ExportResult.fail(cli_type, "; ".join(validation.errors))
 
-            # 创建备份
+            # Create backup
             backup_path = self.backup_manager.create_backup(cli_type)
 
-            # 生成配置
+            # Generate configuration
             config = self.config_generator.generate_claude_config(provider, model)
 
-            # 写入配置
+            # Write configuration
             self.config_writer.write_claude_settings(config)
 
             settings_path = CLIConfigWriter.get_claude_dir() / "settings.json"
@@ -5424,14 +5464,14 @@ class CLIExportManager:
         except CLIExportError as e:
             return ExportResult.fail(cli_type, str(e), backup_path)
         except Exception as e:
-            return ExportResult.fail(cli_type, f"导出失败: {e}", backup_path)
+            return ExportResult.fail(cli_type, f"Export failed: {e}", backup_path)
 
     def export_to_codex(self, provider: Dict, model: str) -> ExportResult:
-        """导出到 Codex CLI
+        """Export to Codex CLI
 
         Args:
-            provider: OpenCode Provider 配置
-            model: 默认模型 ID
+            provider: OpenCode Provider configuration
+            model: Default model ID
 
         Returns:
             ExportResult
@@ -5440,19 +5480,19 @@ class CLIExportManager:
         backup_path = None
 
         try:
-            # 验证 Provider
+            # Validate Provider
             validation = self.validate_provider(provider)
             if not validation.valid:
                 return ExportResult.fail(cli_type, "; ".join(validation.errors))
 
-            # 创建备份
+            # Create backup
             backup_path = self.backup_manager.create_backup(cli_type)
 
-            # 生成配置
+            # Generate configuration
             auth = self.config_generator.generate_codex_auth(provider)
             config_toml = self.config_generator.generate_codex_config(provider, model)
 
-            # 写入配置
+            # Write configuration
             self.config_writer.write_codex_auth(auth)
             self.config_writer.write_codex_config(config_toml)
 
@@ -5466,14 +5506,14 @@ class CLIExportManager:
         except CLIExportError as e:
             return ExportResult.fail(cli_type, str(e), backup_path)
         except Exception as e:
-            return ExportResult.fail(cli_type, f"导出失败: {e}", backup_path)
+            return ExportResult.fail(cli_type, f"Export failed: {e}", backup_path)
 
     def export_to_gemini(self, provider: Dict, model: str) -> ExportResult:
-        """导出到 Gemini CLI
+        """Export to Gemini CLI
 
         Args:
-            provider: OpenCode Provider 配置
-            model: 默认模型 ID
+            provider: OpenCode Provider configuration
+            model: Default model ID
 
         Returns:
             ExportResult
@@ -5482,19 +5522,19 @@ class CLIExportManager:
         backup_path = None
 
         try:
-            # 验证 Provider
+            # Validate Provider
             validation = self.validate_provider(provider)
             if not validation.valid:
                 return ExportResult.fail(cli_type, "; ".join(validation.errors))
 
-            # 创建备份
+            # Create backup
             backup_path = self.backup_manager.create_backup(cli_type)
 
-            # 生成配置
+            # Generate configuration
             env_map = self.config_generator.generate_gemini_env(provider, model)
             settings = self.config_generator.generate_gemini_settings()
 
-            # 写入配置
+            # Write configuration
             self.config_writer.write_gemini_env(env_map)
             self.config_writer.write_gemini_settings(settings)
 
@@ -5508,17 +5548,17 @@ class CLIExportManager:
         except CLIExportError as e:
             return ExportResult.fail(cli_type, str(e), backup_path)
         except Exception as e:
-            return ExportResult.fail(cli_type, f"导出失败: {e}", backup_path)
+            return ExportResult.fail(cli_type, f"Export failed: {e}", backup_path)
 
     def batch_export(
         self, provider: Dict, models: Dict[str, str], targets: List[str]
     ) -> BatchExportResult:
-        """批量导出到多个 CLI 工具
+        """Batch export to multiple CLI tools
 
         Args:
-            provider: OpenCode Provider 配置
-            models: {cli_type: model_id} 字典
-            targets: 要导出的 CLI 类型列表
+            provider: OpenCode Provider configuration
+            models: Dictionary {cli_type: model_id}
+            targets: List of CLI types to export to
 
         Returns:
             BatchExportResult
@@ -5536,9 +5576,9 @@ class CLIExportManager:
                 elif cli_type == "gemini":
                     result = self.export_to_gemini(provider, model)
                 else:
-                    result = ExportResult.fail(cli_type, f"未知的 CLI 类型: {cli_type}")
+                    result = ExportResult.fail(cli_type, f"Unknown CLI type: {cli_type}")
             except Exception as e:
-                result = ExportResult.fail(cli_type, f"导出异常: {e}")
+                result = ExportResult.fail(cli_type, f"Export exception: {e}")
 
             results.append(result)
 
@@ -5550,10 +5590,10 @@ class CLIExportManager:
         )
 
     def validate_exported_config(self, cli_type: str) -> ValidationResult:
-        """验证导出后的配置
+        """Validate exported configuration
 
         Args:
-            cli_type: CLI 类型
+            cli_type: CLI type
 
         Returns:
             ValidationResult
@@ -5566,83 +5606,83 @@ class CLIExportManager:
         if cli_type == "claude":
             settings_path = cli_dir / "settings.json"
             if not settings_path.exists():
-                errors.append("settings.json 文件不存在")
+                errors.append("settings.json file does not exist")
             else:
                 try:
                     with open(settings_path, "r", encoding="utf-8") as f:
                         config = json.load(f)
                     if "env" not in config:
-                        errors.append("settings.json 缺少 env 字段")
+                        errors.append("settings.json missing 'env' field")
                     else:
                         env = config["env"]
                         if "ANTHROPIC_BASE_URL" not in env:
-                            errors.append("缺少 ANTHROPIC_BASE_URL")
+                            errors.append("Missing ANTHROPIC_BASE_URL")
                         if "ANTHROPIC_AUTH_TOKEN" not in env:
-                            errors.append("缺少 ANTHROPIC_AUTH_TOKEN")
+                            errors.append("Missing ANTHROPIC_AUTH_TOKEN")
                 except json.JSONDecodeError as e:
-                    errors.append(f"settings.json 格式错误: {e}")
+                    errors.append(f"settings.json format error: {e}")
                 except Exception as e:
-                    errors.append(f"读取 settings.json 失败: {e}")
+                    errors.append(f"Failed to read settings.json: {e}")
 
         elif cli_type == "codex":
             auth_path = cli_dir / "auth.json"
             config_path = cli_dir / "config.toml"
 
             if not auth_path.exists():
-                errors.append("auth.json 文件不存在")
+                errors.append("auth.json file does not exist")
             else:
                 try:
                     with open(auth_path, "r", encoding="utf-8") as f:
                         auth = json.load(f)
                     if "OPENAI_API_KEY" not in auth:
-                        errors.append("auth.json 缺少 OPENAI_API_KEY")
+                        errors.append("auth.json missing OPENAI_API_KEY")
                 except json.JSONDecodeError as e:
-                    errors.append(f"auth.json 格式错误: {e}")
+                    errors.append(f"auth.json format error: {e}")
                 except Exception as e:
-                    errors.append(f"读取 auth.json 失败: {e}")
+                    errors.append(f"Failed to read auth.json: {e}")
 
             if not config_path.exists():
-                errors.append("config.toml 文件不存在")
+                errors.append("config.toml file does not exist")
             else:
                 try:
                     with open(config_path, "r", encoding="utf-8") as f:
                         content = f.read()
                     if "model_provider" not in content:
-                        errors.append("config.toml 缺少 model_provider")
+                        errors.append("config.toml missing model_provider")
                     if "model =" not in content:
-                        errors.append("config.toml 缺少 model")
+                        errors.append("config.toml missing model")
                 except Exception as e:
-                    errors.append(f"读取 config.toml 失败: {e}")
+                    errors.append(f"Failed to read config.toml: {e}")
 
         elif cli_type == "gemini":
             env_path = cli_dir / ".env"
             settings_path = cli_dir / "settings.json"
 
             if not env_path.exists():
-                errors.append(".env 文件不存在")
+                errors.append(".env file does not exist")
             else:
                 try:
                     with open(env_path, "r", encoding="utf-8") as f:
                         content = f.read()
                     if "GEMINI_API_KEY" not in content:
-                        errors.append(".env 缺少 GEMINI_API_KEY")
+                        errors.append(".env is missing GEMINI_API_KEY")
                     if "GOOGLE_GEMINI_BASE_URL" not in content:
-                        errors.append(".env 缺少 GOOGLE_GEMINI_BASE_URL")
+                        errors.append(".env is missing GOOGLE_GEMINI_BASE_URL")
                 except Exception as e:
-                    errors.append(f"读取 .env 失败: {e}")
+                    errors.append(f"Failed to read .env: {e}")
 
             if not settings_path.exists():
-                warnings.append("settings.json 文件不存在")
+                warnings.append("settings.json file does not exist")
             else:
                 try:
                     with open(settings_path, "r", encoding="utf-8") as f:
                         config = json.load(f)
                     if "security" not in config:
-                        warnings.append("settings.json 缺少 security 字段")
+                        warnings.append("settings.json is missing security field")
                 except json.JSONDecodeError as e:
-                    errors.append(f"settings.json 格式错误: {e}")
+                    errors.append(f"settings.json format error: {e}")
                 except Exception as e:
-                    errors.append(f"读取 settings.json 失败: {e}")
+                    errors.append(f"Failed to read settings.json: {e}")
 
         if errors:
             return ValidationResult.failure(errors, warnings)
@@ -5650,7 +5690,7 @@ class CLIExportManager:
 
 
 class ConfigValidator:
-    """配置文件验证器 - 检查 OpenCode 配置格式是否正确"""
+    """Config file validator - checks if OpenCode config format is correct"""
 
     @staticmethod
     def _is_blank(value: Any) -> bool:
@@ -5660,16 +5700,16 @@ class ConfigValidator:
             return value.strip() == ""
         return False
 
-    # Provider 必需字段
+    # Required Provider fields
     PROVIDER_REQUIRED_FIELDS = ["npm", "options"]
-    # Provider options 必需字段
+    # Required Provider options fields
     PROVIDER_OPTIONS_REQUIRED = ["baseURL", "apiKey"]
-    # Model 推荐字段
+    # Recommended Model fields
     MODEL_RECOMMENDED_FIELDS = ["name", "limit"]
-    # Oh My OpenCode 必需字段
+    # Required Oh My OpenCode fields
     OHMY_AGENT_REQUIRED_FIELDS = ["model"]
     OHMY_CATEGORY_REQUIRED_FIELDS = ["model"]
-    # 有效的 npm 包
+    # Valid npm packages
     VALID_NPM_PACKAGES = [
         "@ai-sdk/anthropic",
         "@ai-sdk/openai",
@@ -5688,58 +5728,58 @@ class ConfigValidator:
     @staticmethod
     def validate_opencode_config(config: Dict) -> List[Dict]:
         """
-        验证 OpenCode 配置文件
-        返回问题列表: [{"level": "error/warning", "path": "provider.xxx", "message": "..."}]
+        Validate OpenCode configuration file
+        Returns list of issues: [{"level": "error/warning", "path": "provider.xxx", "message": "..."}]
         """
         issues = []
 
-        # 区分 None 和空字典
+        # Distinguish None from empty dict
         if config is None:
             issues.append(
                 {
                     "level": "error",
                     "path": "root",
-                    "message": "配置文件无法解析或读取失败",
+                    "message": "Configuration file cannot be parsed or read",
                 }
             )
             return issues
 
         if not isinstance(config, dict):
             issues.append(
-                {"level": "error", "path": "root", "message": "配置根必须是对象类型"}
+                {"level": "error", "path": "root", "message": "Configuration root must be an object type"}
             )
             return issues
 
-        # 空配置降级为警告（而非错误）
+        # Treat empty config as warning (not error)
         if not config or config == {}:
             issues.append(
                 {
                     "level": "warning",
                     "path": "root",
-                    "message": "配置为空，尚未添加任何Provider",
+                    "message": "Configuration is empty; no Provider has been added yet",
                 }
             )
             return issues
 
-        # 验证 $schema
+        # Validate $schema
         schema = config.get("$schema")
         if schema != "https://opencode.ai/config.json":
             issues.append(
                 {
                     "level": "warning",
                     "path": "$schema",
-                    "message": "建议设置 $schema 为 https://opencode.ai/config.json",
+                    "message": "It is recommended to set $schema to https://opencode.ai/config.json",
                 }
             )
 
-        # 验证 provider 部分
+        # Validate provider section
         providers = config.get("provider", {})
         if not providers:
             issues.append(
                 {
                     "level": "warning",
                     "path": "provider",
-                    "message": "未配置任何 Provider",
+                    "message": "No Provider configured",
                 }
             )
         if not isinstance(providers, dict):
@@ -5747,7 +5787,7 @@ class ConfigValidator:
                 {
                     "level": "error",
                     "path": "provider",
-                    "message": "provider 必须是对象类型",
+                    "message": "provider must be an object type",
                 }
             )
             return issues
@@ -5755,25 +5795,25 @@ class ConfigValidator:
         for provider_name, provider_data in providers.items():
             provider_path = f"provider.{provider_name}"
 
-            # 检查 provider 值是否为字典
+            # Check if provider value is a dict
             if not isinstance(provider_data, dict):
                 issues.append(
                     {
                         "level": "error",
                         "path": provider_path,
-                        "message": f"Provider '{provider_name}' 的值必须是对象，当前是 {type(provider_data).__name__}",
+                        "message": f"The value of Provider '{provider_name}' must be an object, currently {type(provider_data).__name__}",
                     }
                 )
                 continue
 
-            # 检查必需字段
+            # Check required fields
             for field in ConfigValidator.PROVIDER_REQUIRED_FIELDS:
                 if field not in provider_data:
                     issues.append(
                         {
                             "level": "error",
                             "path": f"{provider_path}.{field}",
-                            "message": f"Provider '{provider_name}' 缺少必需字段 '{field}'",
+                            "message": f"Provider '{provider_name}' is missing required field '{field}'",
                         }
                     )
                 elif ConfigValidator._is_blank(provider_data.get(field)):
@@ -5781,29 +5821,29 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": f"{provider_path}.{field}",
-                            "message": f"Provider '{provider_name}' 的 '{field}' 为空",
+                            "message": f"Provider '{provider_name}' has empty '{field}'",
                         }
                     )
 
-            # 检查 npm 包是否有效
+            # Check if npm package is valid
             npm = provider_data.get("npm", "")
             if npm and npm not in ConfigValidator.VALID_NPM_PACKAGES:
                 issues.append(
                     {
                         "level": "warning",
                         "path": f"{provider_path}.npm",
-                        "message": f"Provider '{provider_name}' 的 npm 包 '{npm}' 不在已知列表中",
+                        "message": f"Provider '{provider_name}' npm package '{npm}' is not in the known list",
                     }
                 )
 
-            # 检查 options
+            # Check options
             options = provider_data.get("options", {})
             if not isinstance(options, dict):
                 issues.append(
                     {
                         "level": "error",
                         "path": f"{provider_path}.options",
-                        "message": f"Provider '{provider_name}' 的 options 必须是对象",
+                        "message": f"Provider '{provider_name}' options must be an object",
                     }
                 )
             else:
@@ -5813,7 +5853,7 @@ class ConfigValidator:
                             {
                                 "level": "warning",
                                 "path": f"{provider_path}.options.{opt_field}",
-                                "message": f"Provider '{provider_name}' 的 options 缺少 '{opt_field}'",
+                                "message": f"Provider '{provider_name}' options is missing '{opt_field}'",
                             }
                         )
                     elif ConfigValidator._is_blank(options.get(opt_field)):
@@ -5821,18 +5861,18 @@ class ConfigValidator:
                             {
                                 "level": "warning",
                                 "path": f"{provider_path}.options.{opt_field}",
-                                "message": f"Provider '{provider_name}' 的 options.{opt_field} 为空",
+                                "message": f"Provider '{provider_name}' options.{opt_field} is empty",
                             }
                         )
 
-            # 检查 models
+            # Check models
             models = provider_data.get("models", {})
             if not isinstance(models, dict):
                 issues.append(
                     {
                         "level": "error",
                         "path": f"{provider_path}.models",
-                        "message": f"Provider '{provider_name}' 的 models 必须是对象",
+                        "message": f"Provider '{provider_name}' models must be an object",
                     }
                 )
             else:
@@ -5841,7 +5881,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{provider_path}.models",
-                            "message": f"Provider '{provider_name}' 没有配置任何模型",
+                            "message": f"Provider '{provider_name}' has no models configured",
                         }
                     )
                 for model_id, model_data in models.items():
@@ -5851,7 +5891,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": model_path,
-                                "message": f"Provider '{provider_name}' 存在空模型ID",
+                                "message": f"Provider '{provider_name}' has empty model ID",
                             }
                         )
                         continue
@@ -5860,19 +5900,19 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": model_path,
-                                "message": f"Model '{model_id}' 的值必须是对象",
+                                "message": f"Model '{model_id}' value must be an object",
                             }
                         )
                         continue
 
-                    # 检查 limit 字段
+                    # Check limit field
                     limit = model_data.get("limit", {})
                     if not isinstance(limit, dict):
                         issues.append(
                             {
                                 "level": "warning",
                                 "path": f"{model_path}.limit",
-                                "message": f"Model '{model_id}' 的 limit 应该是对象",
+                                "message": f"Model '{model_id}' limit should be an object",
                             }
                         )
                     elif limit:
@@ -5883,7 +5923,7 @@ class ConfigValidator:
                                 {
                                     "level": "warning",
                                     "path": f"{model_path}.limit.context",
-                                    "message": f"Model '{model_id}' 的 context 应该是整数",
+                                    "message": f"Model '{model_id}' context should be an integer",
                                 }
                             )
                         if output is not None and not isinstance(output, int):
@@ -5891,15 +5931,15 @@ class ConfigValidator:
                                 {
                                     "level": "warning",
                                     "path": f"{model_path}.limit.output",
-                                    "message": f"Model '{model_id}' 的 output 应该是整数",
+                                    "message": f"Model '{model_id}' output should be an integer",
                                 }
                             )
 
-        # 验证 mcp 部分
+        # Validate mcp section
         mcp = config.get("mcp", {})
         if mcp and not isinstance(mcp, dict):
             issues.append(
-                {"level": "error", "path": "mcp", "message": "mcp 必须是对象类型"}
+                {"level": "error", "path": "mcp", "message": "mcp must be an object type"}
             )
         elif isinstance(mcp, dict):
             for mcp_name, mcp_data in mcp.items():
@@ -5909,7 +5949,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": mcp_path,
-                            "message": f"MCP '{mcp_name}' 的值必须是对象",
+                            "message": f"MCP '{mcp_name}' value must be an object",
                         }
                     )
                     continue
@@ -5920,7 +5960,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{mcp_path}.command",
-                            "message": f"Local MCP '{mcp_name}' 缺少 command 字段",
+                            "message": f"Local MCP '{mcp_name}' is missing the 'command' field",
                         }
                     )
                 elif mcp_type == "remote" and "url" not in mcp_data:
@@ -5928,15 +5968,15 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{mcp_path}.url",
-                            "message": f"Remote MCP '{mcp_name}' 缺少 url 字段",
+                            "message": f"Remote MCP '{mcp_name}' is missing the 'url' field",
                         }
                     )
 
-        # 验证 agent 部分
+        # Validate agent section
         agent = config.get("agent", {})
         if agent and not isinstance(agent, dict):
             issues.append(
-                {"level": "error", "path": "agent", "message": "agent 必须是对象类型"}
+                {"level": "error", "path": "agent", "message": "agent must be an object type"}
             )
 
         return issues
@@ -5944,29 +5984,29 @@ class ConfigValidator:
     @staticmethod
     def validate_ohmyopencode_config(config: Dict) -> List[Dict]:
         """
-        验证 Oh My OpenCode 配置文件
-        返回问题列表: [{"level": "error/warning", "path": "agents.xxx", "message": "..."}]
+        Validate Oh My OpenCode configuration file
+        Returns list of issues: [{"level": "error/warning", "path": "agents.xxx", "message": "..."}]
         """
         issues = []
         if not config:
             issues.append(
-                {"level": "error", "path": "root", "message": "配置文件为空或无法解析"}
+                {"level": "error", "path": "root", "message": "Configuration file is empty or cannot be parsed"}
             )
             return issues
         if not isinstance(config, dict):
             issues.append(
-                {"level": "error", "path": "root", "message": "配置根必须是对象类型"}
+                {"level": "error", "path": "root", "message": "Configuration root must be an object type"}
             )
             return issues
 
         agents = config.get("agents", {})
         if not agents:
             issues.append(
-                {"level": "warning", "path": "agents", "message": "未配置任何 Agent"}
+                {"level": "warning", "path": "agents", "message": "No Agent configured"}
             )
         if agents and not isinstance(agents, dict):
             issues.append(
-                {"level": "error", "path": "agents", "message": "agents 必须是对象类型"}
+                {"level": "error", "path": "agents", "message": "agents must be an object type"}
             )
             return issues
 
@@ -5978,7 +6018,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": agent_path,
-                            "message": "Agent 名称为空",
+                            "message": "Agent name is empty",
                         }
                     )
                     continue
@@ -5987,7 +6027,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": agent_path,
-                            "message": f"Agent '{agent_name}' 的值必须是对象",
+                            "message": f"The value of Agent '{agent_name}' must be an object",
                         }
                     )
                     continue
@@ -5997,7 +6037,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{agent_path}.{field}",
-                                "message": f"Agent '{agent_name}' 缺少必需字段 '{field}'",
+                                "message": f"Agent '{agent_name}' is missing required field '{field}'",
                             }
                         )
                     elif ConfigValidator._is_blank(agent_data.get(field)):
@@ -6005,7 +6045,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{agent_path}.{field}",
-                                "message": f"Agent '{agent_name}' 的 '{field}' 为空",
+                                "message": f"Agent '{agent_name}' has empty '{field}'",
                             }
                         )
                 if "description" in agent_data and ConfigValidator._is_blank(
@@ -6015,7 +6055,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{agent_path}.description",
-                            "message": f"Agent '{agent_name}' 的 description 为空",
+                            "message": f"Agent '{agent_name}' has empty description",
                         }
                     )
 
@@ -6025,7 +6065,7 @@ class ConfigValidator:
                 {
                     "level": "warning",
                     "path": "categories",
-                    "message": "未配置任何 Category",
+                    "message": "No Category configured",
                 }
             )
         if categories and not isinstance(categories, dict):
@@ -6033,7 +6073,7 @@ class ConfigValidator:
                 {
                     "level": "error",
                     "path": "categories",
-                    "message": "categories 必须是对象类型",
+                    "message": "categories must be an object type",
                 }
             )
             return issues
@@ -6046,7 +6086,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": category_path,
-                            "message": "Category 名称为空",
+                            "message": "Category name is empty",
                         }
                     )
                     continue
@@ -6055,7 +6095,7 @@ class ConfigValidator:
                         {
                             "level": "error",
                             "path": category_path,
-                            "message": f"Category '{category_name}' 的值必须是对象",
+                            "message": f"The value of Category '{category_name}' must be an object",
                         }
                     )
                     continue
@@ -6065,7 +6105,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{category_path}.{field}",
-                                "message": f"Category '{category_name}' 缺少必需字段 '{field}'",
+                                "message": f"Category '{category_name}' is missing required field '{field}'",
                             }
                         )
                     elif ConfigValidator._is_blank(category_data.get(field)):
@@ -6073,7 +6113,7 @@ class ConfigValidator:
                             {
                                 "level": "error",
                                 "path": f"{category_path}.{field}",
-                                "message": f"Category '{category_name}' 的 '{field}' 为空",
+                                "message": f"Category '{category_name}' has empty '{field}'",
                             }
                         )
 
@@ -6085,7 +6125,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{category_path}.temperature",
-                            "message": f"Category '{category_name}' 的 temperature 应该是数字",
+                            "message": f"Category '{category_name}' temperature must be a number",
                         }
                     )
                 if "description" in category_data and ConfigValidator._is_blank(
@@ -6095,7 +6135,7 @@ class ConfigValidator:
                         {
                             "level": "warning",
                             "path": f"{category_path}.description",
-                            "message": f"Category '{category_name}' 的 description 为空",
+                            "message": f"Category '{category_name}' has empty description",
                         }
                     )
 
@@ -6104,8 +6144,8 @@ class ConfigValidator:
     @staticmethod
     def fix_provider_structure(config: Dict) -> Tuple[Dict, List[str]]:
         """
-        修复 Provider 结构问题
-        返回: (修复后的配置, 修复日志列表)
+        Fix Provider structure issues
+        Returns: (fixed config, list of fix logs)
         """
         fixes = []
         if not config:
@@ -6118,43 +6158,43 @@ class ConfigValidator:
         fixed_providers = {}
         for provider_name, provider_data in providers.items():
             if not isinstance(provider_data, dict):
-                fixes.append(f"跳过无效 Provider '{provider_name}' (值不是对象)")
+                fixes.append(f"Skipping invalid Provider '{provider_name}' (value is not an object)")
                 continue
 
-            # 确保必需字段存在
+            # Ensure required fields exist
             fixed_provider = dict(provider_data)
 
-            # 确保 npm 字段存在
+            # Ensure npm field exists
             if "npm" not in fixed_provider:
                 fixed_provider["npm"] = "@ai-sdk/openai"
-                fixes.append(f"Provider '{provider_name}': 添加默认 npm 字段")
+                fixes.append(f"Provider '{provider_name}': Adding default npm field")
 
-            # 确保 options 字段存在且为对象
+            # Ensure options field exists and is an object
             if "options" not in fixed_provider or not isinstance(
                 fixed_provider.get("options"), dict
             ):
                 fixed_provider["options"] = fixed_provider.get("options", {})
                 if not isinstance(fixed_provider["options"], dict):
                     fixed_provider["options"] = {}
-                fixes.append(f"Provider '{provider_name}': 修复 options 字段")
+                fixes.append(f"Provider '{provider_name}': Fixing options field")
 
-            # 确保 options 中有 baseURL 和 apiKey
+            # Ensure options contains baseURL and apiKey
             if "baseURL" not in fixed_provider["options"]:
                 fixed_provider["options"]["baseURL"] = ""
-                fixes.append(f"Provider '{provider_name}': 添加空 baseURL")
+                fixes.append(f"Provider '{provider_name}': Adding empty baseURL")
             if "apiKey" not in fixed_provider["options"]:
                 fixed_provider["options"]["apiKey"] = ""
-                fixes.append(f"Provider '{provider_name}': 添加空 apiKey")
+                fixes.append(f"Provider '{provider_name}': Adding empty apiKey")
 
-            # 确保 models 字段存在且为对象
+            # Ensure models field exists and is an object
             if "models" not in fixed_provider:
                 fixed_provider["models"] = {}
-                fixes.append(f"Provider '{provider_name}': 添加空 models 字段")
+                fixes.append(f"Provider '{provider_name}': Adding empty models field")
             elif not isinstance(fixed_provider.get("models"), dict):
                 fixed_provider["models"] = {}
-                fixes.append(f"Provider '{provider_name}': 修复 models 字段为对象")
+                fixes.append(f"Provider '{provider_name}': Fixing models field to be an object")
 
-            # 规范化 models.limit，避免写入 limit: {} 触发上游校验失败
+            # Normalize models.limit to avoid writing limit: {} which triggers upstream validation failure
             for model_id, model_cfg in list(fixed_provider.get("models", {}).items()):
                 if not isinstance(model_cfg, dict):
                     continue
@@ -6165,7 +6205,7 @@ class ConfigValidator:
                 if not isinstance(limit, dict):
                     model_cfg.pop("limit", None)
                     fixes.append(
-                        f"Provider '{provider_name}' Model '{model_id}': 移除无效 limit"
+                        f"Provider '{provider_name}' Model '{model_id}': Removed invalid limit"
                     )
                     continue
 
@@ -6180,10 +6220,10 @@ class ConfigValidator:
                 else:
                     model_cfg.pop("limit", None)
                     fixes.append(
-                        f"Provider '{provider_name}' Model '{model_id}': 移除空 limit"
+                        f"Provider '{provider_name}' Model '{model_id}': Removed empty limit"
                     )
 
-            # 规范化字段顺序: npm, name, options, models
+            # Normalize field order: npm, name, options, models
             ordered_provider = {}
             if "npm" in fixed_provider:
                 ordered_provider["npm"] = fixed_provider["npm"]
@@ -6193,7 +6233,7 @@ class ConfigValidator:
                 ordered_provider["options"] = fixed_provider["options"]
             if "models" in fixed_provider:
                 ordered_provider["models"] = fixed_provider["models"]
-            # 保留其他字段
+            # Preserve other fields
             for k, v in fixed_provider.items():
                 if k not in ordered_provider:
                     ordered_provider[k] = v
@@ -6205,30 +6245,30 @@ class ConfigValidator:
 
     @staticmethod
     def get_issues_summary(issues: List[Dict]) -> str:
-        """生成问题摘要"""
+        """Generate issue summary"""
         errors = [i for i in issues if i["level"] == "error"]
         warnings = [i for i in issues if i["level"] == "warning"]
 
         lines = []
         if errors:
-            lines.append(f"[ERROR] {len(errors)} 个错误:")
-            for e in errors[:5]:  # 最多显示5个
+            lines.append(f"[ERROR] {len(errors)} error(s):")
+            for e in errors[:5]:  # Max 5 items displayed
                 lines.append(f"  • {e['message']}")
             if len(errors) > 5:
-                lines.append(f"  ... 还有 {len(errors) - 5} 个错误")
+                lines.append(f"  ... and {len(errors) - 5} more errors")
 
         if warnings:
-            lines.append(f"[WARN] {len(warnings)} 个警告:")
+            lines.append(f"[WARN] {len(warnings)} warnings: ")
             for w in warnings[:5]:
                 lines.append(f"  • {w['message']}")
             if len(warnings) > 5:
-                lines.append(f"  ... 还有 {len(warnings) - 5} 个警告")
+                lines.append(f"  ... and {len(warnings) - 5} more warnings")
 
-        return "\n".join(lines) if lines else "[OK] 配置格式正确"
+        return "\n".join(lines) if lines else "[OK] Configuration format is valid"
 
 
 class ModelRegistry:
-    """模型注册表 - 管理所有已配置的模型"""
+    """Model Registry — manages all configured models"""
 
     def __init__(
         self,
@@ -6238,14 +6278,14 @@ class ModelRegistry:
         self.config = opencode_config or {}
         self.auth_manager = auth_manager or AuthManager()
         self.models: Dict[str, bool] = {}
-        self.native_providers: Dict[str, bool] = {}  # 已配置的原生 Provider
+        self.native_providers: Dict[str, bool] = {}  # Configured native Providers
         self.refresh()
 
     def refresh(self):
         self.models = {}
         self.native_providers = {}
 
-        # 获取自定义 Provider 的模型
+        # Get models from custom Provider
         providers = self.config.get("provider", {})
         for provider_name, provider_data in providers.items():
             if not isinstance(provider_data, dict):
@@ -6255,11 +6295,11 @@ class ModelRegistry:
                 full_ref = f"{provider_name}/{model_id}"
                 self.models[full_ref] = True
 
-        # 获取已配置的原生 Provider
+        # Get configured native Providers
         try:
             auth_data = self.auth_manager.read_auth()
             for provider_id in auth_data:
-                if auth_data[provider_id]:  # 有认证数据
+                if auth_data[provider_id]:  # Has authentication data
                     self.native_providers[provider_id] = True
         except Exception:
             pass
@@ -6268,16 +6308,16 @@ class ModelRegistry:
         return list(self.models.keys())
 
     def get_configured_native_providers(self) -> List[str]:
-        """获取已配置的原生 Provider ID 列表"""
+        """Get list of configured native Provider IDs"""
         return list(self.native_providers.keys())
 
     def is_native_provider_configured(self, provider_id: str) -> bool:
-        """检查原生 Provider 是否已配置"""
+        """Check whether a native Provider is configured"""
         return provider_id in self.native_providers
 
 
 class ImportService:
-    """外部配置导入服务 - 支持Claude Code、Codex、Gemini、cc-switch等配置格式"""
+    """External Configuration Import Service — Supports configuration formats from Claude Code, Codex, Gemini, cc-switch, etc."""
 
     @staticmethod
     def _first_existing_path(paths: List[Path]) -> Path:
@@ -6347,11 +6387,11 @@ class ImportService:
         return candidate
 
     def scan_external_configs(self) -> Dict:
-        """扫描所有支持的外部配置文件"""
+        """Scan all supported external configuration files"""
         results = {}
         test_root = Path(__file__).parent / "test"
 
-        # Claude Code配置
+        # Claude Code configuration
         claude_settings = ConfigPaths.get_import_path("claude")
         if claude_settings is None:
             claude_settings = ConfigPaths.get_claude_settings()
@@ -6384,7 +6424,7 @@ class ImportService:
             "type": "claude_providers",
         }
 
-        # Codex配置 (TOML格式)
+        # Codex configuration (TOML format)
         codex_config = ConfigPaths.get_import_path("codex")
         if codex_config is None:
             codex_config = Path.home() / ".codex" / "config.toml"
@@ -6399,7 +6439,7 @@ class ImportService:
             "type": "codex",
         }
 
-        # Gemini配置
+        # Gemini configuration
         gemini_dir = Path.home() / ".gemini"
         gemini_config = ConfigPaths.get_import_path("gemini")
         if gemini_config is None:
@@ -6419,7 +6459,7 @@ class ImportService:
             "type": "gemini",
         }
 
-        # cc-switch配置
+        # cc-switch configuration
         ccswitch_dir = Path.home() / ".cc-switch"
         ccswitch_config = ConfigPaths.get_import_path("ccswitch")
         if ccswitch_config is None:
@@ -6446,7 +6486,7 @@ class ImportService:
         return results
 
     def _parse_toml(self, path: Path) -> Optional[Dict]:
-        """简易TOML解析器"""
+        """Simple TOML Parser"""
         try:
             with open(path, "r", encoding="utf-8") as f:
                 content = f.read()
@@ -6540,7 +6580,7 @@ class ImportService:
     def convert_to_opencode(
         self, source_type: str, source_data: Dict
     ) -> Optional[Dict]:
-        """将外部配置转换为OpenCode格式"""
+        """Convert external configuration to OpenCode format"""
         if not source_data:
             return None
 
@@ -6755,7 +6795,7 @@ class ImportService:
 
 
 class ModelFetchService(QObject):
-    """模型列表获取服务"""
+    """Model list fetching service"""
 
     fetch_finished = pyqtSignal(str, list, str)  # provider_name, model_ids, error
 
@@ -6822,7 +6862,7 @@ class ModelFetchService(QObject):
     def _fetch_models(self, provider_name: str, options: Dict[str, Any]) -> None:
         urls = self._build_urls(options)
         if not urls:
-            self.fetch_finished.emit(provider_name, [], "未配置模型列表地址")
+            self.fetch_finished.emit(provider_name, [], "Model list URL not configured")
             return
 
         api_key = (options.get("apiKey") or "").strip()
@@ -6840,19 +6880,19 @@ class ModelFetchService(QObject):
                 if model_ids:
                     self.fetch_finished.emit(provider_name, model_ids, "")
                     return
-                last_error = "未返回可用模型列表"
+                last_error = "No available model list returned"
             except Exception as e:
                 last_error = str(e)
 
-        self.fetch_finished.emit(provider_name, [], last_error or "获取失败")
+        self.fetch_finished.emit(provider_name, [], last_error or "Failed to retrieve")
 
 
 class VersionChecker(QObject):
-    """GitHub 版本检查服务 - 线程安全 + 速率限制处理"""
+    """GitHub version check service — thread-safe + rate limit handling"""
 
-    # 信号：在主线程中安全地更新 UI
+    # Signal: safely update UI in the main thread
     update_available = pyqtSignal(str, str)  # (latest_version, release_url)
-    check_failed = pyqtSignal(str)  # 新增：检查失败信号
+    check_failed = pyqtSignal(str)  # New: failure signal
 
     def __init__(self, callback=None, parent=None):
         super().__init__(parent)
@@ -6860,18 +6900,18 @@ class VersionChecker(QObject):
         self.latest_version: Optional[str] = None
         self.release_url: Optional[str] = None
         self.checking = False
-        self.last_check_time = 0  # 上次检查时间戳
-        self.check_interval = 3600  # 检查间隔（秒），默认1小时
-        # 连接信号到回调
+        self.last_check_time = 0  # Timestamp of last check
+        self.check_interval = 3600  # Check interval (seconds), default 1 hour
+        # Connect signals to callbacks
         if callback:
             self.update_available.connect(callback)
 
     def check_update_async(self):
-        """异步检查更新 - 带速率限制保护"""
+        """Asynchronous update check — with rate-limit protection"""
         if self.checking:
             return
 
-        # 检查是否在冷却期内
+        # Check if within cooldown period
         current_time = time.time()
         if current_time - self.last_check_time < self.check_interval:
             print(
@@ -6884,7 +6924,7 @@ class VersionChecker(QObject):
         thread.start()
 
     def _check_update(self):
-        """检查 GitHub 最新版本 - 带错误处理和速率限制"""
+        """Check GitHub latest version — with error handling and rate limiting"""
         try:
             req = urllib.request.Request(
                 GITHUB_RELEASES_API,
@@ -6900,24 +6940,24 @@ class VersionChecker(QObject):
                 if version_match:
                     self.latest_version = version_match.group(1)
                     self.release_url = data.get("html_url", GITHUB_URL + "/releases")
-                    # 更新最后检查时间
+                    # Update last check time
                     self.last_check_time = time.time()
-                    # 通过信号在主线程中安全地调用回调
+                    # Safely invoke callback in main thread via signal
                     self.update_available.emit(self.latest_version, self.release_url)
         except urllib.error.HTTPError as e:
             error_msg = ""
             if e.code == 403:
-                # GitHub API 速率限制
-                error_msg = f"GitHub API速率限制（403），将在6小时后重试"
+                # GitHub API rate limit
+                error_msg = f"GitHub API rate limit (403), retry in 6 hours"
                 print(f"Version check failed: {error_msg}")
-                # 增加冷却时间到 6 小时
+                # Extend cooldown to 6 hours
                 self.check_interval = 21600
             else:
                 error_msg = f"HTTP {e.code} - {e.reason}"
                 print(f"Version check failed: {error_msg}")
             self.check_failed.emit(error_msg)
         except urllib.error.URLError as e:
-            error_msg = f"网络错误 - {e.reason}"
+            error_msg = f"Network error - {e.reason}"
             print(f"Version check failed: {error_msg}")
             self.check_failed.emit(error_msg)
         except Exception as e:
@@ -6929,7 +6969,7 @@ class VersionChecker(QObject):
 
     @staticmethod
     def compare_versions(current: str, latest: str) -> bool:
-        """比较版本号，返回 True 如果有新版本"""
+        """Compare version numbers, return True if a newer version exists"""
         try:
             current_parts = [int(x) for x in current.split(".")]
             latest_parts = [int(x) for x in latest.split(".")]
@@ -6938,24 +6978,24 @@ class VersionChecker(QObject):
             return False
 
 
-# ==================== 基础页面类 ====================
+# ==================== Base page class ====================
 class BaseDialog(QDialog):
-    """对话框基类 - 所有对话框继承此类，自动适配主题"""
+    """Base dialog class — all dialogs inherit from this class and automatically adapt to themes"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        # 监听主题变化
+        # Listen to theme changes
         qconfig.themeChanged.connect(self._apply_theme)
 
     def showEvent(self, event):
-        """显示时应用当前主题"""
+        """Apply current theme on show"""
         super().showEvent(event)
         self._apply_theme()
 
     def _apply_theme(self):
-        """根据当前主题应用样式"""
+        """Apply styles based on current theme"""
         if isDarkTheme():
-            # 深色主题
+            # Dark theme
             self.setStyleSheet("""
                 QDialog {
                     background-color: #202020;
@@ -6994,7 +7034,7 @@ class BaseDialog(QDialog):
                 }
             """)
         else:
-            # 浅色主题 - 奶白色背景（参考左侧软件）
+            # Light theme — creamy white background (reference: left-side app)
             self.setStyleSheet("""
                 QDialog {
                     background-color: #F7F8FA;
@@ -7036,7 +7076,7 @@ class BaseDialog(QDialog):
 
 
 class BasePage(QWidget):
-    """页面基类 - 所有页面继承此类"""
+    """Base page class — all pages inherit from this class"""
 
     def __init__(self, title: str, parent=None):
         super().__init__(parent)
@@ -7046,13 +7086,13 @@ class BasePage(QWidget):
         self._layout.setContentsMargins(36, 20, 36, 20)
         self._layout.setSpacing(16)
 
-        # 页面标题
+        # Page title
         self.title_label = TitleLabel(title, self)
         self._layout.addWidget(self.title_label)
         self.setLayout(self._layout)
 
     def add_card(self, title: Optional[str] = None) -> SimpleCardWidget:
-        """添加一个卡片容器"""
+        """Add a card container"""
         card = SimpleCardWidget(self)
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(20, 16, 20, 16)
@@ -7066,7 +7106,7 @@ class BasePage(QWidget):
         return card
 
     def show_success(self, title: str, content: str):
-        """显示成功提示"""
+        """Show success notification"""
         InfoBar.success(
             title=title,
             content=content,
@@ -7078,7 +7118,7 @@ class BasePage(QWidget):
         )
 
     def show_error(self, title: str, content: str):
-        """显示错误提示"""
+        """Show error notification"""
         InfoBar.error(
             title=title,
             content=content,
@@ -7090,7 +7130,7 @@ class BasePage(QWidget):
         )
 
     def show_warning(self, title: str, content: str):
-        """显示警告提示"""
+        """Show warning notification"""
         InfoBar.warning(
             title=title,
             content=content,
@@ -7102,51 +7142,51 @@ class BasePage(QWidget):
         )
 
     def _refresh_ui_texts(self):
-        """刷新界面文本（子类可重写此方法）"""
-        # 默认实现：不做任何操作
-        # 子类可以重写此方法来更新自己的界面文本
+        """Refresh UI text (subclass may override this method)"""
+        # Default implementation: perform no action
+        # Subclasses may override this method to update their own UI text
         pass
 
 
-# ==================== 首页 ====================
+# ==================== Home ====================
 class HomePage(BasePage):
-    """首页 - 显示配置文件路径、统计信息、工具栏"""
+    """Home page — displays config file path, statistics, and toolbar"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("home.title"), parent)
         self.main_window = main_window
-        # 隐藏页面标题
+        # Hide page title
         self.title_label.hide()
         self._setup_ui()
         self._load_stats()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新统计"""
+        """Refresh statistics when config changes"""
         self._load_stats()
 
     def _setup_ui(self):
-        # ===== 关于卡片 (无标题) =====
+        # ===== About card (no title) =====
         about_card = self.add_card()
         about_layout = about_card.layout()
         if about_layout is None:
             about_layout = QVBoxLayout(about_card)
 
-        # 顶部布局：左侧 Logo，右侧标题与按钮
+        # Top layout: left logo, right title and buttons
         hero_layout = QHBoxLayout()
         hero_layout.setSpacing(16)
 
-        # Logo 图片 - 保持原始比例，设置固定尺寸确保完整显示
+        # Logo image — preserve original aspect ratio, set fixed size to ensure full display
         logo_path = get_resource_path("assets/logo1.png")
         logo_label = QLabel(about_card)
         logo_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         if logo_path.exists():
             pixmap = QPixmap(str(logo_path))
-            # 缩放到高度 100，保持比例 (原始 383x146，缩放后约 262x100)
+            # Scale to height 100, preserving aspect ratio (original 383x146, scaled to approx. 262x100)
             scaled_pixmap = pixmap.scaledToHeight(100, Qt.SmoothTransformation)  # type: ignore[attr-defined]
             logo_label.setPixmap(scaled_pixmap)
-            # 设置固定尺寸确保完整显示
+            # Set fixed size to ensure full display
             logo_label.setFixedSize(scaled_pixmap.width(), scaled_pixmap.height())
         else:
             logo_label.setText("{ }")
@@ -7169,7 +7209,7 @@ class HomePage(BasePage):
             )
         )
 
-        # 链接按钮
+        # Link button
         link_layout = QHBoxLayout()
         github_btn = PrimaryPushButton(FIF.GITHUB, tr("help.github"), about_card)
         github_btn.clicked.connect(lambda: webbrowser.open(GITHUB_URL))
@@ -7188,17 +7228,17 @@ class HomePage(BasePage):
         hero_layout.addLayout(right_layout, 1)
         about_layout.addLayout(hero_layout)
 
-        # ===== 配置文件路径卡片 =====
+        # ===== Configuration File Path Card =====
         paths_card = self.add_card(tr("home.config_path"))
         paths_layout = paths_card.layout()
 
-        # 路径标签样式
+        # Path label style
         def create_path_label(text):
             label = StrongBodyLabel(text)
             label.setStyleSheet("color: #58a6ff; min-width: 120px;")
             return label
 
-        # OpenCode 配置路径
+        # OpenCode configuration path
         oc_layout = QHBoxLayout()
         oc_layout.addWidget(create_path_label("OpenCode:"))
         self.oc_path_label = CaptionLabel(
@@ -7208,7 +7248,7 @@ class HomePage(BasePage):
         oc_layout.addWidget(self.oc_path_label, 1)
 
         oc_view_btn = ToolButton(FIF.VIEW, paths_card)
-        oc_view_btn.setToolTip("查看配置文件")
+        oc_view_btn.setToolTip("View configuration file")
         oc_view_btn.clicked.connect(
             lambda: self._view_config_file(ConfigPaths.get_opencode_config())
         )
@@ -7234,7 +7274,7 @@ class HomePage(BasePage):
 
         paths_layout.addLayout(oc_layout)
 
-        # Oh My OpenCode 配置路径
+        # Oh My OpenCode configuration path
         ohmy_layout = QHBoxLayout()
         ohmy_layout.addWidget(create_path_label("Oh My OpenCode:"))
         self.ohmy_path_label = CaptionLabel(
@@ -7244,7 +7284,7 @@ class HomePage(BasePage):
         ohmy_layout.addWidget(self.ohmy_path_label, 1)
 
         ohmy_view_btn = ToolButton(FIF.VIEW, paths_card)
-        ohmy_view_btn.setToolTip("查看配置文件")
+        ohmy_view_btn.setToolTip("View configuration file")
         ohmy_view_btn.clicked.connect(
             lambda: self._view_config_file(ConfigPaths.get_ohmyopencode_config())
         )
@@ -7272,7 +7312,7 @@ class HomePage(BasePage):
 
         paths_layout.addLayout(ohmy_layout)
 
-        # Auth 文件路径
+        # Auth file path
         auth_layout = QHBoxLayout()
         auth_layout.addWidget(create_path_label("Auth File:"))
         auth_manager = AuthManager()
@@ -7281,7 +7321,7 @@ class HomePage(BasePage):
         auth_layout.addWidget(self.auth_path_label, 1)
 
         auth_view_btn = ToolButton(FIF.VIEW, paths_card)
-        auth_view_btn.setToolTip("查看认证文件")
+        auth_view_btn.setToolTip("View authentication file")
         auth_view_btn.clicked.connect(
             lambda: self._view_config_file(auth_manager.auth_path)
         )
@@ -7296,7 +7336,7 @@ class HomePage(BasePage):
 
         paths_layout.addLayout(auth_layout)
 
-        # 备份目录路径
+        # Backup directory path
         backup_layout = QHBoxLayout()
         backup_layout.addWidget(create_path_label(tr("home.backup_path") + ":"))
         self.backup_path_label = CaptionLabel(
@@ -7325,14 +7365,14 @@ class HomePage(BasePage):
 
         paths_layout.addLayout(backup_layout)
 
-        # ===== 统计信息卡片 =====
+        # ===== Statistics Card =====
         stats_card = self.add_card(tr("home.config_stats"))
         stats_layout = stats_card.layout()
 
         stats_row = QHBoxLayout()
         stats_row.setSpacing(24)
 
-        # 统计项 - 横向显示，数值加粗变色
+        # Statistics items — horizontal layout, bold and colored values
         def create_stat_item(label_text, parent):
             container = QWidget(parent)
             layout = QHBoxLayout(container)
@@ -7373,7 +7413,7 @@ class HomePage(BasePage):
         stats_row.addStretch()
         stats_layout.addLayout(stats_row)
 
-        # ===== 操作按钮卡片 =====
+        # ===== Action Buttons Card =====
         action_card = self.add_card(tr("home.quick_actions"))
         action_layout = action_card.layout()
 
@@ -7396,7 +7436,7 @@ class HomePage(BasePage):
         btn_layout.addStretch()
         action_layout.addLayout(btn_layout)
 
-        # ===== 配置检测详情卡片 =====
+        # ===== Configuration Validation Details Card =====
         validate_card = self.add_card(tr("home.validation_details"))
         validate_layout = validate_card.layout()
         self.validation_details = PlainTextEdit(validate_card)
@@ -7435,7 +7475,7 @@ class HomePage(BasePage):
         return "\n".join(lines)
 
     def _on_validate_config(self):
-        """手动配置检测"""
+        """Manual configuration validation"""
         oc_issues = ConfigValidator.validate_opencode_config(
             self.main_window.opencode_config or {}
         )
@@ -7476,18 +7516,18 @@ class HomePage(BasePage):
         self.validation_details.setPlainText(self._format_validation_details(issues))
 
     def _view_config_file(self, config_path: Path):
-        """查看配置文件（带语法高亮和编辑功能）"""
+        """View configuration file (with syntax highlighting and editing support)"""
         try:
-            # 读取文件内容
+            # Read file content
             with open(config_path, "r", encoding="utf-8") as f:
                 content = f.read()
 
-            # 创建对话框
+            # Create dialog
             dialog = QDialog(self)
-            dialog.setWindowTitle(f"查看配置文件 - {config_path.name}")
+            dialog.setWindowTitle(f"View configuration file - {config_path.name}")
             dialog.resize(900, 700)
 
-            # 应用对话框主题样式
+            # Apply dialog theme style
             if isDarkTheme():
                 dialog.setStyleSheet("""
                     QDialog {
@@ -7511,29 +7551,29 @@ class HomePage(BasePage):
             layout.setSpacing(12)
             layout.setContentsMargins(16, 16, 16, 16)
 
-            # 创建文本编辑器（使用QTextEdit以支持语法高亮）
+            # Create text editor (using QTextEdit for syntax highlighting support)
             text_edit = QTextEdit(dialog)
             text_edit.setReadOnly(True)
             text_edit.setPlainText(content)
 
-            # 设置等宽字体
+            # Set monospace font
             font = QFont("Consolas", 10)
             if not font.exactMatch():
                 font = QFont("Courier New", 10)
             text_edit.setFont(font)
 
-            # 应用JSON语法高亮
+            # Apply JSON syntax highlighting
             highlighter = JsonSyntaxHighlighter(text_edit.document())
 
-            # 创建括号匹配器
+            # Create bracket matcher
             bracket_matcher = JsonBracketMatcher(text_edit)
 
-            # 连接光标位置变化信号到括号匹配
+            # Connect cursor position change signal to bracket matching
             text_edit.cursorPositionChanged.connect(
                 bracket_matcher.highlight_matching_bracket
             )
 
-            # 设置样式（深色主题）
+            # Set styles (dark theme)
             if isDarkTheme():
                 text_edit.setStyleSheet("""
                     QTextEdit {
@@ -7559,21 +7599,21 @@ class HomePage(BasePage):
 
             layout.addWidget(text_edit)
 
-            # 按钮布局
+            # Button layout
             btn_layout = QHBoxLayout()
             btn_layout.addStretch()
 
-            # 保存按钮（初始禁用）- 先创建以便在lambda中引用
-            save_btn = PrimaryPushButton("保存", dialog)
+            # Save button (initially disabled) — created first to be referenced in lambda
+            save_btn = PrimaryPushButton("Save", dialog)
             save_btn.setEnabled(False)
             save_btn.clicked.connect(
                 lambda: self._save_config_file(text_edit, config_path, dialog)
             )
 
-            # 编辑按钮
-            edit_btn = PushButton("编辑", dialog)
+            # Edit button
+            edit_btn = PushButton("Edit", dialog)
 
-            # 使用闭包捕获变量
+            # Use closure to capture variables
             def on_edit_clicked():
                 self._enable_edit_mode(text_edit, edit_btn, save_btn, config_path)
 
@@ -7582,8 +7622,8 @@ class HomePage(BasePage):
 
             btn_layout.addWidget(save_btn)
 
-            # 关闭按钮
-            close_btn = PushButton("关闭", dialog)
+            # Close button
+            close_btn = PushButton("Close", dialog)
             close_btn.clicked.connect(dialog.accept)
             btn_layout.addWidget(close_btn)
 
@@ -7592,7 +7632,7 @@ class HomePage(BasePage):
             dialog.exec_()
 
         except Exception as e:
-            self.show_error("错误", f"无法读取配置文件: {str(e)}")
+            self.show_error("Error", f"Failed to read configuration file: {str(e)}")
 
     def _enable_edit_mode(
         self,
@@ -7601,21 +7641,21 @@ class HomePage(BasePage):
         save_btn: PrimaryPushButton,
         config_path: Path,
     ):
-        """启用编辑模式"""
-        # 自动备份
+        """Enable edit mode"""
+        # Auto backup
         try:
             self.main_window.backup_manager.backup(config_path, tag="before_edit")
-            InfoBar.success("已备份", "已自动备份配置文件", parent=self)
+            InfoBar.success("Backed up", "Configuration file automatically backed up", parent=self)
         except Exception as e:
-            self.show_warning("备份失败", f"无法备份配置文件: {str(e)}")
+            self.show_warning("Backup failed", f"Failed to back up configuration file: {str(e)}")
             return
 
-        # 启用编辑
+        # Enable editing
         text_edit.setReadOnly(False)
         edit_btn.setEnabled(False)
         save_btn.setEnabled(True)
 
-        # 修改样式以指示可编辑状态
+        # Modify styles to indicate editable state
         if isDarkTheme():
             text_edit.setStyleSheet("""
                 QTextEdit {
@@ -7642,24 +7682,24 @@ class HomePage(BasePage):
     def _save_config_file(
         self, text_edit: QTextEdit, config_path: Path, dialog: QDialog
     ):
-        """保存配置文件"""
+        """Save configuration file"""
         try:
             content = text_edit.toPlainText()
 
-            # 验证JSON格式
+            # Validate JSON format
             try:
                 import json
 
                 json.loads(content)
             except json.JSONDecodeError as e:
-                self.show_error("JSON格式错误", f"配置文件格式不正确:\n{str(e)}")
+                self.show_error("JSON format error", f"Configuration file format is incorrect:\n{str(e)}")
                 return
 
-            # 保存文件
+            # Save file
             with open(config_path, "w", encoding="utf-8") as f:
                 f.write(content)
 
-            # 重新加载配置
+            # Reload configuration
             if "opencode.json" in config_path.name:
                 self.main_window.opencode_config = ConfigManager.load_json(config_path)
             elif "oh-my-opencode.json" in config_path.name:
@@ -7667,21 +7707,21 @@ class HomePage(BasePage):
                     config_path
                 )
 
-            self.show_success("保存成功", "配置文件已保存")
+            self.show_success("Save successful", "Configuration file saved")
             self.main_window.notify_config_changed()
             dialog.accept()
 
         except Exception as e:
-            self.show_error("保存失败", f"无法保存配置文件: {str(e)}")
+            self.show_error("Save failed", f"Failed to save configuration file: {str(e)}")
 
     def _copy_to_clipboard(self, text: str):
-        """复制文本到剪贴板"""
+        """Copy text to clipboard"""
         clipboard = QApplication.clipboard()
         clipboard.setText(text)
         self.show_success(tr("common.success"), tr("home.copy_success"))
 
     def _browse_config(self, config_type: str):
-        """浏览并选择配置文件"""
+        """Browse and select configuration file"""
         title = (
             tr("home.select_opencode_config")
             if config_type == "opencode"
@@ -7689,7 +7729,7 @@ class HomePage(BasePage):
         )
         file_filter = tr("home.json_filter")
 
-        # 获取当前路径作为起始目录
+        # Get current path as starting directory
         if config_type == "opencode":
             start_path = str(ConfigPaths.get_opencode_config().parent)
         else:
@@ -7699,26 +7739,26 @@ class HomePage(BasePage):
 
         if file_path:
             path = Path(file_path)
-            # 验证文件是否为有效的 JSON/JSONC
+            # Validate file is a valid JSON/JSONC
             config_data = ConfigManager.load_json(path)
             if config_data is None:
                 self.show_error(tr("common.error"), tr("home.invalid_config"))
                 return
 
-            # 设置自定义路径
+            # Set custom path
             if config_type == "opencode":
                 ConfigPaths.set_opencode_config(path)
                 self.oc_path_label.setText(str(path))
                 self.oc_path_label.setToolTip(str(path))
                 self.oc_reset_btn.setVisible(True)
-                # 重新加载配置
+                # Reload configuration
                 self.main_window.opencode_config = config_data
             else:
                 ConfigPaths.set_ohmyopencode_config(path)
                 self.ohmy_path_label.setText(str(path))
                 self.ohmy_path_label.setToolTip(str(path))
                 self.ohmy_reset_btn.setVisible(True)
-                # 重新加载配置
+                # Reload configuration
                 self.main_window.ohmyopencode_config = config_data
 
             self._load_stats()
@@ -7727,7 +7767,7 @@ class HomePage(BasePage):
             )
 
     def _reset_config_path(self, config_type: str):
-        """重置为默认配置路径"""
+        """Reset to default configuration path"""
         ConfigPaths.reset_to_default(config_type)
 
         if config_type == "opencode":
@@ -7735,7 +7775,7 @@ class HomePage(BasePage):
             self.oc_path_label.setText(str(default_path))
             self.oc_path_label.setToolTip(str(default_path))
             self.oc_reset_btn.setVisible(False)
-            # 重新加载默认配置
+            # Reload default configuration
             self.main_window.opencode_config = (
                 ConfigManager.load_json(default_path) or {}
             )
@@ -7744,7 +7784,7 @@ class HomePage(BasePage):
             self.ohmy_path_label.setText(str(default_path))
             self.ohmy_path_label.setToolTip(str(default_path))
             self.ohmy_reset_btn.setVisible(False)
-            # 重新加载默认配置
+            # Reload default configuration
             self.main_window.ohmyopencode_config = (
                 ConfigManager.load_json(default_path) or {}
             )
@@ -7753,7 +7793,7 @@ class HomePage(BasePage):
         self.show_success(tr("common.success"), tr("home.reset_to_default"))
 
     def _browse_backup_dir(self):
-        """浏览并选择备份目录"""
+        """Browse and select backup directory"""
         start_path = str(ConfigPaths.get_backup_dir())
         dir_path = QFileDialog.getExistingDirectory(
             self, tr("home.select_backup_dir_title"), start_path
@@ -7765,7 +7805,7 @@ class HomePage(BasePage):
             self.backup_path_label.setText(str(path))
             self.backup_path_label.setToolTip(str(path))
             self.backup_reset_btn.setVisible(True)
-            # 更新备份管理器的目录
+            # Update backup manager directory
             self.main_window.backup_manager.backup_dir = path
             path.mkdir(parents=True, exist_ok=True)
             self.show_success(
@@ -7774,18 +7814,18 @@ class HomePage(BasePage):
             )
 
     def _reset_backup_dir(self):
-        """重置为默认备份目录"""
+        """Reset to default backup directory"""
         ConfigPaths.reset_to_default("backup")
         default_path = ConfigPaths.get_backup_dir()
         self.backup_path_label.setText(str(default_path))
         self.backup_path_label.setToolTip(str(default_path))
         self.backup_reset_btn.setVisible(False)
-        # 更新备份管理器的目录
+        # Update backup manager directory
         self.main_window.backup_manager.backup_dir = default_path
         self.show_success(tr("common.success"), tr("home.reset_to_default_backup"))
 
     def _update_path_labels(self):
-        """更新路径标签显示"""
+        """Update path label display"""
         oc_path = str(ConfigPaths.get_opencode_config())
         ohmy_path = str(ConfigPaths.get_ohmyopencode_config())
 
@@ -7798,39 +7838,39 @@ class HomePage(BasePage):
         self.ohmy_reset_btn.setVisible(ConfigPaths.is_custom_path("ohmyopencode"))
 
     def _load_stats(self):
-        """加载统计信息"""
+        """Load statistics"""
         oc_config = self.main_window.opencode_config or {}
         ohmy_config = self.main_window.ohmyopencode_config or {}
 
-        # Provider 数量
+        # Provider count
         providers = oc_config.get("provider", {})
         self.provider_count_label.setText(str(len(providers)))
 
-        # Model 数量
+        # Model count
         model_count = 0
         for provider_data in providers.values():
             if isinstance(provider_data, dict):
                 model_count += len(provider_data.get("models", {}))
         self.model_count_label.setText(str(model_count))
 
-        # MCP 数量 - MCP 配置直接在 mcp 下，不是 mcp.servers
+        # MCP count - MCP config is directly under 'mcp', not 'mcp.servers'
         mcp_count = len(oc_config.get("mcp", {}))
         self.mcp_count_label.setText(str(mcp_count))
 
-        # OpenCode Agent 数量
+        # OpenCode Agent count
         agent_count = len(oc_config.get("agent", {}))
         self.agent_count_label.setText(str(agent_count))
 
-        # Oh My Agent 数量
+        # Oh My Agent count
         ohmy_agent_count = len(ohmy_config.get("agents", {}))
         self.ohmy_agent_count_label.setText(str(ohmy_agent_count))
 
-        # Category 数量
+        # Category count
         category_count = len(ohmy_config.get("categories", {}))
         self.category_count_label.setText(str(category_count))
 
     def _on_reload(self):
-        """重新加载配置"""
+        """Reload configuration"""
         self.main_window.opencode_config = ConfigManager.load_json(
             ConfigPaths.get_opencode_config()
         )
@@ -7848,7 +7888,7 @@ class HomePage(BasePage):
         self.show_success(tr("common.success"), tr("home.config_reloaded"))
 
     def _on_backup(self):
-        """备份配置"""
+        """Backup configuration"""
         backup_manager = self.main_window.backup_manager
         oc_file_path = ConfigPaths.get_opencode_config()
         ohmy_file_path = ConfigPaths.get_ohmyopencode_config()
@@ -7868,26 +7908,26 @@ class HomePage(BasePage):
             self.show_error(tr("common.error"), tr("home.backup_failed"))
 
 
-# ==================== Provider 页面 ====================
+# ==================== Provider Page ====================
 class ProviderPage(BasePage):
-    """Provider 管理页面"""
+    """Provider Management Page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("provider.title"), parent)
         self.main_window = main_window
 
-        # 初始化原生Provider需要的管理器
+        # Initialize managers required for native Providers
         self.auth_manager = AuthManager()
         self.env_detector = EnvVarDetector()
 
-        # 初始化UI
+        # Initialize UI
         self._setup_ui()
 
-        # 加载数据
+        # Load data
         self._load_custom_data()
         self._load_native_data()
 
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_custom_models_fetched(
@@ -8005,7 +8045,7 @@ class ProviderPage(BasePage):
             return result
 
         base_preset = self._custom_get_preset_for_category(
-            category, MODEL_PRESET_DEFAULT.get(category, "基础")
+            category, MODEL_PRESET_DEFAULT.get(category, "Basic")
         )
 
         for key in (
@@ -8091,13 +8131,13 @@ class ProviderPage(BasePage):
         return result
 
     def _on_config_changed(self):
-        """配置变更时刷新两个标签页的数据"""
+        """Refresh data in both tabs when configuration changes"""
         self._load_custom_data()
         self._load_native_data()
 
     def _setup_ui(self):
-        """初始化UI - 使用Pivot标签页"""
-        # Pivot 标签页
+        """Initialize UI - using Pivot tabs"""
+        # Pivot tabs
         self.pivot = Pivot(self)
         self.pivot.addItem(routeKey="custom", text=tr("provider.custom_provider"))
         self.pivot.addItem(routeKey="native", text=tr("provider.native_provider"))
@@ -8108,31 +8148,31 @@ class ProviderPage(BasePage):
         # QStackedWidget
         self.stack = QStackedWidget(self)
 
-        # 自定义 Provider 页面
+        # Custom Provider page
         self.custom_widget = self._create_custom_provider_widget()
         self.stack.addWidget(self.custom_widget)
 
-        # 原生 Provider 页面
+        # Native Provider page
         self.native_widget = self._create_native_provider_widget()
         self.stack.addWidget(self.native_widget)
 
         self._layout.addWidget(self.stack, 1)
 
     def _on_tab_changed(self, route_key: str):
-        """切换标签页"""
+        """Switch tabs"""
         if route_key == "custom":
             self.stack.setCurrentIndex(0)
         else:
             self.stack.setCurrentIndex(1)
 
     def _create_custom_provider_widget(self) -> QWidget:
-        """创建自定义Provider管理部件"""
+        """Create Custom Provider management widget"""
         widget = QWidget(self)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.custom_add_btn = PrimaryPushButton(
@@ -8170,7 +8210,7 @@ class ProviderPage(BasePage):
         toolbar.addStretch()
         layout.addLayout(toolbar)
 
-        # Provider 列表表格
+        # Provider list table
         self.custom_table = TableWidget(widget)
         self.custom_table.setColumnCount(5)
         self.custom_table.setHorizontalHeaderLabels(
@@ -8183,7 +8223,7 @@ class ProviderPage(BasePage):
             ]
         )
 
-        # 表格配置
+        # Table configuration
         header = self.custom_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.resizeSection(0, 120)
@@ -8204,13 +8244,13 @@ class ProviderPage(BasePage):
         return widget
 
     def _create_native_provider_widget(self) -> QWidget:
-        """创建原生Provider管理部件"""
+        """Create Native Provider management widget"""
         widget = QWidget(self)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.native_config_btn = PrimaryPushButton(
@@ -8246,7 +8286,7 @@ class ProviderPage(BasePage):
         toolbar.addStretch()
         layout.addLayout(toolbar)
 
-        # Provider 列表表格
+        # Provider list table
         self.native_table = TableWidget(widget)
         self.native_table.setColumnCount(4)
         self.native_table.setHorizontalHeaderLabels(
@@ -8258,7 +8298,7 @@ class ProviderPage(BasePage):
             ]
         )
 
-        # 表格配置
+        # Table configuration
         header = self.native_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.resizeSection(0, 160)
@@ -8277,7 +8317,7 @@ class ProviderPage(BasePage):
         return widget
 
     def _load_custom_data(self):
-        """加载自定义Provider数据"""
+        """Load Custom Provider data"""
         self.custom_table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         providers = config.get("provider", {})
@@ -8290,7 +8330,7 @@ class ProviderPage(BasePage):
             self.custom_table.setItem(row, 0, QTableWidgetItem(name))
             self.custom_table.setItem(row, 1, QTableWidgetItem(data.get("name", "")))
             self.custom_table.setItem(row, 2, QTableWidgetItem(data.get("npm", "")))
-            # API地址添加tooltip显示全部
+            # Add tooltip to API address to show full text
             api_url = data.get("options", {}).get("baseURL", "")
             api_item = QTableWidgetItem(api_url)
             api_item.setToolTip(
@@ -8302,14 +8342,14 @@ class ProviderPage(BasePage):
             )
 
     def _on_custom_add(self):
-        """添加 Provider"""
+        """Add Provider"""
         dialog = ProviderDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_custom_data()
             self.show_success(tr("common.success"), tr("provider.added_success"))
 
     def _on_custom_edit(self):
-        """编辑 Provider"""
+        """Edit Provider"""
         row = self.custom_table.currentRow()
         if row < 0:
             self.show_warning(tr("common.info"), tr("provider.select_first"))
@@ -8322,7 +8362,7 @@ class ProviderPage(BasePage):
             self.show_success(tr("common.success"), tr("provider.updated_success"))
 
     def _on_custom_delete(self):
-        """删除 Provider"""
+        """Delete Provider"""
         row = self.custom_table.currentRow()
         if row < 0:
             self.show_warning(tr("common.info"), tr("provider.select_first"))
@@ -8345,7 +8385,7 @@ class ProviderPage(BasePage):
                 )
 
     def _on_custom_fetch_models(self):
-        """拉取模型列表"""
+        """Fetch model list"""
         row = self.custom_table.currentRow()
         if row < 0:
             self.show_warning(tr("common.info"), tr("provider.select_first"))
@@ -8376,7 +8416,7 @@ class ProviderPage(BasePage):
         self._model_fetch_service.fetch_async(provider_name, options)
 
     def _on_custom_export_to_cli(self):
-        """导出到 CLI 工具"""
+        """Export to CLI Tool"""
         row = self.custom_table.currentRow()
         if row < 0:
             self.show_warning(tr("common.info"), tr("provider.select_first"))
@@ -8384,10 +8424,10 @@ class ProviderPage(BasePage):
 
         provider_name = self.custom_table.item(row, 0).text()
 
-        # 切换到 CLI 导出页面
+        # Switch to CLI Export Page
         if hasattr(self.main_window, "cli_export_page"):
             self.main_window.switchTo(self.main_window.cli_export_page)
-            # 预选当前 Provider
+            # Pre-select Current Provider
             cli_page = self.main_window.cli_export_page
             index = cli_page.provider_combo.findText(provider_name)
             if index >= 0:
@@ -8396,7 +8436,7 @@ class ProviderPage(BasePage):
             self.show_warning(tr("common.info"), tr("provider.cli_page_unavailable"))
 
     def _on_custom_query_balance(self):
-        """查询余额"""
+        """Query Balance"""
         row = self.custom_table.currentRow()
         if row < 0:
             self.show_warning(tr("common.info"), tr("provider.select_first"))
@@ -8410,7 +8450,7 @@ class ProviderPage(BasePage):
             self.show_warning(tr("common.info"), tr("provider.provider_not_exist"))
             return
 
-        # 获取 baseURL 和 apiKey
+        # Retrieve baseURL and apiKey
         options = provider.get("options", {})
         base_url = options.get("baseURL", "")
         api_key = options.get("apiKey", "")
@@ -8423,18 +8463,18 @@ class ProviderPage(BasePage):
             self.show_warning(tr("common.info"), tr("provider.no_api_key"))
             return
 
-        # 显示加载提示
+        # Show loading indicator
         state_tooltip = StateToolTip(
             tr("provider.querying_balance"), tr("provider.please_wait"), self.window()
         )
         state_tooltip.move(state_tooltip.getSuitablePos())
         state_tooltip.show()
 
-        # 在后台线程查询余额
+        # Query balance in background thread
         def query_thread():
             try:
                 usage_data = self._custom_query_provider_usage(base_url, api_key)
-                # 在主线程显示结果
+                # Display result on main thread
                 QMetaObject.invokeMethod(
                     self,
                     "_custom_show_balance_result",
@@ -8445,7 +8485,7 @@ class ProviderPage(BasePage):
                     Q_ARG(object, state_tooltip),
                 )
             except Exception as e:
-                # 在主线程显示错误
+                # Display error on main thread
                 QMetaObject.invokeMethod(
                     self,
                     "_custom_show_balance_error",
@@ -8460,34 +8500,34 @@ class ProviderPage(BasePage):
     def _custom_query_provider_usage(
         self, base_url: str, api_key: str
     ) -> Dict[str, Any]:
-        """查询 Provider 用量（支持 OpenAI API 和 NewAPI）"""
+        """Query Provider Usage (supports OpenAI API and NewAPI)"""
         import json
         from datetime import datetime, timedelta
 
-        # 规范化 base_url - 移除末尾斜杠
+        # Normalize base_url — remove trailing slash
         base_url = base_url.rstrip("/")
 
-        # 先尝试 NewAPI 接口
+        # First try NewAPI endpoint
         try:
             return self._custom_query_newapi_usage(base_url, api_key)
         except Exception as newapi_error:
-            # NewAPI 失败，尝试 OpenAI API
+            # NewAPI failed, try OpenAI API
             pass
 
-        # 尝试 OpenAI API 接口
+        # Attempt OpenAI API endpoint
         try:
             return self._custom_query_openai_usage(base_url, api_key)
         except Exception as openai_error:
-            # 两种方式都失败，抛出错误
+            # Both methods failed, raise error
             raise Exception(
-                f"余额查询失败。NewAPI: {str(newapi_error)[:50]}... OpenAI API: {str(openai_error)[:50]}..."
+                f"Balance query failed. NewAPI: {str(newapi_error)[:50]}... OpenAI API: {str(openai_error)[:50]}..."
             )
 
     def _custom_query_newapi_usage(self, base_url: str, api_key: str) -> Dict[str, Any]:
-        """查询 NewAPI 用量"""
+        """Query NewAPI Usage"""
         import json
 
-        # NewAPI 余额查询端点
+        # NewAPI balance query endpoint
         balance_url = f"{base_url}/api/usage/token"
         req = urllib.request.Request(balance_url)
         req.add_header("Authorization", f"Bearer {api_key}")
@@ -8498,30 +8538,30 @@ class ProviderPage(BasePage):
                 response_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"NewAPI 查询失败: {e.code} - {error_body}")
+            raise Exception(f"NewAPI query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"NewAPI 请求失败: {str(e)}")
+            raise Exception(f"NewAPI request failed: {str(e)}")
 
-        # 解析 NewAPI 响应
+        # Parse NewAPI response
         if not response_data.get("code") or "data" not in response_data:
-            raise Exception("NewAPI 响应格式不正确")
+            raise Exception("NewAPI response format is invalid")
 
         usage_data = response_data["data"]
 
-        # NewAPI 返回的是积分，需要转换为美元
-        # 转换比例: 500,000 积分 = $1
+        # NewAPI returns credits, need to convert to USD
+        # Conversion rate: 500,000 credits = $1
         CONVERSION_RATE = 500000.0
 
         total_granted_points = usage_data.get("total_granted", 0)
         total_used_points = usage_data.get("total_used", 0)
         total_available_points = usage_data.get("total_available", 0)
 
-        # 转换为美元
+        # Convert to USD
         total_balance = total_granted_points / CONVERSION_RATE
         used_balance = total_used_points / CONVERSION_RATE
         remaining_balance = total_available_points / CONVERSION_RATE
 
-        # 判断是否为无限额度
+        # Check if quota is unlimited
         is_unlimited = usage_data.get("unlimited_quota", False)
 
         return {
@@ -8537,20 +8577,20 @@ class ProviderPage(BasePage):
         }
 
     def _custom_query_openai_usage(self, base_url: str, api_key: str) -> Dict[str, Any]:
-        """查询 OpenAI API 用量"""
+        """Query OpenAI API usage"""
         import json
         from datetime import datetime, timedelta
 
-        # 规范化 base_url - 移除末尾斜杠
+        # Normalize base_url — remove trailing slash
         base_url = base_url.rstrip("/")
 
-        # 智能处理 /v1 路径 - 如果已经包含 /v1，就不再添加
+        # Smartly handle /v1 path — if already present, do not add again
         if base_url.endswith("/v1"):
             api_base = base_url
         else:
             api_base = f"{base_url}/v1"
 
-        # 1. 查询订阅信息
+        # 1. Query subscription info
         subscription_url = f"{api_base}/dashboard/billing/subscription"
         req = urllib.request.Request(subscription_url)
         req.add_header("Authorization", f"Bearer {api_key}")
@@ -8561,15 +8601,15 @@ class ProviderPage(BasePage):
                 subscription_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"订阅信息查询失败: {e.code} - {error_body}")
+            raise Exception(f"Subscription info query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"请求订阅信息失败: {str(e)}")
+            raise Exception(f"Request for subscription info failed: {str(e)}")
 
         total_balance = subscription_data.get("hard_limit_usd", 0.0)
         access_until = subscription_data.get("access_until", 0)
         is_unlimited = total_balance >= 100000000.0
 
-        # 2. 查询使用情况（最近100天）
+        # 2. Query usage (last 100 days)
         now = datetime.now()
         start = now - timedelta(days=100)
         start_date = start.strftime("%Y-%m-%d")
@@ -8585,15 +8625,15 @@ class ProviderPage(BasePage):
                 usage_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"使用情况查询失败: {e.code} - {error_body}")
+            raise Exception(f"Usage query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"请求使用情况失败: {str(e)}")
+            raise Exception(f"Request for usage failed: {str(e)}")
 
-        # total_usage 是以美分为单位，需要除以100转换为美元
+        # total_usage is in cents; divide by 100 to convert to USD
         total_usage_cents = usage_data.get("total_usage", 0.0)
         used_balance = total_usage_cents / 100.0
 
-        # 计算剩余额度
+        # Calculate remaining quota
         remaining_balance = (
             float("inf") if is_unlimited else (total_balance - used_balance)
         )
@@ -8610,7 +8650,7 @@ class ProviderPage(BasePage):
             "query_end_date": end_date,
         }
 
-        # 1. 查询订阅信息
+        # 1. Query subscription info
         subscription_url = f"{api_base}/dashboard/billing/subscription"
         req = urllib.request.Request(subscription_url)
         req.add_header("Authorization", f"Bearer {api_key}")
@@ -8621,15 +8661,15 @@ class ProviderPage(BasePage):
                 subscription_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"订阅信息查询失败: {e.code} - {error_body}")
+            raise Exception(f"Subscription info query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"请求订阅信息失败: {str(e)}")
+            raise Exception(f"Request for subscription info failed: {str(e)}")
 
         total_balance = subscription_data.get("hard_limit_usd", 0.0)
         access_until = subscription_data.get("access_until", 0)
         is_unlimited = total_balance >= 100000000.0
 
-        # 2. 查询使用情况（最近100天）
+        # 2. Query usage (last 100 days)
         now = datetime.now()
         start = now - timedelta(days=100)
         start_date = start.strftime("%Y-%m-%d")
@@ -8645,15 +8685,15 @@ class ProviderPage(BasePage):
                 usage_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"使用情况查询失败: {e.code} - {error_body}")
+            raise Exception(f"Usage query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"请求使用情况失败: {str(e)}")
+            raise Exception(f"Request for usage failed: {str(e)}")
 
-        # total_usage 是以美分为单位，需要除以100转换为美元
+        # total_usage is in cents; divide by 100 to convert to USD
         total_usage_cents = usage_data.get("total_usage", 0.0)
         used_balance = total_usage_cents / 100.0
 
-        # 计算剩余额度
+        # Calculate remaining quota
         remaining_balance = (
             float("inf") if is_unlimited else (total_balance - used_balance)
         )
@@ -8676,18 +8716,18 @@ class ProviderPage(BasePage):
         api_key: str,
         state_tooltip,
     ):
-        """显示余额查询结果"""
+        """Display balance query results"""
         state_tooltip.setContent(tr("provider.query_complete"))
         state_tooltip.setState(True)
         state_tooltip.close()
 
-        # 创建结果对话框
+        # Create results dialog
         dialog = BalanceResultDialog(provider_name, usage_data, api_key, self)
         dialog.exec_()
 
     @pyqtSlot(str, object)
     def _custom_show_balance_error(self, error_msg: str, state_tooltip):
-        """显示余额查询错误"""
+        """Display balance query error"""
         state_tooltip.setContent(tr("provider.query_failed"))
         state_tooltip.setState(False)
         state_tooltip.close()
@@ -8696,13 +8736,13 @@ class ProviderPage(BasePage):
             tr("common.error"), tr("provider.query_balance_error", error=error_msg)
         )
 
-    # ==================== 原生Provider方法 ====================
+    # ==================== Native Provider Methods ====================
 
     def _load_native_data(self):
-        """加载原生Provider数据"""
+        """Load native Provider data"""
         self.native_table.setRowCount(0)
 
-        # 读取已配置的认证
+        # Read configured credentials
         auth_data = {}
         try:
             auth_data = self.auth_manager.read_auth()
@@ -8713,7 +8753,7 @@ class ProviderPage(BasePage):
             row = self.native_table.rowCount()
             self.native_table.insertRow(row)
 
-            # Provider 名称
+            # Provider name
             name_item = QTableWidgetItem(provider.name)
             name_item.setData(Qt.UserRole, provider.id)
             self.native_table.setItem(row, 0, name_item)
@@ -8721,7 +8761,7 @@ class ProviderPage(BasePage):
             # SDK
             self.native_table.setItem(row, 1, QTableWidgetItem(provider.sdk))
 
-            # 状态
+            # Status
             is_configured = provider.id in auth_data and auth_data[provider.id]
             status_text = (
                 tr("native_provider.configured")
@@ -8735,14 +8775,14 @@ class ProviderPage(BasePage):
                 status_item.setForeground(QColor("#9E9E9E"))
             self.native_table.setItem(row, 2, status_item)
 
-            # 环境变量
+            # Environment variables
             env_vars = ", ".join(provider.env_vars) if provider.env_vars else "-"
             env_item = QTableWidgetItem(env_vars)
             env_item.setToolTip(env_vars)
             self.native_table.setItem(row, 3, env_item)
 
     def _get_selected_native_provider(self) -> Optional[NativeProviderConfig]:
-        """获取当前选中的原生Provider"""
+        """Get currently selected native Provider"""
         row = self.native_table.currentRow()
         if row < 0:
             return None
@@ -8750,7 +8790,7 @@ class ProviderPage(BasePage):
         return get_native_provider(provider_id)
 
     def _on_native_config(self):
-        """配置原生Provider"""
+        """Configure native Provider"""
         provider = self._get_selected_native_provider()
         if not provider:
             self.show_warning(
@@ -8773,7 +8813,7 @@ class ProviderPage(BasePage):
             )
 
     def _on_native_test(self):
-        """测试连接"""
+        """Test connection"""
         provider = self._get_selected_native_provider()
         if not provider:
             self.show_warning(
@@ -8787,7 +8827,7 @@ class ProviderPage(BasePage):
             )
             return
 
-        # 获取认证信息
+        # Get authentication credentials
         auth_data = self.auth_manager.get_provider_auth(provider.id)
         if not auth_data:
             self.show_error(
@@ -8805,7 +8845,7 @@ class ProviderPage(BasePage):
             )
             return
 
-        # 获取 baseURL
+        # Get baseURL
         config = self.main_window.opencode_config or {}
         provider_options = (
             config.get("provider", {}).get(provider.id, {}).get("options", {})
@@ -8833,8 +8873,8 @@ class ProviderPage(BasePage):
 
         test_url = base_url.rstrip("/") + provider.test_endpoint
 
-        # 执行测试
-        self.show_warning("测试中", "正在测试连接...")
+        # Execute test
+        self.show_warning("Testing...", "Testing connection...")
 
         start_time = time.time()
         try:
@@ -8855,7 +8895,7 @@ class ProviderPage(BasePage):
             self.show_error(tr("provider.connection_failed"), str(e))
 
     def _on_native_delete(self):
-        """删除原生Provider配置"""
+        """Delete native Provider configuration"""
         provider = self._get_selected_native_provider()
         if not provider:
             self.show_warning(
@@ -8863,7 +8903,7 @@ class ProviderPage(BasePage):
             )
             return
 
-        # 检查是否已配置
+        # Check if already configured
         auth_data = self.auth_manager.get_provider_auth(provider.id)
         if not auth_data:
             self.show_warning(
@@ -8871,17 +8911,17 @@ class ProviderPage(BasePage):
             )
             return
 
-        # 确认删除
+        # Confirm deletion
         msg_box = FluentMessageBox(
-            "确认删除",
-            f"确定要删除 {provider.name} 的配置吗？\n这将删除认证信息和选项配置。",
+            "Confirm Deletion",
+            f"Are you sure you want to delete the configuration for {provider.name}?\nThis will remove authentication credentials and option settings.",
             self,
         )
         if msg_box.exec_():
-            # 删除认证信息
+            # Delete authentication credentials
             self.auth_manager.delete_provider_auth(provider.id)
 
-            # 删除 opencode.json 中的配置
+            # Delete configuration from opencode.json
             config = self.main_window.opencode_config or {}
             if "provider" in config and provider.id in config["provider"]:
                 del config["provider"][provider.id]
@@ -8894,7 +8934,7 @@ class ProviderPage(BasePage):
             )
 
     def _on_native_detect_configured(self):
-        """检测已配置的原生Provider"""
+        """Detect configured native Providers"""
         detected = []
         for provider in NATIVE_PROVIDERS:
             if not provider.env_vars:
@@ -8906,15 +8946,15 @@ class ProviderPage(BasePage):
                     break
 
         if detected:
-            msg = "检测到以下已配置的 Provider:\n\n" + "\n".join(detected)
-            self.show_success("检测完成", msg)
+            msg = "Detected the following configured Providers:\n\n" + "\n".join(detected)
+            self.show_success("Detection Complete", msg)
         else:
-            self.show_warning("检测完成", "未检测到已配置的 Provider")
+            self.show_warning("Detection Complete", "No configured Providers detected")
 
     def _is_balance_query_supported(
         self, provider_id: str, base_url: str
     ) -> Tuple[bool, str]:
-        """检查当前 Provider 是否支持余额查询（避免不兼容接口导致闪退）"""
+        """Check whether the current Provider supports balance queries (to avoid crashes from incompatible interfaces)"""
         unsupported_ids = {
             "zhipuai",
             "zhipuai-coding-plan",
@@ -8927,16 +8967,16 @@ class ProviderPage(BasePage):
         if provider_id in unsupported_ids:
             return (
                 False,
-                "当前 Provider 暂不支持通用余额接口查询（仅支持兼容 NewAPI/OpenAI 计费接口的服务）。",
+                "The current Provider does not currently support the generic balance query interface (only services compatible with the NewAPI/OpenAI billing interface are supported).",
             )
 
         if not base_url:
-            return False, "未配置可用的 baseURL，无法查询余额。"
+            return False, "No valid baseURL configured; balance query is unavailable."
 
         return True, ""
 
     def _on_native_query_balance(self):
-        """查询原生Provider余额"""
+        """Query native Provider balance"""
         provider = self._get_selected_native_provider()
         if not provider:
             self.show_warning(
@@ -8944,7 +8984,7 @@ class ProviderPage(BasePage):
             )
             return
 
-        # 获取认证信息
+        # Get authentication credentials
         auth_data = self.auth_manager.get_provider_auth(provider.id)
         if not auth_data:
             self.show_error(
@@ -8962,7 +9002,7 @@ class ProviderPage(BasePage):
             )
             return
 
-        # 获取 baseURL
+        # Get baseURL
         config = self.main_window.opencode_config or {}
         provider_options = (
             config.get("provider", {}).get(provider.id, {}).get("options", {})
@@ -8990,21 +9030,21 @@ class ProviderPage(BasePage):
 
         supported, reason = self._is_balance_query_supported(provider.id, base_url)
         if not supported:
-            self.show_warning("余额查询不可用", reason)
+            self.show_warning("Balance Query Unavailable", reason)
             return
 
-        # 显示加载提示
+        # Show loading indicator
         state_tooltip = StateToolTip(
             tr("provider.querying_balance"), tr("provider.please_wait"), self.window()
         )
         state_tooltip.move(state_tooltip.getSuitablePos())
         state_tooltip.show()
 
-        # 在后台线程查询余额
+        # Query balance in background thread
         def query_thread():
             try:
                 usage_data = self._custom_query_provider_usage(base_url, api_key)
-                # 在主线程显示结果
+                # Display result on main thread
                 QMetaObject.invokeMethod(
                     self,
                     "_custom_show_balance_result",
@@ -9015,7 +9055,7 @@ class ProviderPage(BasePage):
                     Q_ARG(object, state_tooltip),
                 )
             except Exception as e:
-                # 在主线程显示错误
+                # Display error on main thread
                 QMetaObject.invokeMethod(
                     self,
                     "_custom_show_balance_error",
@@ -9029,7 +9069,7 @@ class ProviderPage(BasePage):
 
 
 class BalanceResultDialog(BaseDialog):
-    """余额查询结果对话框"""
+    """Balance query result dialog"""
 
     def __init__(
         self,
@@ -9047,28 +9087,28 @@ class BalanceResultDialog(BaseDialog):
         self._setup_ui()
 
     def _mask_api_key(self, api_key: str) -> str:
-        """遮挡 API Key 中间部分"""
+        """Mask the middle portion of the API Key"""
         if not api_key or len(api_key) < 10:
             return "***"
-        # 显示前4个字符和后4个字符，中间用 *** 代替
+        # Show first 4 and last 4 characters, replace middle with ***
         return f"{api_key[:4]}***{api_key[-4:]}"
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 标题
+        # Title
         title = TitleLabel(tr("provider.balance_info"), self)
         layout.addWidget(title)
 
-        # Provider 名称和 Key
+        # Provider Name and Key
         provider_key_layout = QHBoxLayout()
         provider_label = BodyLabel(
             f"{tr('provider.provider_name')}: {self.provider_name}", self
         )
         provider_key_layout.addWidget(provider_label)
 
-        # 显示遮挡的 API Key
+        # Show masked API Key
         if self.api_key:
             masked_key = self._mask_api_key(self.api_key)
             key_label = CaptionLabel(f"Key: {masked_key}", self)
@@ -9078,43 +9118,43 @@ class BalanceResultDialog(BaseDialog):
         provider_key_layout.addStretch()
         layout.addLayout(provider_key_layout)
 
-        # API 类型（如果是 NewAPI）
+        # API type (for NewAPI)
         api_type = self.usage_data.get("api_type", "openai")
         if api_type == "newapi":
-            api_type_label = CaptionLabel(f"API 类型: NewAPI / One-API", self)
+            api_type_label = CaptionLabel(f"API Type: NewAPI / One-API", self)
             api_type_label.setStyleSheet("color: #888888;")
             layout.addWidget(api_type_label)
 
-            # Token 名称
+            # Token Name
             token_name = self.usage_data.get("token_name", "")
             if token_name:
-                token_label = CaptionLabel(f"Token 名称: {token_name}", self)
+                token_label = CaptionLabel(f"Token Name: {token_name}", self)
                 token_label.setStyleSheet("color: #888888;")
                 layout.addWidget(token_label)
 
-        # 余额信息卡片
+        # Balance info card
         card = QWidget(self)
         card_layout = QVBoxLayout(card)
         card_layout.setSpacing(16)
 
-        # 判断是否为无限额度
+        # Check if quota is unlimited
         is_unlimited = self.usage_data.get("is_unlimited", False)
 
-        # ========== Key 额度信息区域 ==========
+        # ========== Key Quota Section ==========
         quota_section = QWidget(self)
         quota_layout = QVBoxLayout(quota_section)
         quota_layout.setSpacing(8)
         quota_layout.setContentsMargins(0, 0, 0, 0)
 
-        # 区域标题
+        # Section title
         quota_title = StrongBodyLabel(tr("provider.key_quota_info"), self)
         quota_layout.addWidget(quota_title)
 
-        # Key 额度
+        # Key quota
         key_quota_layout = QHBoxLayout()
         key_quota_layout.addWidget(BodyLabel(tr("provider.key_quota") + ":", self))
         if is_unlimited:
-            key_quota_value = BodyLabel("Unlimited 无限", self)
+            key_quota_value = BodyLabel("Unlimited", self)
             key_quota_value.setStyleSheet(
                 "font-weight: bold; color: #107c10; font-size: 15px;"
             )
@@ -9129,11 +9169,11 @@ class BalanceResultDialog(BaseDialog):
         key_quota_layout.addStretch()
         quota_layout.addLayout(key_quota_layout)
 
-        # Key 余额
+        # Key balance
         key_balance_layout = QHBoxLayout()
         key_balance_layout.addWidget(BodyLabel(tr("provider.key_balance") + ":", self))
         if is_unlimited:
-            key_balance_value = BodyLabel("Unlimited 无限", self)
+            key_balance_value = BodyLabel("Unlimited", self)
             key_balance_value.setStyleSheet(
                 "font-weight: bold; color: #107c10; font-size: 15px;"
             )
@@ -9150,23 +9190,23 @@ class BalanceResultDialog(BaseDialog):
 
         card_layout.addWidget(quota_section)
 
-        # 分隔线
+        # Separator line
         separator1 = QWidget(self)
         separator1.setFixedHeight(1)
         separator1.setStyleSheet("background-color: #e0e0e0;")
         card_layout.addWidget(separator1)
 
-        # ========== 使用详情区域 ==========
+        # ========== Usage Details Section ==========
         usage_section = QWidget(self)
         usage_layout = QVBoxLayout(usage_section)
         usage_layout.setSpacing(8)
         usage_layout.setContentsMargins(0, 0, 0, 0)
 
-        # 区域标题
+        # Section title
         usage_title = StrongBodyLabel(tr("provider.usage_details"), self)
         usage_layout.addWidget(usage_title)
 
-        # 已使用
+        # Used
         used_layout = QHBoxLayout()
         used_layout.addWidget(BodyLabel(tr("provider.used") + ":", self))
         used_value = BodyLabel(
@@ -9177,7 +9217,7 @@ class BalanceResultDialog(BaseDialog):
         used_layout.addStretch()
         usage_layout.addLayout(used_layout)
 
-        # 使用率（仅对有限额度显示）
+        # Usage rate (shown only for limited quota)
         if not is_unlimited and self.usage_data["total_balance"] > 0:
             usage_rate = (
                 self.usage_data["used_balance"] / self.usage_data["total_balance"]
@@ -9194,19 +9234,19 @@ class BalanceResultDialog(BaseDialog):
 
         card_layout.addWidget(usage_section)
 
-        # 分隔线
+        # Separator line
         separator2 = QWidget(self)
         separator2.setFixedHeight(1)
         separator2.setStyleSheet("background-color: #e0e0e0;")
         card_layout.addWidget(separator2)
 
-        # ========== 其他信息区域 ==========
+        # ========== Other Info Section ==========
         other_section = QWidget(self)
         other_layout = QVBoxLayout(other_section)
         other_layout.setSpacing(8)
         other_layout.setContentsMargins(0, 0, 0, 0)
 
-        # 有效期
+        # Expiry date
         if self.usage_data["access_until"] > 0:
             expiry_layout = QHBoxLayout()
             expiry_layout.addWidget(BodyLabel(tr("provider.access_until") + ":", self))
@@ -9216,7 +9256,7 @@ class BalanceResultDialog(BaseDialog):
             expiry_layout.addStretch()
             other_layout.addLayout(expiry_layout)
         else:
-            # 永不过期
+            # Never expires
             expiry_layout = QHBoxLayout()
             expiry_layout.addWidget(BodyLabel(tr("provider.expiry") + ":", self))
             expiry_value = BodyLabel(tr("provider.never_expire"), self)
@@ -9225,7 +9265,7 @@ class BalanceResultDialog(BaseDialog):
             expiry_layout.addStretch()
             other_layout.addLayout(expiry_layout)
 
-        # 查询时间范围（仅对 OpenAI API 显示）
+        # Query time range (shown only for OpenAI API)
         if api_type == "openai" and self.usage_data["query_start_date"]:
             date_range_layout = QHBoxLayout()
             date_range_layout.addWidget(
@@ -9241,7 +9281,7 @@ class BalanceResultDialog(BaseDialog):
 
         card_layout.addWidget(other_section)
 
-        # 添加说明文本
+        # Add descriptive text
         note_label = CaptionLabel(
             tr("provider.balance_note"),
             self,
@@ -9252,20 +9292,20 @@ class BalanceResultDialog(BaseDialog):
         layout.addWidget(card)
         layout.addStretch()
 
-        # 关闭按钮
+        # Close button
         close_btn = PrimaryPushButton(tr("common.close"), self)
         close_btn.clicked.connect(self.accept)
         layout.addWidget(close_btn)
 
     def _format_currency(self, value: float) -> str:
-        """格式化货币"""
+        """Format currency"""
         if value == float("inf"):
             return tr("provider.unlimited")
         return f"${value:.2f}"
 
 
 class ModelPresetCustomDialog(BaseDialog):
-    """模型配置包自定义弹窗"""
+    """Model preset custom dialog"""
 
     def __init__(self, category: str, preset_name: str = "", parent=None):
         super().__init__(parent)
@@ -9327,12 +9367,12 @@ class ModelPresetCustomDialog(BaseDialog):
 
         layout.addLayout(btn_layout)
 
-        # 初始化
+        # Initialize
         self._on_series_changed(self.series_combo.currentText())
 
     def _on_series_changed(self, series: str):
         self.model_list.clear()
-        # 将显示名称转换回原始键
+        # Convert display names back to original keys
         original_key = self._series_map.get(series, series)
         if original_key in PRESET_MODEL_CONFIGS:
             models = PRESET_MODEL_CONFIGS[original_key]["models"]
@@ -9348,7 +9388,7 @@ class ModelPresetCustomDialog(BaseDialog):
             return
 
         series = self.series_combo.currentText()
-        # 将显示名称转换回原始键
+        # Convert display names back to original keys
         original_key = self._series_map.get(series, series)
         series_data = PRESET_MODEL_CONFIGS.get(original_key, {})
         models_data = series_data.get("models", {})
@@ -9361,27 +9401,27 @@ class ModelPresetCustomDialog(BaseDialog):
         if "provider" not in config:
             config["provider"] = {}
 
-        # 验证 Provider 是否存在且结构完整
+        # Validate that the Provider exists and has a complete structure
         if self.provider_name not in config["provider"]:
             InfoBar.error(
-                "错误",
-                f'Provider "{self.provider_name}" 不存在，请先在 Provider 管理页面创建',
+                "Error",
+                f'Provider "{self.provider_name}" does not exist. Please create it first on the Provider Management page.',
                 parent=self,
             )
             return
 
         provider = config["provider"][self.provider_name]
 
-        # 检查 Provider 结构是否完整
+        # Check whether the Provider structure is complete
         if "npm" not in provider or "options" not in provider:
             InfoBar.error(
-                "错误",
-                f'Provider "{self.provider_name}" 配置不完整，请先在 Provider 管理页面完善配置',
+                "Error",
+                f'Provider "{self.provider_name}" configuration is incomplete. Please complete the configuration first on the Provider Management page.',
                 parent=self,
             )
             return
 
-        # 确保 models 字段存在
+        # Ensure the 'models' field exists
         if "models" not in provider:
             provider["models"] = {}
 
@@ -9399,7 +9439,7 @@ class ModelPresetCustomDialog(BaseDialog):
                     "variants": preset.get("variants", {}),
                 }
 
-                # 只保留有效的数字 limit 字段，避免生成 limit: {}
+                # Retain only valid numeric 'limit' fields to avoid generating 'limit: {}'
                 preset_limit = preset.get("limit", {})
                 if isinstance(preset_limit, dict):
                     normalized_limit = {}
@@ -9420,9 +9460,9 @@ class ModelPresetCustomDialog(BaseDialog):
         self.accept()
 
 
-# ==================== MCP 页面 ====================
+# ==================== MCP Page ====================
 class NativeProviderPage(BasePage):
-    """原生 Provider 配置页面 - 管理 OpenCode 官方支持的原生 AI 服务提供商"""
+    """Native Provider Configuration Page — Manage native AI service providers officially supported by OpenCode"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("native_provider.title"), parent)
@@ -9431,16 +9471,16 @@ class NativeProviderPage(BasePage):
         self.env_detector = EnvVarDetector()
         self._setup_ui()
         self._load_data()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新列表"""
+        """Refresh the list when configuration changes"""
         self._load_data()
 
     def _setup_ui(self):
-        """初始化 UI 布局"""
-        # 工具栏
+        """Initialize UI layout"""
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.config_btn = PrimaryPushButton(
@@ -9467,7 +9507,7 @@ class NativeProviderPage(BasePage):
         self.delete_btn.clicked.connect(self._on_delete)
         toolbar.addWidget(self.delete_btn)
 
-        # 注释掉查询余额按钮 - 原生Provider不需要此功能
+        # Commented out balance query button — Native Provider does not require this feature
         # self.query_balance_btn = PushButton(
         #     FIF.MARKET, tr("provider.query_balance"), self
         # )
@@ -9477,7 +9517,7 @@ class NativeProviderPage(BasePage):
         toolbar.addStretch()
         self._layout.addLayout(toolbar)
 
-        # Provider 列表表格
+        # Provider list table
         self.table = TableWidget(self)
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(
@@ -9504,10 +9544,10 @@ class NativeProviderPage(BasePage):
         self._layout.addWidget(self.table)
 
     def _load_data(self):
-        """加载 Provider 数据"""
+        """Load Provider data"""
         self.table.setRowCount(0)
 
-        # 读取已配置的认证
+        # Read configured credentials
         auth_data = {}
         try:
             auth_data = self.auth_manager.read_auth()
@@ -9518,7 +9558,7 @@ class NativeProviderPage(BasePage):
             row = self.table.rowCount()
             self.table.insertRow(row)
 
-            # Provider 名称
+            # Provider name
             name_item = QTableWidgetItem(provider.name)
             name_item.setData(Qt.UserRole, provider.id)
             self.table.setItem(row, 0, name_item)
@@ -9526,30 +9566,30 @@ class NativeProviderPage(BasePage):
             # SDK
             self.table.setItem(row, 1, QTableWidgetItem(provider.sdk))
 
-            # 状态 - 同时检查auth.json和环境变量
+            # Status — Check both auth.json and environment variables
             has_auth = provider.id in auth_data and auth_data[provider.id]
             has_env = bool(self.env_detector.detect_env_vars(provider.id))
 
-            # 确定状态和颜色
+            # Determine status and color
             if has_auth and has_env:
-                # 两者都有：绿色，显示"已配置"
+                # Both present: green, display "Configured"
                 status_text = tr("native_provider.configured")
-                status_color = "#4CAF50"  # 绿色
-                status_tooltip = "auth.json + 环境变量"
+                status_color = "#4CAF50"  # Green
+                status_tooltip = "auth.json + environment variables"
             elif has_auth:
-                # 只有auth.json：绿色，显示"已配置"
+                # Only auth.json: green, display "Configured"
                 status_text = tr("native_provider.configured")
-                status_color = "#4CAF50"  # 绿色
+                status_color = "#4CAF50"  # Green
                 status_tooltip = "auth.json"
             elif has_env:
-                # 只有环境变量：蓝色，显示"已配置(环境变量)"
+                # Only environment variables: blue, display "Configured (ENV)"
                 status_text = tr("native_provider.configured") + "(ENV)"
-                status_color = "#2196F3"  # 蓝色
-                status_tooltip = "环境变量已配置，但未保存到auth.json"
+                status_color = "#2196F3"  # Blue
+                status_tooltip = "Environment variables configured, but not saved to auth.json"
             else:
-                # 都没有：灰色，显示"未配置"
+                # Neither present: gray, display "Not Configured"
                 status_text = tr("native_provider.not_configured")
-                status_color = "#9E9E9E"  # 灰色
+                status_color = "#9E9E9E"  # Gray
                 status_tooltip = ""
 
             status_item = QTableWidgetItem(status_text)
@@ -9558,14 +9598,14 @@ class NativeProviderPage(BasePage):
                 status_item.setToolTip(status_tooltip)
             self.table.setItem(row, 2, status_item)
 
-            # 环境变量
+            # Environment variables
             env_vars = ", ".join(provider.env_vars) if provider.env_vars else "-"
             env_item = QTableWidgetItem(env_vars)
             env_item.setToolTip(env_vars)
             self.table.setItem(row, 3, env_item)
 
     def _get_selected_provider(self) -> Optional[NativeProviderConfig]:
-        """获取当前选中的 Provider"""
+        """Get the currently selected Provider"""
         row = self.table.currentRow()
         if row < 0:
             return None
@@ -9573,7 +9613,7 @@ class NativeProviderPage(BasePage):
         return get_native_provider(provider_id)
 
     def _on_config(self):
-        """配置 Provider"""
+        """Configure Provider"""
         provider = self._get_selected_provider()
         if not provider:
             self.show_warning(
@@ -9596,7 +9636,7 @@ class NativeProviderPage(BasePage):
             )
 
     def _on_test(self):
-        """测试连接"""
+        """Test connection"""
         provider = self._get_selected_provider()
         if not provider:
             self.show_warning(
@@ -9610,7 +9650,7 @@ class NativeProviderPage(BasePage):
             )
             return
 
-        # 获取认证信息 - 优先从auth.json，其次从环境变量
+        # Retrieve authentication info — prioritize auth.json, fallback to environment variables
         auth_data = self.auth_manager.get_provider_auth(provider.id)
         api_key = ""
 
@@ -9619,24 +9659,24 @@ class NativeProviderPage(BasePage):
             if api_key:
                 api_key = _resolve_env_value(api_key)
 
-        # 如果auth.json中没有，尝试从环境变量获取
+        # If not present in auth.json, attempt to retrieve from environment variables
         if not api_key:
             env_vars = self.env_detector.detect_env_vars(provider.id)
             if env_vars:
-                # 获取第一个检测到的环境变量值
+                # Retrieve the first detected environment variable value
                 api_key = list(env_vars.values())[0]
 
         if not api_key:
             self.show_error(
                 tr("provider.test_failed"),
-                tr("provider.api_key_not_found") + "。请先配置Provider或设置环境变量。",
+                tr("provider.api_key_not_found") + ". Please configure a Provider or set environment variables first.",
             )
             return
 
-        # 获取 baseURL - 优先从NativeProviderConfig的默认值
+        # Retrieve baseURL — prioritize default value from NativeProviderConfig
         base_url = ""
 
-        # 1. 先从provider的option_fields中获取默认baseURL
+        # 1. First, retrieve default baseURL from provider's option_fields
         for field in provider.option_fields:
             if (
                 field.name == "baseURL"
@@ -9646,7 +9686,7 @@ class NativeProviderPage(BasePage):
                 base_url = field.default
                 break
 
-        # 2. 如果没有默认值，从opencode_config中获取
+        # 2. If no default exists, retrieve from opencode_config
         if not base_url:
             config = self.main_window.opencode_config or {}
             provider_options = (
@@ -9654,7 +9694,7 @@ class NativeProviderPage(BasePage):
             )
             base_url = provider_options.get("baseURL", "")
 
-        # 3. 最后使用硬编码的默认URL
+        # 3. Finally, use the hardcoded default URL
         if not base_url:
             default_urls = {
                 "anthropic": "https://api.anthropic.com",
@@ -9680,8 +9720,8 @@ class NativeProviderPage(BasePage):
 
         test_url = base_url.rstrip("/") + provider.test_endpoint
 
-        # 执行测试
-        InfoBar.info("测试中", f"正在测试连接: {test_url}", parent=self)
+        # Execute test
+        InfoBar.info("Testing...", f"Testing connection: {test_url}", parent=self)
 
         start_time = time.time()
         try:
@@ -9702,7 +9742,7 @@ class NativeProviderPage(BasePage):
             self.show_error(tr("provider.connection_failed"), str(e))
 
     def _on_delete(self):
-        """删除配置"""
+        """Delete configuration"""
         provider = self._get_selected_provider()
         if not provider:
             self.show_warning(
@@ -9710,7 +9750,7 @@ class NativeProviderPage(BasePage):
             )
             return
 
-        # 检查是否已配置
+        # Check if already configured
         auth_data = self.auth_manager.get_provider_auth(provider.id)
         if not auth_data:
             self.show_warning(
@@ -9718,23 +9758,23 @@ class NativeProviderPage(BasePage):
             )
             return
 
-        # 确认删除
+        # Confirm deletion
         msg_box = FluentMessageBox(
-            "确认删除",
-            f"确定要删除 {provider.name} 的配置吗？\n这将删除认证信息和选项配置。",
+            "Confirm Deletion",
+            f"Are you sure you want to delete the configuration for {provider.name}?\nThis will remove authentication credentials and option settings.",
             self,
         )
         if msg_box.exec_() != QMessageBox.Yes:
             return
 
-        # 删除认证
+        # Delete authentication
         try:
             self.auth_manager.delete_provider_auth(provider.id)
         except Exception as e:
-            self.show_error("删除失败", f"无法删除认证配置: {e}")
+            self.show_error("Deletion failed", f"Failed to delete authentication configuration: {e}")
             return
 
-        # 删除选项
+        # Delete options
         config = self.main_window.opencode_config or {}
         if "provider" in config and provider.id in config["provider"]:
             if "options" in config["provider"][provider.id]:
@@ -9744,21 +9784,21 @@ class NativeProviderPage(BasePage):
                 self.main_window.opencode_config = config
                 self.main_window.save_opencode_config()
 
-        self.show_success("删除成功", f"{provider.name} 配置已删除")
+        self.show_success("Deletion successful", f"{provider.name} configuration deleted")
         self._load_data()
 
     def _on_detect_configured(self):
-        """检测已配置的原生Provider - 同时检测auth.json和环境变量"""
-        # 读取auth.json
+        """Detect configured native Providers — checks both auth.json and environment variables"""
+        # Read auth.json
         auth_data = {}
         try:
             auth_data = self.auth_manager.read_auth()
         except Exception:
             pass
 
-        # 统计已配置的Provider
-        auth_providers = []  # auth.json中配置的
-        env_providers = []  # 环境变量中配置的
+        # Count configured Providers
+        auth_providers = []  # Configured in auth.json
+        env_providers = []  # Configured via environment variables
 
         for provider in NATIVE_PROVIDERS:
             has_auth = provider.id in auth_data and auth_data[provider.id]
@@ -9767,7 +9807,7 @@ class NativeProviderPage(BasePage):
             if has_auth:
                 auth_providers.append(provider.name)
             if has_env and not has_auth:
-                # 只有环境变量，没有auth.json
+                # Only environment variables, no auth.json
                 env_vars = self.env_detector.detect_env_vars(provider.id)
                 env_names = ", ".join(env_vars.keys())
                 env_providers.append(f"{provider.name} ({env_names})")
@@ -9776,29 +9816,29 @@ class NativeProviderPage(BasePage):
             message = ""
 
             if auth_providers:
-                message += f"Folder auth.json中已配置 ({len(auth_providers)}个):\n"
+                message += f"Configured in auth.json folder ({len(auth_providers)}):\n"
                 message += "\n".join([f"  [OK] {name}" for name in auth_providers])
                 message += "\n\n"
 
             if env_providers:
-                message += f"Dev 环境变量已配置 ({len(env_providers)}个):\n"
+                message += f"Dev environment variables configured ({len(env_providers)}):\n"
                 message += "\n".join([f"  [OK] {name}" for name in env_providers])
-                message += "\n\nTip 提示: 环境变量配置的Provider可以直接使用，"
-                message += '但建议点击"配置Provider"保存到auth.json以便管理'
+                message += "\n\nTip: Providers configured via environment variables can be used directly, "
+                message += 'but it is recommended to click "Configure Provider" to save them to auth.json for easier management'
 
-            # 显示结果对话框
-            w = FluentMessageBox("检测结果", message.strip(), self)
+            # Show result dialog
+            w = FluentMessageBox("Detection Result", message.strip(), self)
             w.exec_()
 
-            # 刷新列表
+            # Refresh list
             self._load_data()
         else:
-            InfoBar.info("检测结果", "未检测到已配置的原生Provider", parent=self)
+            InfoBar.info("Detection Result", "No configured native providers detected", parent=self)
 
     def _is_balance_query_supported(
         self, provider_id: str, base_url: str
     ) -> Tuple[bool, str]:
-        """检查当前 Provider 是否支持余额查询（避免不兼容接口导致闪退）"""
+        """Check whether the current Provider supports balance queries (to avoid crashes from incompatible interfaces)"""
         unsupported_ids = {
             "zhipuai",
             "zhipuai-coding-plan",
@@ -9811,16 +9851,16 @@ class NativeProviderPage(BasePage):
         if provider_id in unsupported_ids:
             return (
                 False,
-                "当前 Provider 暂不支持通用余额接口查询（仅支持兼容 NewAPI/OpenAI 计费接口的服务）。",
+                "The current Provider does not currently support the generic balance query interface (only services compatible with the NewAPI/OpenAI billing interface are supported).",
             )
 
         if not base_url:
-            return False, "未配置可用的 baseURL，无法查询余额。"
+            return False, "No valid baseURL configured; balance query is unavailable."
 
         return True, ""
 
     def _on_query_balance(self):
-        """查询余额"""
+        """Query Balance"""
         provider = self._get_selected_provider()
         if not provider:
             self.show_warning(
@@ -9828,7 +9868,7 @@ class NativeProviderPage(BasePage):
             )
             return
 
-        # 获取认证信息
+        # Get authentication credentials
         auth_data = self.auth_manager.get_provider_auth(provider.id)
         if not auth_data:
             self.show_warning(
@@ -9836,13 +9876,13 @@ class NativeProviderPage(BasePage):
             )
             return
 
-        # 获取 API Key
+        # Get API Key
         api_key = auth_data.get("apiKey", "")
         if not api_key:
             self.show_warning(tr("common.info"), tr("provider.no_api_key"))
             return
 
-        # 获取 baseURL
+        # Get baseURL
         config = self.main_window.opencode_config or {}
         provider_config = config.get("provider", {}).get(provider.id, {})
         options = provider_config.get("options", {})
@@ -9854,21 +9894,21 @@ class NativeProviderPage(BasePage):
 
         supported, reason = self._is_balance_query_supported(provider.id, base_url)
         if not supported:
-            self.show_warning("余额查询不可用", reason)
+            self.show_warning("Balance Query Unavailable", reason)
             return
 
-        # 显示加载提示
+        # Show loading indicator
         state_tooltip = StateToolTip(
             tr("provider.querying_balance"), tr("provider.please_wait"), self.window()
         )
         state_tooltip.move(state_tooltip.getSuitablePos())
         state_tooltip.show()
 
-        # 在后台线程查询余额
+        # Query balance in background thread
         def query_thread():
             try:
                 usage_data = self._query_provider_usage(base_url, api_key)
-                # 在主线程显示结果
+                # Display result on main thread
                 QMetaObject.invokeMethod(
                     self,
                     "_show_balance_result",
@@ -9879,7 +9919,7 @@ class NativeProviderPage(BasePage):
                     Q_ARG(object, state_tooltip),
                 )
             except Exception as e:
-                # 在主线程显示错误
+                # Display error on main thread
                 QMetaObject.invokeMethod(
                     self,
                     "_show_balance_error",
@@ -9892,34 +9932,34 @@ class NativeProviderPage(BasePage):
         thread.start()
 
     def _query_provider_usage(self, base_url: str, api_key: str) -> Dict[str, Any]:
-        """查询 Provider 用量（支持 OpenAI API 和 NewAPI）"""
+        """Query Provider Usage (supports OpenAI API and NewAPI)"""
         import json
         from datetime import datetime, timedelta
 
-        # 规范化 base_url - 移除末尾斜杠
+        # Normalize base_url — remove trailing slash
         base_url = base_url.rstrip("/")
 
-        # 先尝试 NewAPI 接口
+        # First try NewAPI endpoint
         try:
             return self._query_newapi_usage(base_url, api_key)
         except Exception as newapi_error:
-            # NewAPI 失败，尝试 OpenAI API
+            # NewAPI failed, try OpenAI API
             pass
 
-        # 尝试 OpenAI API 接口
+        # Attempt OpenAI API endpoint
         try:
             return self._query_openai_usage(base_url, api_key)
         except Exception as openai_error:
-            # 两种方式都失败，抛出错误
+            # Both methods failed, raise error
             raise Exception(
-                f"余额查询失败。NewAPI: {str(newapi_error)[:50]}... OpenAI API: {str(openai_error)[:50]}..."
+                f"Balance query failed. NewAPI: {str(newapi_error)[:50]}... OpenAI API: {str(openai_error)[:50]}..."
             )
 
     def _query_newapi_usage(self, base_url: str, api_key: str) -> Dict[str, Any]:
-        """查询 NewAPI 用量"""
+        """Query NewAPI Usage"""
         import json
 
-        # NewAPI 余额查询端点
+        # NewAPI balance query endpoint
         balance_url = f"{base_url}/api/usage/token"
         req = urllib.request.Request(balance_url)
         req.add_header("Authorization", f"Bearer {api_key}")
@@ -9930,30 +9970,30 @@ class NativeProviderPage(BasePage):
                 response_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"NewAPI 查询失败: {e.code} - {error_body}")
+            raise Exception(f"NewAPI query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"NewAPI 请求失败: {str(e)}")
+            raise Exception(f"NewAPI request failed: {str(e)}")
 
-        # 解析 NewAPI 响应
+        # Parse NewAPI response
         if not response_data.get("code") or "data" not in response_data:
-            raise Exception("NewAPI 响应格式不正确")
+            raise Exception("NewAPI response format is invalid")
 
         usage_data = response_data["data"]
 
-        # NewAPI 返回的是积分，需要转换为美元
-        # 转换比例: 500,000 积分 = $1
+        # NewAPI returns credits, need to convert to USD
+        # Conversion rate: 500,000 credits = $1
         CONVERSION_RATE = 500000.0
 
         total_granted_points = usage_data.get("total_granted", 0)
         total_used_points = usage_data.get("total_used", 0)
         total_available_points = usage_data.get("total_available", 0)
 
-        # 转换为美元
+        # Convert to USD
         total_balance = total_granted_points / CONVERSION_RATE
         used_balance = total_used_points / CONVERSION_RATE
         remaining_balance = total_available_points / CONVERSION_RATE
 
-        # 判断是否为无限额度
+        # Check if quota is unlimited
         is_unlimited = usage_data.get("unlimited_quota", False)
 
         return {
@@ -9969,17 +10009,17 @@ class NativeProviderPage(BasePage):
         }
 
     def _query_openai_usage(self, base_url: str, api_key: str) -> Dict[str, Any]:
-        """查询 OpenAI API 用量"""
+        """Query OpenAI API usage"""
         import json
         from datetime import datetime, timedelta
 
-        # 智能处理 /v1 路径 - 如果已经包含 /v1，就不再添加
+        # Smartly handle /v1 path — if already present, do not add again
         if base_url.endswith("/v1"):
             api_base = base_url
         else:
             api_base = f"{base_url}/v1"
 
-        # 1. 查询订阅信息
+        # 1. Query subscription info
         subscription_url = f"{api_base}/dashboard/billing/subscription"
         req = urllib.request.Request(subscription_url)
         req.add_header("Authorization", f"Bearer {api_key}")
@@ -9990,15 +10030,15 @@ class NativeProviderPage(BasePage):
                 subscription_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"订阅信息查询失败: {e.code} - {error_body}")
+            raise Exception(f"Subscription info query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"请求订阅信息失败: {str(e)}")
+            raise Exception(f"Request for subscription info failed: {str(e)}")
 
         total_balance = subscription_data.get("hard_limit_usd", 0.0)
         access_until = subscription_data.get("access_until", 0)
         is_unlimited = total_balance >= 100000000.0
 
-        # 2. 查询使用情况（最近100天）
+        # 2. Query usage (last 100 days)
         now = datetime.now()
         start = now - timedelta(days=100)
         start_date = start.strftime("%Y-%m-%d")
@@ -10014,15 +10054,15 @@ class NativeProviderPage(BasePage):
                 usage_data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             error_body = e.read().decode("utf-8") if e.fp else ""
-            raise Exception(f"使用情况查询失败: {e.code} - {error_body}")
+            raise Exception(f"Usage query failed: {e.code} - {error_body}")
         except Exception as e:
-            raise Exception(f"请求使用情况失败: {str(e)}")
+            raise Exception(f"Request for usage failed: {str(e)}")
 
-        # total_usage 是以美分为单位，需要除以100转换为美元
+        # total_usage is in cents; divide by 100 to convert to USD
         total_usage_cents = usage_data.get("total_usage", 0.0)
         used_balance = total_usage_cents / 100.0
 
-        # 计算剩余额度
+        # Calculate remaining quota
         remaining_balance = (
             float("inf") if is_unlimited else (total_balance - used_balance)
         )
@@ -10047,18 +10087,18 @@ class NativeProviderPage(BasePage):
         api_key: str,
         state_tooltip,
     ):
-        """显示余额查询结果"""
+        """Display balance query results"""
         state_tooltip.setContent(tr("provider.query_complete"))
         state_tooltip.setState(True)
         state_tooltip.close()
 
-        # 创建结果对话框
+        # Create results dialog
         dialog = BalanceResultDialog(provider_name, usage_data, api_key, self)
         dialog.exec_()
 
     @pyqtSlot(str, object)
     def _show_balance_error(self, error_msg: str, state_tooltip):
-        """显示余额查询错误"""
+        """Display balance query error"""
         state_tooltip.setContent(tr("provider.query_failed"))
         state_tooltip.setState(False)
         state_tooltip.close()
@@ -10069,7 +10109,7 @@ class NativeProviderPage(BasePage):
 
 
 class ModelSelectDialog(BaseDialog):
-    """模型选择对话框"""
+    """Model selection dialog"""
 
     def __init__(
         self, main_window, provider_name: str, model_ids: List[str], parent=None
@@ -10297,15 +10337,15 @@ class ModelSelectDialog(BaseDialog):
 
     def _get_group_key(self, model_id: str, mode: str) -> str:
         lower = model_id.lower()
-        if mode == "前缀分组":
+        if mode == "Prefix grouping":
             if "-" in model_id:
                 return model_id.split("-", 1)[0]
             if "/" in model_id:
                 return model_id.split("/", 1)[0]
-            return model_id[:1].upper() if model_id else "其他"
-        if mode == "首字母":
-            return model_id[:1].upper() if model_id else "其他"
-        # 厂商识别
+            return model_id[:1].upper() if model_id else "Other"
+        if mode == "First letter":
+            return model_id[:1].upper() if model_id else "Other"
+        # Vendor recognition
         if "claude" in lower:
             return tr("provider.claude_series_short")
         if "gemini" in lower:
@@ -10315,7 +10355,7 @@ class ModelSelectDialog(BaseDialog):
         return tr("provider.other_models_short")
 
     def _resolve_category_for_preset(self, model_id: str) -> str:
-        return self._get_group_key(model_id, "厂商识别")
+        return self._get_group_key(model_id, "Vendor recognition")
 
     def _refresh_preset_combo(self):
         return
@@ -10324,11 +10364,11 @@ class ModelSelectDialog(BaseDialog):
         names = list(MODEL_PRESET_PACKS.get(category, {}).keys())
         names += list(MODEL_PRESET_CUSTOM.get(category, {}).keys())
         if not names:
-            names.append("基础")
+            names.append("Basic")
         return names
 
     def _get_default_preset_for_category(self, category: str) -> Dict[str, Any]:
-        preset_name = MODEL_PRESET_DEFAULT.get(category, "基础")
+        preset_name = MODEL_PRESET_DEFAULT.get(category, "Basic")
         return self._get_preset(category, preset_name)
 
     def _get_bulk_category(self) -> str:
@@ -10459,7 +10499,7 @@ class ModelSelectDialog(BaseDialog):
         match_mode = self.match_mode_combo.currentText()
         pattern = keyword.lower()
         regex = None
-        if pattern and match_mode == "正则":
+        if pattern and match_mode == "Regex":
             try:
                 regex = re.compile(pattern, re.IGNORECASE)
             except re.error:
@@ -10473,13 +10513,13 @@ class ModelSelectDialog(BaseDialog):
                 ):
                     continue
             if pattern:
-                if match_mode == "包含":
+                if match_mode == "Contains":
                     if pattern not in model_id.lower():
                         continue
-                elif match_mode == "前缀":
+                elif match_mode == "Prefix":
                     if not model_id.lower().startswith(pattern):
                         continue
-                elif match_mode == "正则":
+                elif match_mode == "Regex":
                     if not regex or not regex.search(model_id):
                         continue
             self._build_model_row(model_id)
@@ -10544,7 +10584,7 @@ class ModelSelectDialog(BaseDialog):
 
 
 class ProviderDialog(BaseDialog):
-    """Provider 编辑对话框"""
+    """Provider edit dialog"""
 
     def __init__(self, main_window, provider_name: str = None, parent=None):
         super().__init__(parent)
@@ -10567,7 +10607,7 @@ class ProviderDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # Provider 名称
+        # Provider name
         name_layout = QHBoxLayout()
         name_label = BodyLabel(tr("provider.provider_key") + ":", self)
         name_label.setMinimumWidth(90)
@@ -10581,7 +10621,7 @@ class ProviderDialog(BaseDialog):
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
 
-        # 显示名称
+        # Display name
         display_layout = QHBoxLayout()
         display_label = BodyLabel(tr("provider.display_name") + ":", self)
         display_label.setMinimumWidth(90)
@@ -10605,7 +10645,7 @@ class ProviderDialog(BaseDialog):
         sdk_layout.addWidget(self.sdk_combo)
         layout.addLayout(sdk_layout)
 
-        # API 地址
+        # API address
         url_layout = QHBoxLayout()
         url_label = BodyLabel(tr("provider.base_url") + ":", self)
         url_label.setMinimumWidth(90)
@@ -10617,7 +10657,7 @@ class ProviderDialog(BaseDialog):
         url_layout.addWidget(self.url_edit)
         layout.addLayout(url_layout)
 
-        # API 密钥
+        # API key
         key_layout = QHBoxLayout()
         key_label = BodyLabel(tr("provider.api_key") + ":", self)
         key_label.setMinimumWidth(90)
@@ -10629,7 +10669,7 @@ class ProviderDialog(BaseDialog):
         key_layout.addWidget(self.key_edit)
         layout.addLayout(key_layout)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -10708,16 +10748,16 @@ class ProviderDialog(BaseDialog):
         else:
             InfoBar.warning(
                 tr("common.info"),
-                tr("provider.no_base_url") + "，跳过自动拉取",
+                tr("provider.no_base_url") + ", skipping auto-fetch",
                 parent=self,
             )
 
         self.accept()
 
 
-# ==================== 原生 Provider 页面 ====================
+# ==================== Native Provider Page ====================
 class NativeProviderDialog(BaseDialog):
-    """原生 Provider 配置对话框"""
+    """Native Provider Configuration Dialog"""
 
     def __init__(
         self,
@@ -10737,7 +10777,7 @@ class NativeProviderDialog(BaseDialog):
         self._setup_ui()
 
     def _setup_ui(self):
-        """初始化对话框 UI"""
+        """Initialize dialog UI"""
         self.setWindowTitle(tr("provider.configure_provider", name=self.provider.name))
         self.setMinimumWidth(500)
         self.setMinimumHeight(400)
@@ -10745,11 +10785,11 @@ class NativeProviderDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # Provider 信息
+        # Provider Info
         info_label = CaptionLabel(f"SDK: {self.provider.sdk}", self)
         layout.addWidget(info_label)
 
-        # 环境变量检测提示
+        # Environment Variable Detection Prompt
         detected_env = self.env_detector.detect_env_vars(self.provider.id)
         if detected_env:
             env_hint = CaptionLabel(
@@ -10759,7 +10799,7 @@ class NativeProviderDialog(BaseDialog):
             env_hint.setStyleSheet("color: #4CAF50;")
             layout.addWidget(env_hint)
 
-        # 认证配置卡片
+        # Authentication Configuration Card
         auth_card = SimpleCardWidget(self)
         auth_card_layout = QVBoxLayout(auth_card)
         auth_card_layout.setContentsMargins(16, 16, 16, 16)
@@ -10791,7 +10831,7 @@ class NativeProviderDialog(BaseDialog):
 
             field_layout.addWidget(input_widget, 1)
 
-            # 环境变量导入按钮
+            # Import Environment Variable Button
             env_var = self._get_env_var_for_field(field.key)
             if env_var and env_var in detected_env:
                 import_btn = ToolButton(FIF.DOWNLOAD, auth_card)
@@ -10808,7 +10848,7 @@ class NativeProviderDialog(BaseDialog):
 
         layout.addWidget(auth_card)
 
-        # 选项配置卡片
+        # Option Configuration Card
         if self.provider.option_fields:
             option_card = SimpleCardWidget(self)
             option_card_layout = QVBoxLayout(option_card)
@@ -10840,7 +10880,7 @@ class NativeProviderDialog(BaseDialog):
                         input_widget.setCurrentText(current_value)
                 else:
                     input_widget = LineEdit(option_card)
-                    input_widget.setPlaceholderText(field.default or "可选")
+                    input_widget.setPlaceholderText(field.default or "Optional")
                     input_widget.setText(str(current_options.get(field.key, "")))
 
                 field_layout.addWidget(input_widget, 1)
@@ -10851,7 +10891,7 @@ class NativeProviderDialog(BaseDialog):
 
         layout.addStretch()
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -10866,7 +10906,7 @@ class NativeProviderDialog(BaseDialog):
         layout.addLayout(btn_layout)
 
     def _get_env_var_for_field(self, field_key: str) -> Optional[str]:
-        """获取字段对应的环境变量名"""
+        """Get environment variable name for field"""
         for env_var, auth_field in self.env_detector.ENV_TO_AUTH_FIELD.items():
             if auth_field == field_key:
                 provider_vars = self.env_detector.PROVIDER_ENV_VARS.get(
@@ -10877,26 +10917,26 @@ class NativeProviderDialog(BaseDialog):
         return None
 
     def _import_env_var(self, input_widget: LineEdit, env_var: str):
-        """导入环境变量引用"""
+        """Import environment variable reference"""
         ref = self.env_detector.format_env_reference(env_var)
         input_widget.setText(ref)
 
     def _on_save(self):
-        """保存配置"""
-        # 检查重复
+        """Save configuration"""
+        # Check for duplicates
         config = self.main_window.opencode_config or {}
         custom_providers = config.get("provider", {})
         if self.provider.id in custom_providers:
             if custom_providers[self.provider.id].get("npm"):
                 msg_box = FluentMessageBox(
-                    "配置冲突",
-                    f"已存在同名的自定义 Provider '{self.provider.id}'。\n继续保存？",
+                    "Configuration Conflict",
+                    f"A custom Provider with the same name '{self.provider.id}' already exists.\nContinue saving?",
                     self,
                 )
                 if msg_box.exec_() != QMessageBox.Yes:
                     return
 
-        # 收集认证数据
+        # Collect authentication data
         auth_data = {}
         for field in self.provider.auth_fields:
             input_widget = self.auth_inputs.get(field.key)
@@ -10905,19 +10945,19 @@ class NativeProviderDialog(BaseDialog):
                 if value:
                     auth_data[field.key] = value
                 elif field.required:
-                    QMessageBox.warning(self, "验证失败", f"{field.label} 是必填项")
+                    QMessageBox.warning(self, "Validation Failed", f"{field.label} is required")
                     return
 
-        # 保存认证
+        # Save authentication
         try:
             self.auth_manager.set_provider_auth(self.provider.id, auth_data)
         except Exception as e:
-            QMessageBox.critical(self, "保存失败", f"无法保存认证配置: {e}")
+            QMessageBox.critical(self, "Save failed", f"Failed to save authentication configuration: {e}")
             return
 
         provider_entry = _ensure_provider_for_model_operations(config, self.provider.id)
 
-        # 保存选项（覆盖用户已填写的字段）
+        # Save options (overwrite user-filled fields)
         if self.option_inputs:
             current_options = provider_entry.get("options", {})
             for field in self.provider.option_fields:
@@ -10937,36 +10977,36 @@ class NativeProviderDialog(BaseDialog):
         self.accept()
 
 
-# ==================== Model 页面 ====================
+# ==================== Model Page ====================
 
 
 class ModelPage(BasePage):
-    """Model 管理页面"""
+    """Model Management Page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("model.title"), parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_providers()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新 Provider 列表和模型"""
-        current_provider = self.provider_combo.currentData()  # 获取当前的 provider_key
+        """Refresh Provider list and models on config change"""
+        current_provider = self.provider_combo.currentData()  # Get current provider_key
         self._load_providers()
-        # 尝试恢复之前选中的 Provider
+        # Attempt to restore previously selected Provider
         for i in range(self.provider_combo.count()):
             if self.provider_combo.itemData(i) == current_provider:
                 self.provider_combo.setCurrentIndex(i)
                 break
         else:
-            # 如果没找到，选择第一个
+            # If not found, select the first one
             if self.provider_combo.count() > 0:
                 self.provider_combo.setCurrentIndex(0)
 
     def _setup_ui(self):
-        # Provider 选择
+        # Provider selection
         provider_layout = QHBoxLayout()
         provider_layout.addWidget(BodyLabel(tr("model.select_provider"), self))
         self.provider_combo = ComboBox(self)
@@ -10975,7 +11015,7 @@ class ModelPage(BasePage):
         provider_layout.addStretch()
         self._layout.addLayout(provider_layout)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self._bulk_models_owner = "model"
@@ -11007,7 +11047,7 @@ class ModelPage(BasePage):
         toolbar.addStretch()
         self._layout.addLayout(toolbar)
 
-        # Agent 列表
+        # Agent list
         self.table = TableWidget(self)
 
         self.table.setColumnCount(5)
@@ -11020,16 +11060,16 @@ class ModelPage(BasePage):
                 tr("model.attachment"),
             ]
         )
-        # 调整列宽：模型ID和显示名称加宽，上下文/输出/附件各10字符(约80px)
+        # Adjust column widths: Model ID and Display Name widened; Context/Output/Attachments each 10 characters (~80px)
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.Stretch)  # 模型ID 均分
-        header.setSectionResizeMode(1, QHeaderView.Stretch)  # 显示名称 均分
+        header.setSectionResizeMode(0, QHeaderView.Stretch)  # Model ID: evenly distributed
+        header.setSectionResizeMode(1, QHeaderView.Stretch)  # Display Name: evenly distributed
         header.setSectionResizeMode(2, QHeaderView.Fixed)
-        header.resizeSection(2, 120)  # 上下文 15字符
+        header.resizeSection(2, 120)  # Context: 15 characters
         header.setSectionResizeMode(3, QHeaderView.Fixed)
-        header.resizeSection(3, 80)  # 输出 10字符
+        header.resizeSection(3, 80)  # Output: 10 characters
         header.setSectionResizeMode(4, QHeaderView.Fixed)
-        header.resizeSection(4, 60)  # 附件 10字符
+        header.resizeSection(4, 60)  # Attachments: 10 characters
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -11037,13 +11077,13 @@ class ModelPage(BasePage):
         self._layout.addWidget(self.table)
 
     def _load_providers(self):
-        """加载 Provider 列表"""
+        """Load Provider list"""
         self.provider_combo.clear()
         config = self.main_window.opencode_config or {}
         providers = config.get("provider", {})
         provider_keys: List[str] = list(providers.keys())
 
-        # 兼容历史配置：原生 Provider 可能只写入了 auth.json，未在 opencode.json 创建 provider 节点
+        # Backward compatibility: legacy Providers may have only written auth.json without creating a provider node in opencode.json
         try:
             auth_data = AuthManager().read_auth()
             for provider_id, auth_value in auth_data.items():
@@ -11059,29 +11099,29 @@ class ModelPage(BasePage):
         for provider_key in provider_keys:
             provider_data = providers.get(provider_key, {})
 
-            # 获取显示名称
+            # Get display name
             display_name = ""
             if isinstance(provider_data, dict):
-                # 优先使用 name 字段
+                # Prefer using the 'name' field
                 display_name = provider_data.get("name", "")
 
-                # 如果没有 name，尝试从原生 Provider 获取
+                # If 'name' is missing, try retrieving from legacy Provider
                 if not display_name:
                     native_provider = get_native_provider(provider_key)
                     if native_provider:
                         display_name = native_provider.name
 
-            # 构建显示文本
+            # Build display text
             if display_name:
                 display_text = f"{provider_key} - {display_name}"
             else:
                 display_text = provider_key
 
-            # 添加到下拉框，userData 存储实际的 provider_key
+            # Add to combo box; userData stores the actual provider_key
             self.provider_combo.addItem(display_text, userData=provider_key)
 
     def _on_provider_changed(self, index: int):
-        """Provider 切换时刷新模型列表"""
+        """Refresh model list when Provider changes"""
         if index < 0:
             return
         provider_key = self.provider_combo.itemData(index)
@@ -11089,7 +11129,7 @@ class ModelPage(BasePage):
             self._load_models(provider_key)
 
     def _load_models(self, provider_name: str):
-        """加载指定 Provider 的模型列表"""
+        """Load model list for specified Provider"""
         self.table.setRowCount(0)
         if not provider_name:
             return
@@ -11113,7 +11153,7 @@ class ModelPage(BasePage):
             )
 
     def _on_add(self):
-        """添加模型"""
+        """Add model"""
         provider = self.provider_combo.currentData()
         if not provider:
             self.show_warning(tr("common.info"), tr("model.select_provider_first"))
@@ -11124,7 +11164,7 @@ class ModelPage(BasePage):
             self.show_success(tr("common.success"), tr("model.added_success"))
 
     def _on_add_preset(self):
-        """从预设添加模型"""
+        """Add model from preset"""
         provider = self.provider_combo.currentData()
         if not provider:
             self.show_warning(tr("common.info"), tr("model.select_provider_first"))
@@ -11135,7 +11175,7 @@ class ModelPage(BasePage):
             self.show_success(tr("common.success"), tr("model.preset_added_success"))
 
     def _on_edit(self):
-        """编辑模型"""
+        """Edit model"""
         provider = self.provider_combo.currentData()
         row = self.table.currentRow()
         if row < 0:
@@ -11148,7 +11188,7 @@ class ModelPage(BasePage):
             self.show_success(tr("common.success"), tr("model.updated_success"))
 
     def _on_delete(self):
-        """删除模型"""
+        """Delete model"""
         provider = self.provider_combo.currentData()
         row = self.table.currentRow()
         if row < 0:
@@ -11170,11 +11210,11 @@ class ModelPage(BasePage):
                     self.main_window.save_opencode_config()
                     self._load_models(provider)
 
-                    # 修复焦点问题：删除后自动选中下一行或上一行
+                    # Fix focus issue: automatically select the next or previous row after deletion
                     new_row_count = self.table.rowCount()
                     if new_row_count > 0:
-                        # 如果删除的不是最后一行，选中原位置的行（现在是下一行）
-                        # 如果删除的是最后一行，选中新的最后一行
+                        # If the deleted row is not the last one, select the row at the original position (currently the next row)
+                        # If the deleted row is the last one, select the new last row
                         new_row = min(row, new_row_count - 1)
                         self.table.selectRow(new_row)
                         self.table.setCurrentCell(new_row, 0)
@@ -11184,7 +11224,7 @@ class ModelPage(BasePage):
                     )
 
     def _on_copy_model(self):
-        """复制已有模型，快速修改后另存为新模型"""
+        """Copy an existing model, quickly modify it, and save as a new model"""
         provider = self.provider_combo.currentData()
         row = self.table.currentRow()
         if row < 0:
@@ -11202,22 +11242,22 @@ class ModelPage(BasePage):
             self.show_success(tr("common.success"), tr("model.added_success"))
 
     def _on_fetch_models(self):
-        """从API获取模型列表"""
+        """Fetch model list from API"""
         provider_name = self.provider_combo.currentData()
         if not provider_name:
             self.show_warning(tr("common.info"), tr("model.select_provider_first"))
             return
 
-        # 获取Provider配置
+        # Get Provider configuration
         config = self.main_window.opencode_config or {}
         provider_config = config.get("provider", {}).get(provider_name, {})
 
-        # 获取baseURL和apiKey
+        # Get baseURL and apiKey
         options = provider_config.get("options", {})
         base_url = options.get("baseURL", "")
-        api_key = options.get("apiKey", "")  # 自定义Provider的apiKey在options里
+        api_key = options.get("apiKey", "")  # For custom Providers, apiKey is in options
 
-        # 原生Provider的默认API地址（SDK自动处理的那些）
+        # Default API URLs for native Providers (handled automatically by SDK)
         NATIVE_PROVIDER_DEFAULT_URLS = {
             "anthropic": "https://api.anthropic.com/v1",
             "openai": "https://api.openai.com/v1",
@@ -11225,21 +11265,21 @@ class ModelPage(BasePage):
             "groq": "https://api.groq.com/openai/v1",
         }
 
-        # 不支持获取模型列表的Provider
+        # Providers that do not support fetching model lists
         UNSUPPORTED_FETCH_PROVIDERS = [
             "amazon-bedrock",
             "azure",
             "github-copilot",
             "google-vertex",
-            "gemini",  # Gemini API格式不同
+            "gemini",  # Gemini API format differs
         ]
 
-        # 如果是原生Provider，从auth.json获取
+        # For native Providers, retrieve from auth.json
         auth_manager = AuthManager()
         native_provider = get_native_provider(provider_name)
 
         if native_provider:
-            # OpenCode Zen 使用 CLI 获取模型列表（`opencode models`）
+            # OpenCode Zen uses CLI to fetch model list (`opencode models`)
             if provider_name == "opencode":
                 try:
                     import subprocess
@@ -11254,7 +11294,7 @@ class ModelPage(BasePage):
                 except FileNotFoundError:
                     self.show_error(
                         tr("provider.fetch_failed"),
-                        "未找到 opencode 命令。请先安装 OpenCode CLI。",
+                        "opencode command not found. Please install OpenCode CLI first.",
                     )
                     return
                 except Exception as e:
@@ -11265,7 +11305,7 @@ class ModelPage(BasePage):
                     err = (result.stderr or result.stdout or "").strip()
                     self.show_error(
                         tr("provider.fetch_failed"),
-                        err or "opencode models 执行失败",
+                        err or "opencode models execution failed",
                     )
                     return
 
@@ -11275,7 +11315,7 @@ class ModelPage(BasePage):
                 if not model_ids:
                     self.show_warning(
                         tr("provider.fetch_failed"),
-                        "opencode models 未返回可解析的模型列表",
+                        "opencode models did not return a parseable model list",
                     )
                     return
 
@@ -11284,61 +11324,61 @@ class ModelPage(BasePage):
                 )
                 if dialog.exec_():
                     self._load_models(provider_name)
-                    self.show_success("添加成功", f"已添加 {dialog.added_count} 个模型")
+                    self.show_success("Added successfully", f"{dialog.added_count} models added")
                 return
 
-            # 检查是否支持获取模型
+            # Check if fetching models is supported
             if provider_name in UNSUPPORTED_FETCH_PROVIDERS:
-                reason = "不支持通过API获取模型列表"
+                reason = "Fetching model list via API is not supported"
                 self.show_warning(
                     tr("provider.fetch_failed"),
-                    f"{native_provider.name} {reason}。\n请使用“从预设添加”或手动添加模型。",
+                    f"{native_provider.name} {reason}.\nPlease use 'Add from Preset' or add models manually.",
                 )
                 return
 
-            # 原生Provider - 从auth.json获取认证
+            # Native Provider — retrieve authentication from auth.json
             auth_data = auth_manager.get_provider_auth(provider_name)
             if auth_data:
                 api_key = auth_data.get("apiKey", "")
 
-            # 如果没有baseURL，先尝试原生Provider的option_fields默认值
+            # If baseURL is missing, first try the default value from native Provider's option_fields
             if not base_url:
                 for field in native_provider.option_fields:
                     if field.key == "baseURL" and field.default:
                         base_url = field.default
                         break
 
-            # 如果还没有baseURL，使用内置的默认地址
+            # If baseURL is still missing, use the built-in default address
             if not base_url and provider_name in NATIVE_PROVIDER_DEFAULT_URLS:
                 base_url = NATIVE_PROVIDER_DEFAULT_URLS[provider_name]
 
-            # 如果还没有api_key，尝试从环境变量获取
+            # If no API key is available, try retrieving it from environment variables
             if not api_key:
                 env_detector = EnvVarDetector()
                 env_vars = env_detector.detect_env_vars(provider_name)
                 if env_vars:
                     api_key = list(env_vars.values())[0]
 
-        # 解析环境变量引用
+        # Parse environment variable references
         if api_key:
             api_key = _resolve_env_value(api_key)
 
         if not base_url:
             self.show_error(
                 tr("provider.fetch_failed"),
-                "无法确定API地址。请先配置Provider的baseURL。",
+                "Unable to determine API URL. Please configure the Provider's baseURL first.",
             )
             return
 
-        # 构建模型列表API URL
+        # Build the models list API URL
         models_url = base_url.rstrip("/") + "/models"
 
-        InfoBar.info("获取中", f"正在从 {models_url} 获取模型列表...", parent=self)
+        InfoBar.info("Fetching...", f"Fetching model list from {models_url}...", parent=self)
 
         try:
             req = urllib.request.Request(models_url)
 
-            # 如果有API Key，添加认证头
+            # If an API key exists, add authentication headers
             if api_key:
                 req.add_header("Authorization", f"Bearer {api_key}")
                 req.add_header("x-api-key", api_key)
@@ -11346,7 +11386,7 @@ class ModelPage(BasePage):
             with urllib.request.urlopen(req, timeout=15) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
 
-                # 解析模型列表 - 支持多种格式
+                # Parse model list — supports multiple formats
                 models = []
                 if isinstance(data, dict):
                     if "data" in data:
@@ -11357,16 +11397,16 @@ class ModelPage(BasePage):
                     models = data
 
                 if not models:
-                    self.show_warning("获取完成", "API返回的模型列表为空")
+                    self.show_warning("Fetching completed", "The model list returned by the API is empty")
                     return
 
-                # 显示模型选择对话框
+                # Display model selection dialog
                 dialog = FetchedModelsDialog(
                     self.main_window, provider_name, models, parent=self
                 )
                 if dialog.exec_():
                     self._load_models(provider_name)
-                    self.show_success("添加成功", f"已添加 {dialog.added_count} 个模型")
+                    self.show_success("Added successfully", f"{dialog.added_count} models added")
 
         except urllib.error.HTTPError as e:
             body_text = decode_http_error_body(e.read())
@@ -11382,7 +11422,7 @@ class ModelPage(BasePage):
 
 
 class ModelDialog(BaseDialog):
-    """模型编辑对话框 - 完整版本，包含 Options/Variants Tab"""
+    """Model editing dialog — full version with Options/Variants tab"""
 
     def __init__(
         self,
@@ -11418,25 +11458,25 @@ class ModelDialog(BaseDialog):
             self.id_edit.selectAll()
 
     def _apply_enhanced_style(self):
-        """应用增强样式 - 增加层叠感"""
+        """Apply enhanced styling — adds depth layering"""
         if isDarkTheme():
             self.setStyleSheet(
                 self.styleSheet()
                 + """
-                /* Tab/Pivot 样式增强 */
+                /* Tab/Pivot styling enhancement */
                 Pivot {
                     background-color: #161b22;
                     border-radius: 6px;
                     padding: 4px;
                 }
-                /* 卡片样式增强 */
+                /* Card styling enhancement */
                 CardWidget {
                     background-color: #161b22;
                     border: 1px solid #30363d;
                     border-radius: 8px;
                     margin: 4px 0;
                 }
-                /* 表格样式增强 - Antigravity 风格 */
+                /* Table styling enhancement — Antigravity style */
                 QTableWidget, TableWidget {
                     background-color: #0d1117;
                     border: none;
@@ -11469,7 +11509,7 @@ class ModelDialog(BaseDialog):
                 QHeaderView {
                     background-color: #0d1117;
                 }
-                /* 滚动条样式 */
+                /* Scrollbar styling */
                 QScrollBar:vertical {
                     background-color: #0d1117;
                     width: 8px;
@@ -11483,7 +11523,7 @@ class ModelDialog(BaseDialog):
                 QScrollBar::handle:vertical:hover {
                     background-color: #484f58;
                 }
-                /* 分组标题样式 */
+                /* Group header styling */
                 CaptionLabel {
                     color: #58a6ff;
                     font-weight: bold;
@@ -11497,25 +11537,25 @@ class ModelDialog(BaseDialog):
         layout.setSpacing(12)
         layout.setContentsMargins(16, 16, 16, 16)
 
-        # ===== 基本信息区域 =====
+        # ===== Basic Information Section =====
         basic_card = CardWidget(self)
         basic_layout = QVBoxLayout(basic_card)
         basic_layout.setSpacing(10)
         basic_layout.setContentsMargins(16, 12, 16, 12)
 
-        # 标题
+        # Title
         basic_layout.addWidget(SubtitleLabel(tr("model.basic_info"), basic_card))
 
-        # 模型ID
+        # Model ID
         id_layout = QHBoxLayout()
         id_layout.addWidget(BodyLabel(tr("model.model_id") + ":", self))
         self.id_edit = LineEdit(self)
-        self.id_edit.setPlaceholderText("如: claude-sonnet-4-5-20250929")
+        self.id_edit.setPlaceholderText("e.g., claude-sonnet-4-5-20250929")
         self.id_edit.setToolTip(get_tooltip("model_id"))
         id_layout.addWidget(self.id_edit)
         basic_layout.addLayout(id_layout)
 
-        # 显示名称
+        # Display name
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel(tr("model.model_name") + ":", self))
         self.name_edit = LineEdit(self)
@@ -11523,12 +11563,12 @@ class ModelDialog(BaseDialog):
         name_layout.addWidget(self.name_edit)
         basic_layout.addLayout(name_layout)
 
-        # 支持附件
+        # Supports attachments
         self.attachment_check = CheckBox(tr("model.support_attachment"), self)
         self.attachment_check.setToolTip(get_tooltip("model_attachment"))
         basic_layout.addWidget(self.attachment_check)
 
-        # Modalities 输入/输出模态
+        # Modalities — input/output types
         modalities_layout = QHBoxLayout()
         modalities_layout.addWidget(BodyLabel(tr("model.input_modality") + ":", self))
         self.input_text_check = CheckBox("text", self)
@@ -11552,7 +11592,7 @@ class ModelDialog(BaseDialog):
         modalities_layout.addStretch()
         basic_layout.addLayout(modalities_layout)
 
-        # 上下文窗口和最大输出
+        # Context window and max output
         limit_layout = QHBoxLayout()
         limit_layout.addWidget(BodyLabel(tr("model.context") + ":", self))
         self.context_spin = SpinBox(self)
@@ -11573,7 +11613,7 @@ class ModelDialog(BaseDialog):
 
         layout.addWidget(basic_card)
 
-        # ===== Tab 切换区域 =====
+        # ===== Tab Switching Area =====
         tab_container = CardWidget(self)
         tab_layout = QVBoxLayout(tab_container)
         tab_layout.setContentsMargins(12, 8, 12, 12)
@@ -11603,7 +11643,7 @@ class ModelDialog(BaseDialog):
 
         layout.addWidget(tab_container, 1)
 
-        # ===== 按钮区域 =====
+        # ===== Button Area =====
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -11618,13 +11658,13 @@ class ModelDialog(BaseDialog):
         layout.addLayout(btn_layout)
 
     def _setup_options_tab(self, parent):
-        """设置 Options Tab - 使用 ScrollArea 解决空间不足问题"""
-        # 主布局
+        """Set Options tab — uses ScrollArea to address insufficient space"""
+        # Main layout
         main_layout = QVBoxLayout(parent)
         main_layout.setSpacing(0)
         main_layout.setContentsMargins(0, 0, 0, 0)
 
-        # 创建滚动区域
+        # Create scroll area
         scroll_area = QScrollArea(parent)
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.NoFrame)
@@ -11633,14 +11673,14 @@ class ModelDialog(BaseDialog):
             "QScrollArea { background: transparent; border: none; }"
         )
 
-        # 滚动内容容器
+        # Scroll content container
         scroll_content = QWidget()
         scroll_content.setStyleSheet("QWidget { background: transparent; }")
         layout = QVBoxLayout(scroll_content)
         layout.setSpacing(10)
         layout.setContentsMargins(4, 8, 4, 8)
 
-        # Claude Thinking 快捷按钮
+        # Claude Thinking quick button
         claude_card = CardWidget(scroll_content)
         claude_layout = QVBoxLayout(claude_card)
         claude_layout.setContentsMargins(6, 4, 6, 4)
@@ -11675,7 +11715,7 @@ class ModelDialog(BaseDialog):
         claude_layout.addLayout(claude_btn_layout)
         layout.addWidget(claude_card)
 
-        # OpenAI 推理快捷按钮
+        # OpenAI Reasoning quick button
         openai_card = CardWidget(scroll_content)
         openai_layout = QVBoxLayout(openai_card)
         openai_layout.setContentsMargins(6, 4, 6, 4)
@@ -11703,7 +11743,7 @@ class ModelDialog(BaseDialog):
         openai_layout.addLayout(openai_btn_layout)
         layout.addWidget(openai_card)
 
-        # Gemini Thinking 快捷按钮
+        # Gemini Thinking quick button
         gemini_card = CardWidget(scroll_content)
         gemini_layout = QVBoxLayout(gemini_card)
         gemini_layout.setContentsMargins(6, 4, 6, 4)
@@ -11729,7 +11769,7 @@ class ModelDialog(BaseDialog):
         gemini_layout.addLayout(gemini_btn_layout)
         layout.addWidget(gemini_card)
 
-        # Options 列表
+        # Options list
         options_label = BodyLabel(
             tr("model.options_key_value_list_label"), scroll_content
         )
@@ -11750,7 +11790,7 @@ class ModelDialog(BaseDialog):
         self.options_table.horizontalHeader().setDefaultAlignment(Qt.AlignCenter)
         layout.addWidget(self.options_table)
 
-        # 键值输入 - 单行紧凑布局
+        # Key-value input - single-line compact layout
         input_layout = QHBoxLayout()
         input_layout.setSpacing(6)
 
@@ -11774,7 +11814,7 @@ class ModelDialog(BaseDialog):
 
         layout.addLayout(input_layout)
 
-        # 添加/删除按钮
+        # Add/remove buttons
         opt_btn_layout = QHBoxLayout()
         opt_btn_layout.setSpacing(6)
         add_opt_btn = PrimaryPushButton(tr("model.add"), scroll_content)
@@ -11788,15 +11828,15 @@ class ModelDialog(BaseDialog):
         opt_btn_layout.addStretch()
         layout.addLayout(opt_btn_layout)
 
-        # 添加弹性空间
+        # Add stretchable space
         layout.addStretch()
 
-        # 设置滚动区域内容
+        # Set scroll area content
         scroll_area.setWidget(scroll_content)
         main_layout.addWidget(scroll_area)
 
     def _setup_variants_tab(self, parent):
-        """设置 Variants Tab"""
+        """Set Variants Tab"""
         layout = QVBoxLayout(parent)
         layout.setSpacing(6)
         layout.setContentsMargins(4, 6, 4, 6)
@@ -11805,31 +11845,31 @@ class ModelDialog(BaseDialog):
         variants_label.setToolTip(get_tooltip("model_variants"))
         layout.addWidget(variants_label)
 
-        # Variants 列表
+        # Variants list
         self.variants_table = TableWidget(parent)
         self.variants_table.setColumnCount(2)
         self.variants_table.setHorizontalHeaderLabels(
             [tr("model.variant_name"), tr("model.config")]
         )
-        # 设置列宽：变体名称固定宽度，配置列自动拉伸
+        # Set column widths: variant name fixed width, config columns auto-stretch
         self.variants_table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.Fixed
         )
         self.variants_table.horizontalHeader().setSectionResizeMode(
             1, QHeaderView.Stretch
         )
-        self.variants_table.setColumnWidth(0, 100)  # 变体名称列宽度
+        self.variants_table.setColumnWidth(0, 100)  # Variant name column width
         self.variants_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.variants_table.setMinimumHeight(80)
         self.variants_table.setMaximumHeight(120)
         self.variants_table.verticalHeader().setDefaultSectionSize(24)
         self.variants_table.horizontalHeader().setMinimumHeight(26)
-        self.variants_table.setWordWrap(False)  # 禁止自动换行
-        self.variants_table.setTextElideMode(Qt.ElideRight)  # 文本过长时显示省略号
+        self.variants_table.setWordWrap(False)  # Disable auto-wrap
+        self.variants_table.setTextElideMode(Qt.ElideRight)  # Show ellipsis when text is too long
         self.variants_table.itemSelectionChanged.connect(self._on_variant_select)
         layout.addWidget(self.variants_table)
 
-        # 变体名称输入
+        # Variant name input
         name_layout = QHBoxLayout()
         name_layout.setSpacing(6)
         name_label = BodyLabel(tr("model.variant_name_label") + ":", parent)
@@ -11841,7 +11881,7 @@ class ModelDialog(BaseDialog):
         name_layout.addWidget(self.variant_name_edit)
         layout.addLayout(name_layout)
 
-        # 预设名称按钮
+        # Preset name button
         preset_layout = QHBoxLayout()
         preset_layout.setSpacing(4)
         preset_layout.addWidget(CaptionLabel(tr("model.preset_label") + ":", parent))
@@ -11855,7 +11895,7 @@ class ModelDialog(BaseDialog):
         preset_layout.addStretch()
         layout.addLayout(preset_layout)
 
-        # JSON 配置编辑器
+        # JSON configuration editor
         config_label = BodyLabel(tr("model.config_json_label") + ":", parent)
         layout.addWidget(config_label)
         self.variant_config_edit = TextEdit(parent)
@@ -11864,7 +11904,7 @@ class ModelDialog(BaseDialog):
         self.variant_config_edit.setMaximumHeight(70)
         layout.addWidget(self.variant_config_edit)
 
-        # 添加/删除按钮
+        # Add/remove buttons
         var_btn_layout = QHBoxLayout()
         var_btn_layout.setSpacing(6)
         add_var_btn = PrimaryPushButton(tr("model.add_variant"), parent)
@@ -11880,41 +11920,41 @@ class ModelDialog(BaseDialog):
 
         layout.addStretch()
 
-    # ===== Options 辅助方法 =====
+    # ===== Options helper methods =====
     def _add_thinking_config(self, param, value):
-        """添加 Claude thinking 配置参数"""
+        """Add Claude thinking configuration parameters"""
         options = self.current_model_data.setdefault("options", {})
         thinking = options.setdefault("thinking", {})
         thinking[param] = value
         self._refresh_options_table()
 
     def _add_full_thinking_config(self):
-        """一键添加完整的 Claude thinking 配置"""
+        """Add complete Claude thinking configuration with one click"""
         options = self.current_model_data.setdefault("options", {})
         options["thinking"] = {"type": "enabled", "budgetTokens": 16000}
         self._refresh_options_table()
         InfoBar.success(
-            "成功", "已添加 Claude Thinking 配置", parent=self, duration=2000
+            "Success", "Claude Thinking configuration added", parent=self, duration=2000
         )
 
     def _add_gemini_thinking_config(self, budget):
-        """添加 Gemini thinking 配置"""
+        """Add Gemini thinking configuration"""
         options = self.current_model_data.setdefault("options", {})
         options["thinkingConfig"] = {"thinkingBudget": budget}
         self._refresh_options_table()
 
     def _add_option_preset(self, key, value):
-        """添加预设 option"""
+        """Add preset option"""
         self.option_key_edit.setText(key)
         self.option_value_edit.setText(str(value))
 
     def _add_option(self):
-        """添加自定义 option"""
+        """Add custom option"""
         key = self.option_key_edit.text().strip()
         value = self.option_value_edit.text().strip()
         if not key:
             return
-        # 尝试转换值类型
+        # Try converting value type
         try:
             if value.lower() == "true":
                 value = True
@@ -11932,7 +11972,7 @@ class ModelDialog(BaseDialog):
         self.option_value_edit.clear()
 
     def _delete_option(self):
-        """删除选中的 option"""
+        """Delete selected option"""
         selected = self.options_table.selectedItems()
         if not selected:
             return
@@ -11944,7 +11984,7 @@ class ModelDialog(BaseDialog):
             self._refresh_options_table()
 
     def _refresh_options_table(self):
-        """刷新 options 表格"""
+        """Refresh options table"""
         self.options_table.setRowCount(0)
         options = self.current_model_data.get("options", {})
         for key, value in options.items():
@@ -11953,9 +11993,9 @@ class ModelDialog(BaseDialog):
             self.options_table.setItem(row, 0, QTableWidgetItem(str(key)))
             self.options_table.setItem(row, 1, QTableWidgetItem(str(value)))
 
-    # ===== Variants 辅助方法 =====
+    # ===== Variants Helper Methods =====
     def _on_variant_select(self):
-        """选中变体时加载配置"""
+        """Load configuration when variant is selected"""
         selected = self.variants_table.selectedItems()
         if not selected:
             return
@@ -11969,7 +12009,7 @@ class ModelDialog(BaseDialog):
             )
 
     def _add_variant(self):
-        """添加变体"""
+        """Add variant"""
         name = self.variant_name_edit.text().strip()
         if not name:
             InfoBar.warning(
@@ -11979,14 +12019,14 @@ class ModelDialog(BaseDialog):
         try:
             config = json.loads(self.variant_config_edit.toPlainText().strip() or "{}")
         except json.JSONDecodeError as e:
-            InfoBar.error("错误", f"JSON 格式错误: {e}", parent=self)
+            InfoBar.error("Error", f"JSON format error: {e}", parent=self)
             return
         self.current_model_data.setdefault("variants", {})[name] = config
         self._refresh_variants_table()
         self.variant_name_edit.clear()
 
     def _delete_variant(self):
-        """删除选中的变体"""
+        """Delete selected variant"""
         selected = self.variants_table.selectedItems()
         if not selected:
             return
@@ -11998,19 +12038,19 @@ class ModelDialog(BaseDialog):
             self._refresh_variants_table()
 
     def _refresh_variants_table(self):
-        """刷新 variants 表格"""
+        """Refresh variants table"""
         self.variants_table.setRowCount(0)
         variants = self.current_model_data.get("variants", {})
         for name, config in variants.items():
             row = self.variants_table.rowCount()
             self.variants_table.insertRow(row)
 
-            # 变体名称
+            # Variant name
             name_item = QTableWidgetItem(name)
             name_item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             self.variants_table.setItem(row, 0, name_item)
 
-            # 配置内容（单行显示，不换行）
+            # Configuration content (single-line display, no line breaks)
             config_str = json.dumps(config, ensure_ascii=False)
             if len(config_str) > 80:
                 config_str = config_str[:80] + "..."
@@ -12018,11 +12058,11 @@ class ModelDialog(BaseDialog):
             config_item.setTextAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             self.variants_table.setItem(row, 1, config_item)
 
-            # 设置行高
+            # Set row height
             self.variants_table.setRowHeight(row, 24)
 
     def _load_model_data(self, source_model_id: str):
-        """加载模型数据"""
+        """Load model data"""
         config = self.main_window.opencode_config or {}
         provider = config.get("provider", {}).get(self.provider_name, {})
         if not isinstance(provider, dict):
@@ -12033,7 +12073,7 @@ class ModelDialog(BaseDialog):
         self.name_edit.setText(model.get("name", ""))
         self.attachment_check.setChecked(model.get("attachment", False))
 
-        # 加载 modalities
+        # Load modalities
         modalities = model.get("modalities", {})
         input_modalities = modalities.get("input", ["text"])
         output_modalities = modalities.get("output", ["text"])
@@ -12049,17 +12089,17 @@ class ModelDialog(BaseDialog):
         self.context_spin.setValue(limit.get("context", 200000))
         self.output_spin.setValue(limit.get("output", 16000))
 
-        # 加载 options 和 variants
+        # Load options and variants
         self.current_model_data["options"] = model.get("options", {}).copy()
         self.current_model_data["variants"] = model.get("variants", {}).copy()
         self._refresh_options_table()
         self._refresh_variants_table()
 
     def _on_save(self):
-        """保存模型"""
+        """Save model"""
         model_id = self.id_edit.text().strip()
         if not model_id:
-            InfoBar.error("错误", "请输入模型 ID", parent=self)
+            InfoBar.error("Error", "Please enter model ID", parent=self)
             return
 
         config = self.main_window.opencode_config
@@ -12071,21 +12111,21 @@ class ModelDialog(BaseDialog):
             config["provider"] = {}
         provider = _ensure_provider_for_model_operations(config, self.provider_name)
 
-        # 确保 models 字段存在
+        # Ensure the 'models' field exists
         if "models" not in provider:
             provider["models"] = {}
 
         models = provider["models"]
 
-        # 检查名称冲突（编辑时允许同名保存；改名时检查冲突）
+        # Check name conflict (allow same name when editing; check conflict when renaming)
         if not self.is_edit and model_id in models:
-            InfoBar.error("错误", f'模型 "{model_id}" 已存在', parent=self)
+            InfoBar.error("Error", f'Model "{model_id}" already exists', parent=self)
             return
         if self.is_edit and model_id != self.original_model_id and model_id in models:
-            InfoBar.error("错误", f'模型 "{model_id}" 已存在', parent=self)
+            InfoBar.error("Error", f'Model "{model_id}" already exists', parent=self)
             return
 
-        # 保存数据
+        # Save data
         model_data = {
             "name": self.name_edit.text().strip(),
             "attachment": self.attachment_check.isChecked(),
@@ -12095,7 +12135,7 @@ class ModelDialog(BaseDialog):
             },
         }
 
-        # 保存 modalities
+        # Save modalities
         input_modalities = []
         if self.input_text_check.isChecked():
             input_modalities.append("text")
@@ -12118,7 +12158,7 @@ class ModelDialog(BaseDialog):
                 "output": output_modalities if output_modalities else ["text"],
             }
 
-        # 保存前进行配置校验，避免写入错误结构
+        # Validate configuration before saving to avoid writing malformed structure
         temp_provider = dict(provider)
         temp_models = dict(temp_provider.get("models", {}))
         if self.is_edit and self.original_model_id in temp_models:
@@ -12134,8 +12174,8 @@ class ModelDialog(BaseDialog):
         if errors:
             msg = "\n".join(f"• {e['message']}" for e in errors[:8])
             if len(errors) > 8:
-                msg += f"\n... 还有 {len(errors) - 8} 个错误"
-            InfoBar.error("错误", f"配置校验失败：\n{msg}", parent=self)
+                msg += f"\n... and {len(errors) - 8} more errors"
+            InfoBar.error("Error", f"Configuration validation failed:\n{msg}", parent=self)
             return
 
         options = self.current_model_data.get("options", {})
@@ -12157,7 +12197,7 @@ class ModelDialog(BaseDialog):
 
 
 class FetchedModelsDialog(BaseDialog):
-    """从API获取的模型选择对话框"""
+    """Model selection dialog fetched from API"""
 
     def __init__(self, main_window, provider_name: str, models: list, parent=None):
         super().__init__(parent)
@@ -12175,29 +12215,29 @@ class FetchedModelsDialog(BaseDialog):
         layout.setSpacing(15)
         layout.setContentsMargins(20, 20, 20, 20)
 
-        # 标题
+        # Title
         title = SubtitleLabel(
-            f"从 {self.provider_name} 获取到 {len(self.models)} 个模型", self
+            f"Retrieved {len(self.models)} models from {self.provider_name}", self
         )
         layout.addWidget(title)
 
-        # 全选/取消全选
+        # Select all / Deselect all
         select_layout = QHBoxLayout()
-        self.select_all_btn = PushButton("全选", self)
+        self.select_all_btn = PushButton("Select All", self)
         self.select_all_btn.clicked.connect(self._select_all)
         select_layout.addWidget(self.select_all_btn)
 
-        self.deselect_all_btn = PushButton("取消全选", self)
+        self.deselect_all_btn = PushButton("Deselect All", self)
         self.deselect_all_btn.clicked.connect(self._deselect_all)
         select_layout.addWidget(self.deselect_all_btn)
 
         select_layout.addStretch()
         layout.addLayout(select_layout)
 
-        # 模型列表表格
+        # Model list table
         self.table = TableWidget(self)
         self.table.setColumnCount(3)
-        self.table.setHorizontalHeaderLabels(["选择", "模型ID", "创建时间"])
+        self.table.setHorizontalHeaderLabels(["Select", "Model ID", "Creation Time"])
 
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
@@ -12209,12 +12249,12 @@ class FetchedModelsDialog(BaseDialog):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
 
-        # 填充模型数据
+        # Populate model data
         for model in self.models:
             row = self.table.rowCount()
             self.table.insertRow(row)
 
-            # 复选框
+            # Checkbox
             checkbox = CheckBox()
             checkbox.setChecked(False)
             checkbox_widget = QWidget()
@@ -12224,11 +12264,11 @@ class FetchedModelsDialog(BaseDialog):
             checkbox_layout.setContentsMargins(0, 0, 0, 0)
             self.table.setCellWidget(row, 0, checkbox_widget)
 
-            # 模型ID
+            # Model ID
             model_id = self._extract_model_id(model)
             self.table.setItem(row, 1, QTableWidgetItem(model_id))
 
-            # 创建时间
+            # Creation time
             created = self._extract_created(model)
             if isinstance(created, int):
                 from datetime import datetime
@@ -12238,7 +12278,7 @@ class FetchedModelsDialog(BaseDialog):
 
         layout.addWidget(self.table)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -12254,11 +12294,11 @@ class FetchedModelsDialog(BaseDialog):
 
     @staticmethod
     def _extract_model_id(model: Any) -> str:
-        """兼容多种 API 返回格式，提取模型 ID"""
+        """Extract model ID, supporting multiple API response formats"""
         if isinstance(model, dict):
-            # OpenAI 兼容: id
-            # Gemini 原生常见: name
-            # 其他兼容实现: model/model_id/modelId/fullName
+            # OpenAI-compatible: id
+            # Native Gemini format: name
+            # Other compatible formats: model/model_id/modelId/fullName
             for key in ("id", "name", "model", "model_id", "modelId", "fullName"):
                 value = model.get(key)
                 if isinstance(value, str) and value.strip():
@@ -12268,7 +12308,7 @@ class FetchedModelsDialog(BaseDialog):
 
     @staticmethod
     def _extract_created(model: Any) -> Any:
-        """兼容多种时间字段"""
+        """Extract creation time, supporting multiple field names"""
         if not isinstance(model, dict):
             return ""
         for key in ("created", "created_at", "createTime", "updated_at"):
@@ -12278,7 +12318,7 @@ class FetchedModelsDialog(BaseDialog):
         return ""
 
     def _select_all(self):
-        """全选"""
+        """Select all"""
         for row in range(self.table.rowCount()):
             widget = self.table.cellWidget(row, 0)
             if widget:
@@ -12287,7 +12327,7 @@ class FetchedModelsDialog(BaseDialog):
                     checkbox.setChecked(True)
 
     def _deselect_all(self):
-        """取消全选"""
+        """Deselect all"""
         for row in range(self.table.rowCount()):
             widget = self.table.cellWidget(row, 0)
             if widget:
@@ -12296,7 +12336,7 @@ class FetchedModelsDialog(BaseDialog):
                     checkbox.setChecked(False)
 
     def _on_add(self):
-        """添加选中的模型"""
+        """Add selected models"""
         selected_models = []
         for row in range(self.table.rowCount()):
             widget = self.table.cellWidget(row, 0)
@@ -12308,10 +12348,10 @@ class FetchedModelsDialog(BaseDialog):
                         selected_models.append(model_id)
 
         if not selected_models:
-            InfoBar.warning("提示", "请至少选择一个有效模型", parent=self)
+            InfoBar.warning("Prompt", "Please select at least one valid model", parent=self)
             return
 
-        # 添加到配置
+        # Add to configuration
         config = self.main_window.opencode_config or {}
         if "provider" not in config:
             config["provider"] = {}
@@ -12337,7 +12377,7 @@ class FetchedModelsDialog(BaseDialog):
 
 
 class PresetModelDialog(BaseDialog):
-    """预设模型选择对话框"""
+    """Preset Model Selection Dialog"""
 
     def __init__(self, main_window, provider_name: str, parent=None):
         super().__init__(parent)
@@ -12352,20 +12392,20 @@ class PresetModelDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        # 模型系列选择
+        # Model family selection
         series_layout = QHBoxLayout()
         series_layout.addWidget(BodyLabel(tr("model.model_series") + ":", self))
         self.series_combo = ComboBox(self)
-        # 添加翻译后的系列名称
+        # Add translated family names
         self._series_map = {}
         for key in PRESET_MODEL_CONFIGS.keys():
-            if key == "Claude 系列":
+            if key == "Claude Series":
                 display_name = tr("provider.claude_series_short")
-            elif key == "OpenAI/Codex 系列":
+            elif key == "OpenAI/Codex Series":
                 display_name = tr("provider.openai_series_short")
-            elif key == "Gemini 系列":
+            elif key == "Gemini Series":
                 display_name = tr("provider.gemini_series_short")
-            elif key == "其他模型":
+            elif key == "Other Models":
                 display_name = tr("provider.other_models_short")
             else:
                 display_name = key
@@ -12375,18 +12415,18 @@ class PresetModelDialog(BaseDialog):
         series_layout.addWidget(self.series_combo)
         layout.addLayout(series_layout)
 
-        # 模型列表
+        # Model list
         layout.addWidget(BodyLabel(tr("cli_export.select_model") + ":", self))
         self.model_list = ListWidget(self)
         self.model_list.setSelectionMode(QAbstractItemView.MultiSelection)
         layout.addWidget(self.model_list)
 
-        # 模型描述
+        # Model description
         self.desc_label = CaptionLabel("", self)
         self.desc_label.setWordWrap(True)
         layout.addWidget(self.desc_label)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -12400,12 +12440,12 @@ class PresetModelDialog(BaseDialog):
 
         layout.addLayout(btn_layout)
 
-        # 初始化
+        # Initialize
         self._on_series_changed(self.series_combo.currentText())
 
     def _on_series_changed(self, series: str):
         self.model_list.clear()
-        # 将显示名称转换回原始键
+        # Convert display names back to original keys
         original_key = self._series_map.get(series, series)
         if original_key in PRESET_MODEL_CONFIGS:
             models = PRESET_MODEL_CONFIGS[original_key]["models"]
@@ -12421,7 +12461,7 @@ class PresetModelDialog(BaseDialog):
             return
 
         series = self.series_combo.currentText()
-        # 将显示名称转换回原始键
+        # Convert display names back to original keys
         original_key = self._series_map.get(series, series)
         series_data = PRESET_MODEL_CONFIGS.get(original_key, {})
         models_data = series_data.get("models", {})
@@ -12435,7 +12475,7 @@ class PresetModelDialog(BaseDialog):
             config["provider"] = {}
         provider = _ensure_provider_for_model_operations(config, self.provider_name)
 
-        # 确保 models 字段存在
+        # Ensure the 'models' field exists
         if "models" not in provider:
             provider["models"] = {}
 
@@ -12462,26 +12502,26 @@ class PresetModelDialog(BaseDialog):
         self.accept()
 
 
-# ==================== MCP 页面 ====================
+# ==================== MCP Page ====================
 
 
 class MCPPage(BasePage):
-    """MCP 服务器管理页面"""
+    """MCP Server Management Page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("mcp.title"), parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_data()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新数据"""
+        """Refresh data when configuration changes"""
         self._load_data()
 
     def _setup_ui(self):
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.add_local_btn = PrimaryPushButton(FIF.ADD, tr("mcp.add_local"), self)
@@ -12513,7 +12553,7 @@ class MCPPage(BasePage):
         toolbar.addStretch()
         self._layout.addLayout(toolbar)
 
-        # Agent 列表
+        # Agent list
         self.table = TableWidget(self)
 
         self.table.setColumnCount(5)
@@ -12526,16 +12566,16 @@ class MCPPage(BasePage):
                 tr("mcp.command_url"),
             ]
         )
-        # 列宽设置: 名称自适应, 类型15字符(120px), 启用8字符(64px), 超时10字符(80px), 命令/URL自适应
+        # Column width settings: Name adaptive, Type 15 chars (120px), Enabled 8 chars (64px), Timeout 10 chars (80px), Command/URL adaptive
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.Stretch)  # 名称
+        header.setSectionResizeMode(0, QHeaderView.Stretch)  # Name
         header.setSectionResizeMode(1, QHeaderView.Fixed)
-        header.resizeSection(1, 120)  # 类型 15字符
+        header.resizeSection(1, 120)  # Type 15 chars
         header.setSectionResizeMode(2, QHeaderView.Fixed)
-        header.resizeSection(2, 64)  # 启用 8字符
+        header.resizeSection(2, 64)  # Enabled 8 chars
         header.setSectionResizeMode(3, QHeaderView.Fixed)
-        header.resizeSection(3, 80)  # 超时 10字符
-        header.setSectionResizeMode(4, QHeaderView.Stretch)  # 命令/URL
+        header.resizeSection(3, 80)  # Timeout 10 chars
+        header.setSectionResizeMode(4, QHeaderView.Stretch)  # Command/URL
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -12547,12 +12587,12 @@ class MCPPage(BasePage):
         config = self.main_window.opencode_config or {}
         mcps = config.get("mcp", {})
 
-        # 添加类型检查，防止 mcp 字段为非字典类型时崩溃
+        # Add type check to prevent crash when mcp field is non-dict type
         if not isinstance(mcps, dict):
             mcps = {}
 
         for name, data in mcps.items():
-            # 跳过非字典类型的值
+            # Skip non-dict values
             if not isinstance(data, dict):
                 continue
 
@@ -12583,7 +12623,7 @@ class MCPPage(BasePage):
         webbrowser.open("https://github.com/punkpeye/awesome-mcp-servers")
 
     def _on_ohmy_mcp(self):
-        """打开 Oh My OpenCode MCP 管理对话框"""
+        """Open Oh My OpenCode MCP Management Dialog"""
         dialog = OhMyMCPDialog(self.main_window, parent=self)
         if dialog.exec_():
             self.show_success(tr("common.success"), tr("mcp.ohmy_updated_success"))
@@ -12631,9 +12671,9 @@ class MCPPage(BasePage):
 
 
 class OhMyMCPDialog(BaseDialog):
-    """Oh My OpenCode MCP 管理对话框"""
+    """Oh My OpenCode MCP Management Dialog"""
 
-    # Oh My OpenCode 自带的 MCP 服务器
+    # MCP servers bundled with Oh My OpenCode
     OHMY_MCPS = {
         "websearch": {
             "name": "websearch",
@@ -12668,7 +12708,7 @@ class OhMyMCPDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 说明文字
+        # Description text
         info_label = BodyLabel(
             tr("mcp.ohmy_dialog.info_text"),
             self,
@@ -12676,7 +12716,7 @@ class OhMyMCPDialog(BaseDialog):
         info_label.setWordWrap(True)
         layout.addWidget(info_label)
 
-        # MCP 列表
+        # MCP list
         self.table = TableWidget(self)
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(
@@ -12688,22 +12728,22 @@ class OhMyMCPDialog(BaseDialog):
             ]
         )
 
-        # 列宽设置
+        # Column width settings
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
-        header.resizeSection(0, 120)  # 名称
+        header.resizeSection(0, 120)  # Name
         header.setSectionResizeMode(1, QHeaderView.Fixed)
-        header.resizeSection(1, 80)  # 类型
+        header.resizeSection(1, 80)  # Type
         header.setSectionResizeMode(2, QHeaderView.Fixed)
-        header.resizeSection(2, 100)  # 状态 - 增宽以显示完整的"[OK] 启用"
-        header.setSectionResizeMode(3, QHeaderView.Stretch)  # 描述
+        header.resizeSection(2, 100)  # Status — widened to display full "[OK] Enabled"
+        header.setSectionResizeMode(3, QHeaderView.Stretch)  # Description
 
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         layout.addWidget(self.table)
 
-        # 操作按钮
+        # Action Buttons
         btn_layout = QHBoxLayout()
 
         self.toggle_btn = PushButton(tr("mcp.ohmy_dialog.toggle_button"), self)
@@ -12728,46 +12768,46 @@ class OhMyMCPDialog(BaseDialog):
         layout.addLayout(btn_layout)
 
     def _load_data(self):
-        """加载 Oh My MCP 数据 - 从配置文件动态读取"""
+        """Load Oh My MCP data — dynamically read from config file"""
         self.table.setRowCount(0)
 
-        # 读取 Oh My OpenCode 配置
+        # Read Oh My OpenCode config
         config = self.main_window.ohmyopencode_config or {}
 
-        # 获取 MCP 配置
+        # Get MCP config
         mcps = config.get("mcp", {})
         if not isinstance(mcps, dict):
             mcps = {}
 
-        # 获取禁用列表
+        # Get disabled list
         disabled_mcps = config.get("disabled_mcps", [])
         if not isinstance(disabled_mcps, list):
             disabled_mcps = []
 
-        # 如果配置中没有 MCP，显示提示信息
+        # If MCP is missing in config, show a prompt
         if not mcps:
             InfoBar.info(
                 tr("common.info"),
                 tr("mcp.ohmy_dialog.no_mcp_info"),
                 parent=self,
             )
-            # 显示默认的 3 个 MCP
+            # Display default 3 MCPs
             mcps = self.OHMY_MCPS
 
-        # 填充表格
+        # Populate table
         for mcp_name, mcp_data in mcps.items():
             row = self.table.rowCount()
             self.table.insertRow(row)
 
-            # 名称
+            # Name
             self.table.setItem(row, 0, QTableWidgetItem(mcp_name))
 
-            # 类型 - 从配置中读取或使用默认值
+            # Type — read from config or use default
             if isinstance(mcp_data, dict):
                 mcp_type = "remote" if "url" in mcp_data else "local"
                 description = mcp_data.get("description", "")
             else:
-                # 如果是预设的 MCP，使用预设信息
+                # If it's a preset MCP, use preset info
                 mcp_type = (
                     mcp_data.get("type", "remote")
                     if isinstance(mcp_data, dict)
@@ -12781,7 +12821,7 @@ class OhMyMCPDialog(BaseDialog):
 
             self.table.setItem(row, 1, QTableWidgetItem(mcp_type))
 
-            # 状态
+            # Status
             is_enabled = mcp_name not in disabled_mcps
             status_text = (
                 tr("mcp.ohmy_dialog.status_enabled")
@@ -12790,23 +12830,23 @@ class OhMyMCPDialog(BaseDialog):
             )
             status_item = QTableWidgetItem(status_text)
             if is_enabled:
-                status_item.setForeground(QColor("#4CAF50"))  # 绿色
+                status_item.setForeground(QColor("#4CAF50"))  # Green
             else:
-                status_item.setForeground(QColor("#F44336"))  # 红色
+                status_item.setForeground(QColor("#F44336"))  # Red
             self.table.setItem(row, 2, status_item)
 
-            # 描述 - 使用翻译
+            # Description — use translation
             if not description:
                 description = tr("mcp.ohmy_dialog.default_desc", name=mcp_name)
             elif description in ["websearch_desc", "context7_desc", "grep_app_desc"]:
-                # 如果是预设的描述键，使用翻译
+                # If it's a preset description key, use translation
                 description = tr(f"mcp.ohmy_dialog.{description}")
             desc_item = QTableWidgetItem(description)
             desc_item.setToolTip(description)
             self.table.setItem(row, 3, desc_item)
 
     def _on_toggle(self):
-        """切换选中 MCP 的状态"""
+        """Toggle enabled state of the selected MCP"""
         row = self.table.currentRow()
         if row < 0:
             InfoBar.warning(
@@ -12821,13 +12861,13 @@ class OhMyMCPDialog(BaseDialog):
         self._load_data()
 
     def _on_enable_all(self):
-        """启用所有 MCP"""
+        """Enable all MCPs"""
         config = self.main_window.ohmyopencode_config
         if config is None:
             config = {}
             self.main_window.ohmyopencode_config = config
 
-        # 清空 disabled_mcps 列表
+        # Clear disabled_mcps list
         config["disabled_mcps"] = []
         self.main_window.save_ohmyopencode_config()
         self._load_data()
@@ -12836,22 +12876,22 @@ class OhMyMCPDialog(BaseDialog):
         )
 
     def _on_disable_all(self):
-        """禁用所有 MCP"""
+        """Disable all MCPs"""
         config = self.main_window.ohmyopencode_config
         if config is None:
             config = {}
             self.main_window.ohmyopencode_config = config
 
-        # 获取所有 MCP 名称
+        # Get all MCP names
         mcps = config.get("mcp", {})
         if not isinstance(mcps, dict):
             mcps = {}
 
-        # 如果没有配置 MCP，使用默认的 3 个
+        # If no MCP is configured, use the default 3
         if not mcps:
             mcps = self.OHMY_MCPS
 
-        # 将所有 MCP 添加到 disabled_mcps 列表
+        # Add all MCPs to disabled_mcps list
         config["disabled_mcps"] = list(mcps.keys())
         self.main_window.save_ohmyopencode_config()
         self._load_data()
@@ -12860,7 +12900,7 @@ class OhMyMCPDialog(BaseDialog):
         )
 
     def _toggle_mcp(self, mcp_name: str):
-        """切换指定 MCP 的启用状态"""
+        """Toggle enabled state of a specified MCP"""
         config = self.main_window.ohmyopencode_config
         if config is None:
             config = {}
@@ -12871,7 +12911,7 @@ class OhMyMCPDialog(BaseDialog):
             disabled_mcps = []
 
         if mcp_name in disabled_mcps:
-            # 当前是禁用状态，启用它
+            # Currently disabled — enable it
             disabled_mcps.remove(mcp_name)
             InfoBar.success(
                 tr("common.success"),
@@ -12879,7 +12919,7 @@ class OhMyMCPDialog(BaseDialog):
                 parent=self,
             )
         else:
-            # 当前是启用状态，禁用它
+            # Currently enabled — disable it
             disabled_mcps.append(mcp_name)
             InfoBar.success(
                 tr("common.success"),
@@ -12892,7 +12932,7 @@ class OhMyMCPDialog(BaseDialog):
 
 
 class MCPDialog(BaseDialog):
-    """MCP 编辑对话框"""
+    """MCP Edit Dialog"""
 
     PRESET_MCP_TEMPLATES = {
         "fetch": {
@@ -12900,7 +12940,7 @@ class MCPDialog(BaseDialog):
             "type": "local",
             "command": ["uvx", "mcp-server-fetch"],
             "environment": {},
-            "description": "抓取网页内容与资源的基础 MCP 服务器",
+            "description": "A basic MCP server for fetching web content and resources",
             "tags": ["stdio", "http", "web"],
             "homepage": "https://github.com/modelcontextprotocol/servers",
             "docs": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
@@ -12910,7 +12950,7 @@ class MCPDialog(BaseDialog):
             "type": "local",
             "command": ["npx", "-y", "@modelcontextprotocol/server-time"],
             "environment": {},
-            "description": "提供时间相关工具的轻量 MCP 服务器",
+            "description": "A lightweight MCP server providing time-related tools",
             "tags": ["stdio", "time", "utility"],
             "homepage": "https://github.com/modelcontextprotocol/servers",
             "docs": "https://github.com/modelcontextprotocol/servers/tree/main/src/time",
@@ -12920,7 +12960,7 @@ class MCPDialog(BaseDialog):
             "type": "local",
             "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
             "environment": {},
-            "description": "提供记忆图谱能力的 MCP 服务器",
+            "description": "An MCP server providing memory graph capabilities",
             "tags": ["stdio", "memory", "graph"],
             "homepage": "https://github.com/modelcontextprotocol/servers",
             "docs": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
@@ -12934,7 +12974,7 @@ class MCPDialog(BaseDialog):
                 "@modelcontextprotocol/server-sequential-thinking",
             ],
             "environment": {},
-            "description": "结构化推理与分步思考的 MCP 服务器",
+            "description": "An MCP server for structured reasoning and step-by-step thinking",
             "tags": ["stdio", "thinking", "reasoning"],
             "homepage": "https://github.com/modelcontextprotocol/servers",
             "docs": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
@@ -12944,7 +12984,7 @@ class MCPDialog(BaseDialog):
             "type": "local",
             "command": ["npx", "-y", "@upstash/context7-mcp"],
             "environment": {},
-            "description": "提供最新文档检索的 Context7 MCP",
+            "description": "Context7 MCP providing latest document retrieval",
             "tags": ["stdio", "docs", "search"],
             "homepage": "https://context7.com",
             "docs": "https://github.com/upstash/context7/blob/master/README.md",
@@ -12954,7 +12994,7 @@ class MCPDialog(BaseDialog):
             "type": "local",
             "command": ["npx", "-y", "chrome-devtools-mcp@latest"],
             "environment": {},
-            "description": "连接 Chrome DevTools 的调试 MCP 服务器",
+            "description": "A debugging MCP server connecting Chrome DevTools",
             "tags": ["stdio", "browser", "devtools"],
             "homepage": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
             "docs": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
@@ -12964,7 +13004,7 @@ class MCPDialog(BaseDialog):
             "type": "local",
             "command": ["npx", "-y", "open-web-mcp"],
             "environment": {},
-            "description": "开放网页搜索与打开页面的 MCP 服务器",
+            "description": "An MCP server for open web search and page opening",
             "tags": ["stdio", "web", "search"],
             "homepage": "https://github.com/modelcontextprotocol/servers",
             "docs": "https://github.com/modelcontextprotocol/servers",
@@ -12982,7 +13022,7 @@ class MCPDialog(BaseDialog):
                 "ide-assistant",
             ],
             "environment": {},
-            "description": "提供本地项目理解与指令执行的 Serena MCP",
+            "description": "Serena MCP providing local project understanding and command execution",
             "tags": ["stdio", "local", "automation"],
             "homepage": "https://github.com/oraios/serena",
             "docs": "https://oraios.github.io/serena/",
@@ -13016,7 +13056,7 @@ class MCPDialog(BaseDialog):
             self._load_mcp_data()
         self._update_preview()
 
-        # 监听语言切换事件
+        # Listen for language switch events
         _lang_manager.language_changed.connect(self._on_language_changed)
 
     def _setup_ui(self):
@@ -13052,7 +13092,7 @@ class MCPDialog(BaseDialog):
         preset_layout.addStretch()
         layout.addLayout(preset_layout)
 
-        # MCP 名称
+        # MCP name
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel(tr("mcp.dialog.mcp_name_label"), self))
         self.name_edit = LineEdit(self)
@@ -13063,14 +13103,14 @@ class MCPDialog(BaseDialog):
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
 
-        # 启用状态
+        # Enabled status
         self.enabled_check = CheckBox(tr("mcp.dialog.enable_checkbox"), self)
         self.enabled_check.setChecked(True)
         self.enabled_check.setToolTip(get_tooltip("mcp_enabled"))
         layout.addWidget(self.enabled_check)
 
         if self.mcp_type == "local":
-            # 启动命令
+            # Startup command
             cmd_label = BodyLabel(tr("mcp.dialog.command_label"), self)
             cmd_label.setToolTip(get_tooltip("mcp_command"))
             layout.addWidget(cmd_label)
@@ -13079,7 +13119,7 @@ class MCPDialog(BaseDialog):
             self.command_edit.setMaximumHeight(80)
             layout.addWidget(self.command_edit)
 
-            # 环境变量
+            # Environment variables
             env_label = BodyLabel(tr("mcp.dialog.env_label"), self)
             env_label.setToolTip(get_tooltip("mcp_environment"))
             layout.addWidget(env_label)
@@ -13106,7 +13146,7 @@ class MCPDialog(BaseDialog):
             self.headers_edit.setMaximumHeight(80)
             layout.addWidget(self.headers_edit)
 
-        # 超时
+        # Timeout
         timeout_layout = QHBoxLayout()
         timeout_layout.addWidget(BodyLabel(tr("mcp.dialog.timeout_label"), self))
         self.timeout_spin = SpinBox(self)
@@ -13116,7 +13156,7 @@ class MCPDialog(BaseDialog):
         timeout_layout.addWidget(self.timeout_spin)
         layout.addLayout(timeout_layout)
 
-        # 附加信息（默认收起）
+        # Additional info (collapsed by default)
         self.extra_group = QGroupBox(tr("mcp.additional_info"), self)
         self.extra_group.setCheckable(True)
         self.extra_group.setChecked(False)
@@ -13163,7 +13203,7 @@ class MCPDialog(BaseDialog):
         self.extra_content.setVisible(False)
         layout.addWidget(self.extra_group)
 
-        # JSON 预览
+        # JSON preview
         self.preview_group = QGroupBox(tr("mcp.full_json_preview"), self)
         preview_layout = QVBoxLayout(self.preview_group)
         preview_layout.setSpacing(8)
@@ -13204,7 +13244,7 @@ class MCPDialog(BaseDialog):
             self.preview_wrap_check.setChecked(True)
         self._update_preview()
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -13220,7 +13260,7 @@ class MCPDialog(BaseDialog):
 
     @classmethod
     def register_preset(cls, name: str, data: Dict[str, Any]) -> None:
-        """注册或更新 MCP 预设模板"""
+        """Register or update MCP preset templates"""
         if not name or not isinstance(data, dict):
             return
         cls.PRESET_MCP_TEMPLATES[name] = data
@@ -13252,7 +13292,7 @@ class MCPDialog(BaseDialog):
                 tr("common.hint"), tr("dialog.preset_type_mismatch"), parent=self
             )
             return
-        # 使用预设的键名作为 MCP 名称，而不是 name 字段（name 字段可能包含特殊字符）
+        # Use the preset key as MCP name instead of the 'name' field (which may contain special characters)
         if self.name_edit.isEnabled():
             self.name_edit.setText(preset_key)
         if self.mcp_type == "local":
@@ -13395,15 +13435,15 @@ class MCPDialog(BaseDialog):
         self.docs_edit.setText(docs)
 
     def _update_extra_info(self, mcp_data: Dict[str, Any]) -> None:
-        """更新额外信息到 MCP 数据
+        """Update additional info into MCP data
 
-        注意：根据 OpenCode 官方文档，MCP 配置只能包含固定的标准字段：
+        Note: According to the OpenCode official documentation, MCP configuration can only contain fixed standard fields:
         - Local MCP: type, command, environment, enabled, timeout
         - Remote MCP: type, url, headers, oauth, enabled, timeout
 
-        description、tags、homepage、docs 等字段仅用于 UI 显示，不应写入配置文件。
+        Fields like description, tags, homepage, docs are only for UI display and should not be written to the config file.
         """
-        # 不再写入非标准字段，保持配置文件符合 OpenCode 规范
+        # No longer write non-standard fields to keep config file compliant with OpenCode specifications
         pass
 
     def _bind_preview_signals(self) -> None:
@@ -13424,7 +13464,7 @@ class MCPDialog(BaseDialog):
 
     def _on_extra_group_toggled(self, checked: bool) -> None:
         self.extra_content.setVisible(checked)
-        # 展开/收起后主动调整窗口高度，避免收起后窗口仍然过高
+        # Adjust window height proactively after expand/collapse to avoid excessive height after collapse
         self.adjustSize()
         screen = QApplication.primaryScreen()
         max_h = screen.availableGeometry().height() - 40 if screen else 900
@@ -13489,8 +13529,8 @@ class MCPDialog(BaseDialog):
         self.preview_edit.moveCursor(QTextCursor.Start)
 
     def _on_language_changed(self, lang_code: str) -> None:
-        """处理语言切换事件"""
-        # 更新窗口标题
+        """Handle language switch events"""
+        # Update window title
         if self.is_edit:
             self.setWindowTitle(tr("mcp.dialog.edit_title"))
         else:
@@ -13501,27 +13541,27 @@ class MCPDialog(BaseDialog):
             )
             self.setWindowTitle(title)
 
-        # 更新 QGroupBox 标题
+        # Update QGroupBox title
         self.extra_group.setTitle(tr("mcp.additional_info"))
         self.preview_group.setTitle(tr("mcp.full_json_preview"))
 
-        # 更新 CheckBox 文本
+        # Update CheckBox text
         self.preview_wrap_check.setText(tr("mcp.include_wrapper"))
         self.enabled_check.setText(tr("mcp.dialog.enable_checkbox"))
 
-        # 更新按钮文本
+        # Update button text
         self.cancel_btn.setText(tr("common.cancel"))
         self.save_btn.setText(tr("common.save"))
         self.format_btn.setText(tr("cli_export.format_json"))
 
 
-# ==================== Agent 分组管理 UI 组件 ====================
+# ==================== Agent Group Management UI Components ====================
 
 
 class AgentGroupWidget(QWidget):
-    """Agent分组选择器组件"""
+    """Agent Group Selector Component"""
 
-    group_changed = pyqtSignal(str)  # 分组切换信号 (group_id)
+    group_changed = pyqtSignal(str)  # Group switch signal (group_id)
 
     def __init__(self, group_manager: AgentGroupManager, parent=None):
         super().__init__(parent)
@@ -13531,26 +13571,26 @@ class AgentGroupWidget(QWidget):
         self._refresh_groups()
 
     def _init_ui(self):
-        """初始化UI"""
+        """Initialize UI"""
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        # 当前分组标签
+        # Current group label
         label = BodyLabel(tr("agent_group.current_group"))
         layout.addWidget(label)
 
-        # 分组下拉框
+        # Group dropdown
         self.group_combo = ComboBox()
         self.group_combo.setMinimumWidth(200)
         self.group_combo.currentIndexChanged.connect(self._on_group_selected)
         layout.addWidget(self.group_combo)
 
-        # 应用按钮
+        # Apply button
         self.apply_btn = PrimaryPushButton(tr("agent_group.apply"))
         self.apply_btn.clicked.connect(self._on_apply_clicked)
         layout.addWidget(self.apply_btn)
 
-        # 管理按钮
+        # Manage button
         self.manage_btn = PushButton(tr("agent_group.manage"))
         self.manage_btn.clicked.connect(self._on_manage_clicked)
         layout.addWidget(self.manage_btn)
@@ -13558,23 +13598,23 @@ class AgentGroupWidget(QWidget):
         layout.addStretch()
 
     def _refresh_groups(self):
-        """刷新分组列表"""
+        """Refresh group list"""
         self.group_combo.clear()
 
-        # 添加"无分组"选项
+        # Add "No Group" option
         self.group_combo.addItem(tr("agent_group.no_group"), None)
 
-        # 添加预设模板
+        # Add preset templates
         presets = self.group_manager.get_presets()
         for preset in presets:
             icon = preset.get("icon", "")
             name = preset.get("name", preset["id"])
             self.group_combo.addItem(f"{icon} {name}", preset["id"])
 
-        # 添加自定义分组
+        # Add custom groups
         groups = self.group_manager.list_groups()
         if groups:
-            # qfluentwidgets.ComboBox 不支持 insertSeparator，改用禁用项模拟分隔线
+            # qfluentwidgets.ComboBox does not support insertSeparator; use a disabled item to simulate a separator line
             self.group_combo.addItem("──────────", "__separator__")
             sep_index = self.group_combo.count() - 1
             try:
@@ -13590,25 +13630,25 @@ class AgentGroupWidget(QWidget):
                 self.group_combo.addItem(f"{icon} {name}", group["id"])
 
     def _on_group_selected(self, index):
-        """分组选择变化"""
+        """Group selection changed"""
         if index >= 0:
             self.current_group_id = self.group_combo.itemData(index)
             if self.current_group_id == "__separator__":
                 self.current_group_id = None
 
     def _on_apply_clicked(self):
-        """应用分组"""
+        """Apply group"""
         if self.current_group_id:
             self.group_changed.emit(self.current_group_id)
 
     def _on_manage_clicked(self):
-        """打开分组管理对话框"""
+        """Open group management dialog"""
         dialog = AgentGroupDialog(self.group_manager, self)
         if dialog.exec_():
             self._refresh_groups()
 
     def set_current_group(self, group_id: Optional[str]):
-        """设置当前分组"""
+        """Set current group"""
         for i in range(self.group_combo.count()):
             if self.group_combo.itemData(i) == group_id:
                 self.group_combo.setCurrentIndex(i)
@@ -13616,18 +13656,18 @@ class AgentGroupWidget(QWidget):
 
 
 class AgentGroupDialog(QDialog):
-    """Agent分组管理对话框"""
+    """Agent Group Management Dialog"""
 
     def __init__(self, group_manager: AgentGroupManager, parent=None):
         super().__init__(parent)
         self.group_manager = group_manager
 
-        # 设置对话框属性
+        # Set dialog properties
         self.setWindowTitle(tr("agent_group.dialog.title"))
         self.setMinimumSize(800, 600)
         self.setWindowModality(Qt.ApplicationModal)
 
-        # 设置样式
+        # Set styles
         if isDarkTheme():
             self.setStyleSheet("""
                 QDialog {
@@ -13639,16 +13679,16 @@ class AgentGroupDialog(QDialog):
         self._load_groups()
 
     def _init_ui(self):
-        """初始化UI"""
+        """Initialize UI"""
         layout = QVBoxLayout(self)
         layout.setSpacing(15)
         layout.setContentsMargins(20, 20, 20, 20)
 
-        # 标题
+        # Title
         title_label = TitleLabel(tr("agent_group.dialog.title"))
         layout.addWidget(title_label)
 
-        # 创建标签页
+        # Create tab pages
         self.tab_widget = Pivot()
         self.tab_widget.addItem(
             routeKey="custom",
@@ -13662,21 +13702,21 @@ class AgentGroupDialog(QDialog):
         )
         layout.addWidget(self.tab_widget)
 
-        # 创建堆叠窗口
+        # Create stacked widget
         self.stack_widget = QStackedWidget()
         layout.addWidget(self.stack_widget)
 
-        # 自定义分组页面
+        # Custom Groups Page
         self.custom_page = QWidget()
         self._init_custom_page()
         self.stack_widget.addWidget(self.custom_page)
 
-        # 预设模板页面
+        # Preset Templates Page
         self.preset_page = QWidget()
         self._init_preset_page()
         self.stack_widget.addWidget(self.preset_page)
 
-        # 底部按钮
+        # Bottom Buttons
         btn_layout = QHBoxLayout()
 
         self.new_btn = PrimaryPushButton(tr("agent_group.dialog.new_group"))
@@ -13700,25 +13740,25 @@ class AgentGroupDialog(QDialog):
         layout.addLayout(btn_layout)
 
     def _init_custom_page(self):
-        """初始化自定义分组页面"""
+        """Initialize custom groups page"""
         layout = QVBoxLayout(self.custom_page)
 
-        # 分组列表
+        # Group List
         self.custom_list = ListWidget()
         self.custom_list.setAlternatingRowColors(True)
         layout.addWidget(self.custom_list)
 
     def _init_preset_page(self):
-        """初始化预设模板页面"""
+        """Initialize preset templates page"""
         layout = QVBoxLayout(self.preset_page)
 
-        # 预设列表
+        # Preset List
         self.preset_list = ListWidget()
         self.preset_list.setAlternatingRowColors(True)
         layout.addWidget(self.preset_list)
 
     def _switch_tab(self, tab_key: str):
-        """切换标签页"""
+        """Switch tabs"""
         if tab_key == "custom":
             self.stack_widget.setCurrentIndex(0)
             self.new_btn.setEnabled(True)
@@ -13729,34 +13769,34 @@ class AgentGroupDialog(QDialog):
             self.export_btn.setEnabled(False)
 
     def _load_groups(self):
-        """加载分组数据"""
-        # 加载自定义分组
+        """Load group data"""
+        # Load custom groups
         self.custom_list.clear()
         groups = self.group_manager.list_groups()
         for group in groups:
             self._add_group_item(self.custom_list, group, is_preset=False)
 
-        # 加载预设模板
+        # Load preset templates
         self.preset_list.clear()
         presets = self.group_manager.get_presets()
         for preset in presets:
             self._add_group_item(self.preset_list, preset, is_preset=True)
 
     def _add_group_item(self, list_widget: ListWidget, group: Dict, is_preset: bool):
-        """添加分组项到列表"""
+        """Add group item to list"""
         item = QListWidgetItem(list_widget)
 
-        # 创建自定义widget
+        # Create custom widget
         widget = QWidget()
         layout = QHBoxLayout(widget)
         layout.setContentsMargins(10, 5, 10, 5)
 
-        # 图标
+        # Icon
         icon_label = BodyLabel(group.get("icon", "Folder"))
         icon_label.setFixedWidth(30)
         layout.addWidget(icon_label)
 
-        # 左侧信息区域（名称和描述）
+        # Left info area (name and description)
         info_layout = QVBoxLayout()
         name_label = SubtitleLabel(group["name"])
         info_layout.addWidget(name_label)
@@ -13765,7 +13805,7 @@ class AgentGroupDialog(QDialog):
         desc_label.setTextColor(QColor(128, 128, 128), QColor(200, 200, 200))
         info_layout.addWidget(desc_label)
 
-        # 统计信息（仅自定义分组）
+        # Statistics (custom groups only)
         if not is_preset and "statistics" in group:
             stats = group["statistics"]
             usage_count = stats.get("usage_count", 0)
@@ -13792,12 +13832,12 @@ class AgentGroupDialog(QDialog):
         layout.addLayout(info_layout)
         layout.addStretch()
 
-        # Agent数量统计（在标题和按钮之间）
+        # Agent count (between title and button)
         agents_config = group.get("agents", {})
         opencode_agents = agents_config.get("opencode", [])
         omo_agents = agents_config.get("oh_my_opencode", [])
 
-        # 计算启用的Agent数量（分组中选中的）
+        # Count enabled Agents in group (selected ones)
         opencode_enabled_list = [
             a["agent_id"] for a in opencode_agents if a.get("enabled", False)
         ]
@@ -13807,8 +13847,8 @@ class AgentGroupDialog(QDialog):
         ]
         omo_enabled = len(omo_enabled_list)
 
-        # 获取系统中实际的Agent总数
-        # 尝试从parent获取main_window
+        # Get total number of Agents in system
+        # Try to get main_window from parent
         main_window = None
         parent_widget = self.parent()
         while parent_widget:
@@ -13817,34 +13857,34 @@ class AgentGroupDialog(QDialog):
                 break
             parent_widget = parent_widget.parent()
 
-        # 从系统配置中获取Agent总数
+        # Get total Agent count from system config
         opencode_total = 0
         omo_total = 0
 
         if main_window:
-            # OpenCode Agent总数
+            # OpenCode total Agent count
             opencode_config = getattr(main_window, "opencode_config", None) or {}
             opencode_system_agents = opencode_config.get("agent", {})
             if isinstance(opencode_system_agents, dict):
                 opencode_total = len(opencode_system_agents)
 
-            # Oh My OpenCode Agent总数
+            # Oh My OpenCode total Agent count
             omo_config = getattr(main_window, "ohmyopencode_config", None) or {}
             omo_system_agents = omo_config.get("agents", {})
             if isinstance(omo_system_agents, dict):
                 omo_total = len(omo_system_agents)
 
-        # 如果无法获取系统配置，使用分组中的数量作为fallback
+        # Fallback to group count if system config unavailable
         if opencode_total == 0:
             opencode_total = len(opencode_agents)
         if omo_total == 0:
             omo_total = len(omo_agents)
 
-        # 创建Agent数量标签（垂直布局）
+        # Create Agent count label (vertical layout)
         agent_count_layout = QVBoxLayout()
         agent_count_layout.setSpacing(2)
 
-        # OpenCode Agent数量
+        # OpenCode Agent count
         if opencode_total > 0:
             opencode_count_label = CaptionLabel(
                 f"OpenCode: {opencode_enabled}/{opencode_total}"
@@ -13853,7 +13893,7 @@ class AgentGroupDialog(QDialog):
                 QColor(100, 149, 237), QColor(135, 206, 250)
             )
 
-            # 设置tooltip显示所有启用的Agent
+            # Set tooltip to show all enabled Agents
             if opencode_enabled > 0:
                 tooltip_text = "OpenCode Agents:\n" + "\n".join(
                     f"• {agent_id}" for agent_id in opencode_enabled_list
@@ -13862,12 +13902,12 @@ class AgentGroupDialog(QDialog):
 
             agent_count_layout.addWidget(opencode_count_label)
 
-        # Oh My OpenCode Agent数量
+        # Oh My OpenCode Agent count
         if omo_total > 0:
             omo_count_label = CaptionLabel(f"Oh My OpenCode: {omo_enabled}/{omo_total}")
             omo_count_label.setTextColor(QColor(100, 149, 237), QColor(135, 206, 250))
 
-            # 设置tooltip显示所有启用的Agent
+            # Set tooltip to show all enabled Agents
             if omo_enabled > 0:
                 tooltip_text = "Oh My OpenCode Agents:\n" + "\n".join(
                     f"• {agent_id}" for agent_id in omo_enabled_list
@@ -13879,7 +13919,7 @@ class AgentGroupDialog(QDialog):
         layout.addLayout(agent_count_layout)
         layout.addSpacing(10)
 
-        # 按钮
+        # Buttons
         if is_preset:
             use_btn = PushButton(tr("agent_group.dialog.use_template"))
             use_btn.clicked.connect(lambda: self._on_use_preset(group))
@@ -13901,19 +13941,19 @@ class AgentGroupDialog(QDialog):
         list_widget.setItemWidget(item, widget)
 
     def _on_new_group(self):
-        """创建新分组"""
+        """Create new group"""
         dialog = AgentGroupEditDialog(self.group_manager, parent=self)
         if dialog.exec_():
             self._load_groups()
 
     def _on_edit_group(self, group: Dict):
-        """编辑分组"""
+        """Edit group"""
         dialog = AgentGroupEditDialog(self.group_manager, group["id"], parent=self)
         if dialog.exec_():
             self._load_groups()
 
     def _on_delete_group(self, group: Dict):
-        """删除分组"""
+        """Delete group"""
         title = tr("agent_group.dialog.delete_confirm_title")
         content = tr("agent_group.dialog.delete_confirm_content").format(
             name=group["name"]
@@ -13936,9 +13976,9 @@ class AgentGroupDialog(QDialog):
                 )
 
     def _on_apply_group(self, group: Dict):
-        """应用分组"""
-        # 这里需要通过信号通知主窗口应用分组
-        # 暂时只显示提示
+        """Apply group"""
+        # Here, a signal must be emitted to notify the main window to apply the group
+        # Temporarily only display a prompt
         InfoBar.info(
             title=tr("agent_group.dialog.apply_info"),
             content=tr("agent_group.dialog.apply_info_content").format(
@@ -13949,8 +13989,8 @@ class AgentGroupDialog(QDialog):
         self.accept()
 
     def _on_use_preset(self, preset: Dict):
-        """使用预设模板创建分组"""
-        # 弹出对话框输入名称
+        """Create group using preset template"""
+        # Pop up dialog to input name
         from qfluentwidgets import LineEdit
 
         dialog = MessageBoxBase(self)
@@ -14002,7 +14042,7 @@ class AgentGroupDialog(QDialog):
                 )
 
     def _on_import(self):
-        """导入分组"""
+        """Import group"""
         file_path, _ = QFileDialog.getOpenFileName(
             self, tr("agent_group.dialog.import_title"), "", "JSON Files (*.json)"
         )
@@ -14026,8 +14066,8 @@ class AgentGroupDialog(QDialog):
             )
 
     def _on_export(self):
-        """导出分组"""
-        # 获取当前选中的分组
+        """Export group"""
+        # Get currently selected group
         current_item = self.custom_list.currentItem()
         if not current_item:
             InfoBar.warning(
@@ -14037,9 +14077,9 @@ class AgentGroupDialog(QDialog):
             )
             return
 
-        # 获取分组ID（从item的widget中获取）
+        # Get group ID (from item's widget)
         widget = self.custom_list.itemWidget(current_item)
-        # 这里需要改进，暂时跳过
+        # This needs improvement; temporarily skipped
         InfoBar.info(
             title=tr("common.info"),
             content=tr("agent_group.dialog.export_not_implemented"),
@@ -14048,7 +14088,7 @@ class AgentGroupDialog(QDialog):
 
 
 class AgentGroupEditDialog(QDialog):
-    """Agent分组编辑对话框"""
+    """Agent Group Edit Dialog"""
 
     def __init__(
         self,
@@ -14067,12 +14107,12 @@ class AgentGroupEditDialog(QDialog):
             else tr("agent_group.edit.title_new")
         )
 
-        # 设置对话框属性
+        # Set dialog properties
         self.setWindowTitle(title)
         self.setMinimumSize(900, 700)
         self.setWindowModality(Qt.ApplicationModal)
 
-        # 设置样式（深色主题）
+        # Set styles (dark theme)
         if isDarkTheme():
             self.setStyleSheet("""
                 QDialog {
@@ -14107,12 +14147,12 @@ class AgentGroupEditDialog(QDialog):
             self._load_group_data()
 
     def _init_ui(self):
-        """初始化UI"""
+        """Initialize UI"""
         layout = QVBoxLayout(self)
-        layout.setSpacing(10)  # 减少间距：15 -> 10
-        layout.setContentsMargins(15, 15, 15, 15)  # 减少边距：20 -> 15
+        layout.setSpacing(10)  # Reduce spacing: 15 → 10
+        layout.setContentsMargins(15, 15, 15, 15)  # Reduce margin: 20 → 15
 
-        # 标题
+        # Title
         title = (
             tr("agent_group.edit.title_edit")
             if self.is_edit
@@ -14121,10 +14161,10 @@ class AgentGroupEditDialog(QDialog):
         title_label = TitleLabel(title)
         layout.addWidget(title_label)
 
-        # 基本信息（不使用滚动区域，直接放在顶部）
+        # Basic info (placed directly at top, no scroll area)
         basic_group = QGroupBox(tr("agent_group.edit.basic_info"))
         basic_layout = QFormLayout(basic_group)
-        basic_layout.setVerticalSpacing(8)  # 减少表单行间距
+        basic_layout.setVerticalSpacing(8)  # Reduce form row spacing
 
         self.name_edit = LineEdit()
         self.name_edit.setPlaceholderText(tr("agent_group.edit.name_placeholder"))
@@ -14138,14 +14178,14 @@ class AgentGroupEditDialog(QDialog):
 
         self.desc_edit = TextEdit()
         self.desc_edit.setPlaceholderText(tr("agent_group.edit.desc_placeholder"))
-        self.desc_edit.setFixedHeight(50)  # 减少高度：60 -> 50
+        self.desc_edit.setFixedHeight(50)  # Reduce height: 60 → 50
         basic_layout.addRow(tr("agent_group.edit.description"), self.desc_edit)
 
         layout.addWidget(basic_group)
 
-        # Agent配置 - 使用Pivot标签页
+        # Agent configuration – use Pivot tabs
         agent_pivot = Pivot(self)
-        agent_pivot.setFixedHeight(40)  # 设置固定高度，使标签页更明显
+        agent_pivot.setFixedHeight(40)  # Set fixed height to make tabs more prominent
         agent_pivot.addItem(
             routeKey="opencode",
             text=tr("agent_group.edit.opencode_agents"),
@@ -14158,19 +14198,19 @@ class AgentGroupEditDialog(QDialog):
         )
         layout.addWidget(agent_pivot)
 
-        # 添加分隔线，使标签页和内容区域更明显
+        # Add separator line to clearly distinguish tabs and content area
         separator = QFrame()
         separator.setFrameShape(QFrame.HLine)
         separator.setFrameShadow(QFrame.Sunken)
         layout.addWidget(separator)
 
-        # 标签页内容容器（使用滚动区域包裹表格）
+        # Tab content container (wrapped with scroll area for table)
         agent_stacked = QStackedWidget()
 
-        # OpenCode Agent配置页
+        # OpenCode Agent configuration page
         opencode_page = QWidget()
         opencode_page_layout = QVBoxLayout(opencode_page)
-        opencode_page_layout.setContentsMargins(0, 5, 0, 0)  # 减少上边距：10 -> 5
+        opencode_page_layout.setContentsMargins(0, 5, 0, 0)  # Reduce top margin: 10 → 5
 
         self.opencode_table = TableWidget()
         self.opencode_table.setColumnCount(4)
@@ -14182,7 +14222,7 @@ class AgentGroupEditDialog(QDialog):
                 tr("agent_group.edit.max_steps"),
             ]
         )
-        # 设置列宽：启用列固定宽度，其他列自适应
+        # Set column widths: fix specific columns, let others auto-resize
         header = self.opencode_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.resizeSection(0, 60)
@@ -14193,10 +14233,10 @@ class AgentGroupEditDialog(QDialog):
 
         agent_stacked.addWidget(opencode_page)
 
-        # Oh My OpenCode Agent配置页
+        # Oh My OpenCode Agent configuration page
         omo_page = QWidget()
         omo_page_layout = QVBoxLayout(omo_page)
-        omo_page_layout.setContentsMargins(0, 5, 0, 0)  # 减少上边距：10 -> 5
+        omo_page_layout.setContentsMargins(0, 5, 0, 0)  # Reduce top margin: 10 → 5
 
         self.omo_table = TableWidget()
         self.omo_table.setColumnCount(3)
@@ -14207,7 +14247,7 @@ class AgentGroupEditDialog(QDialog):
                 tr("common.description"),
             ]
         )
-        # 设置列宽：启用列固定宽度，其他列自适应
+        # Set column widths: fix specific columns, let others auto-resize
         header = self.omo_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.resizeSection(0, 60)
@@ -14217,13 +14257,13 @@ class AgentGroupEditDialog(QDialog):
 
         agent_stacked.addWidget(omo_page)
 
-        # 将标签页内容添加到布局（占据剩余空间）
-        layout.addWidget(agent_stacked, 1)  # stretch factor = 1，占据剩余空间
+        # Add tab content to layout (occupies remaining space)
+        layout.addWidget(agent_stacked, 1)  # stretch factor = 1, occupies remaining space
 
-        # 初始化Agent列表
+        # Initialize Agent list
         self._init_agent_tables()
 
-        # 底部按钮
+        # Bottom Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -14238,8 +14278,8 @@ class AgentGroupEditDialog(QDialog):
         layout.addLayout(btn_layout)
 
     def _init_agent_tables(self):
-        """初始化Agent表格"""
-        # 获取main_window
+        """Initialize Agent table"""
+        # Get main_window
         main_window = None
         parent_widget = self.parent()
         while parent_widget:
@@ -14248,7 +14288,7 @@ class AgentGroupEditDialog(QDialog):
                 break
             parent_widget = parent_widget.parent()
 
-        # OpenCode Agents - 从配置中获取
+        # OpenCode Agents — fetched from config
         opencode_agents = []
         if main_window and hasattr(main_window, "opencode_config"):
             opencode_config = main_window.opencode_config or {}
@@ -14256,14 +14296,14 @@ class AgentGroupEditDialog(QDialog):
             if isinstance(agent_config, dict):
                 opencode_agents = list(agent_config.keys())
 
-        # 如果没有配置，使用默认列表
+        # If no config exists, use default list
         if not opencode_agents:
             opencode_agents = ["build", "plan", "explore", "code-reviewer"]
 
         self.opencode_table.setRowCount(len(opencode_agents))
 
         for i, agent_id in enumerate(opencode_agents):
-            # 启用复选框
+            # Enable checkboxes
             check_item = QTableWidgetItem()
             check_item.setCheckState(Qt.Unchecked)
             self.opencode_table.setItem(i, 0, check_item)
@@ -14283,7 +14323,7 @@ class AgentGroupEditDialog(QDialog):
             steps_edit.setPlaceholderText("1-1000")
             self.opencode_table.setCellWidget(i, 3, steps_edit)
 
-        # Oh My OpenCode Agents - 从配置中获取
+        # Oh My OpenCode Agents — fetched from config
         omo_agents = []
         if main_window and hasattr(main_window, "ohmyopencode_config"):
             omo_config = main_window.ohmyopencode_config or {}
@@ -14291,7 +14331,7 @@ class AgentGroupEditDialog(QDialog):
             if isinstance(agent_config, dict):
                 omo_agents = list(agent_config.keys())
 
-        # 如果没有配置，使用默认列表
+        # If no config exists, use default list
         if not omo_agents:
             omo_agents = [
                 "prometheus",
@@ -14304,7 +14344,7 @@ class AgentGroupEditDialog(QDialog):
         self.omo_table.setRowCount(len(omo_agents))
 
         for i, agent_id in enumerate(omo_agents):
-            # 启用复选框
+            # Enable checkboxes
             check_item = QTableWidgetItem()
             check_item.setCheckState(Qt.Unchecked)
             self.omo_table.setItem(i, 0, check_item)
@@ -14312,7 +14352,7 @@ class AgentGroupEditDialog(QDialog):
             # Agent ID
             self.omo_table.setItem(i, 1, QTableWidgetItem(agent_id))
 
-            # Description - 从配置中获取，如果没有则使用预设描述
+            # Description — fetched from config; if missing, use preset description
             description = ""
             if main_window and hasattr(main_window, "ohmyopencode_config"):
                 omo_config = main_window.ohmyopencode_config or {}
@@ -14322,7 +14362,7 @@ class AgentGroupEditDialog(QDialog):
                     if isinstance(agent_data, dict):
                         description = agent_data.get("description", "")
 
-            # 如果配置中没有描述，使用预设描述
+            # If description is missing in config, use preset description
             if not description:
                 description = PRESET_AGENTS.get(agent_id, "")
 
@@ -14330,12 +14370,12 @@ class AgentGroupEditDialog(QDialog):
             self.omo_table.setItem(i, 2, desc_item)
 
     def _load_group_data(self):
-        """加载分组数据到表单"""
+        """Load group data into form"""
         group = self.group_manager.get_group(self.group_id)
         if not group:
             return
 
-        # 基本信息
+        # Basic information
         self.name_edit.setText(group["name"])
         self.desc_edit.setPlainText(group.get("description", ""))
 
@@ -14354,13 +14394,13 @@ class AgentGroupEditDialog(QDialog):
             if agent_id in opencode_agents:
                 agent_cfg = opencode_agents[agent_id]
 
-                # 启用状态
+                # Enabled status
                 check_item = self.opencode_table.item(i, 0)
                 check_item.setCheckState(
                     Qt.Checked if agent_cfg["enabled"] else Qt.Unchecked
                 )
 
-                # 配置参数
+                # Configuration parameters
                 config = agent_cfg.get("config", {})
                 if "temperature" in config:
                     temp_edit = self.opencode_table.cellWidget(i, 2)
@@ -14378,15 +14418,15 @@ class AgentGroupEditDialog(QDialog):
             if agent_id in omo_agents:
                 agent_cfg = omo_agents[agent_id]
 
-                # 启用状态
+                # Enabled status
                 check_item = self.omo_table.item(i, 0)
                 check_item.setCheckState(
                     Qt.Checked if agent_cfg["enabled"] else Qt.Unchecked
                 )
 
     def _on_save(self):
-        """保存分组"""
-        # 验证表单
+        """Save group"""
+        # Validate form
         name = self.name_edit.text().strip()
         if not name:
             InfoBar.warning(
@@ -14396,11 +14436,11 @@ class AgentGroupEditDialog(QDialog):
             )
             return
 
-        # 收集数据
+        # Collect data
         description = self.desc_edit.toPlainText().strip()
         icon = self.icon_combo.currentData()
 
-        # 收集OpenCode Agent配置
+        # Collect OpenCode Agent configuration
         opencode_agents = []
         for i in range(self.opencode_table.rowCount()):
             agent_id = self.opencode_table.item(i, 1).text()
@@ -14422,7 +14462,7 @@ class AgentGroupEditDialog(QDialog):
                 {"agent_id": agent_id, "enabled": enabled, "config": config}
             )
 
-        # 收集Oh My OpenCode Agent配置
+        # Collect Oh My OpenCode Agent configuration
         omo_agents = []
         for i in range(self.omo_table.rowCount()):
             agent_id = self.omo_table.item(i, 1).text()
@@ -14437,7 +14477,7 @@ class AgentGroupEditDialog(QDialog):
 
         agents = {"opencode": opencode_agents, "oh_my_opencode": omo_agents}
 
-        # 保存或更新
+        # Save or Update
         try:
             if self.is_edit:
                 success = self.group_manager.update_group(
@@ -14474,40 +14514,40 @@ class AgentGroupEditDialog(QDialog):
             )
 
 
-# ==================== OpenCode Agent 页面 ====================
+# ==================== OpenCode Agent Page ====================
 class OpenCodeAgentPage(BasePage):
-    """OpenCode 原生 Agent 配置页面"""
+    """OpenCode Native Agent Configuration Page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("agent.title"), parent)
         self.main_window = main_window
 
-        # 初始化分组管理器
-        config_dir = Path.home() / ".config" / "opencode"
+        # Initialize group manager
+        config_dir = ConfigPaths.get_config_base_dir()
         self.group_manager = AgentGroupManager(config_dir)
 
         self._setup_ui()
         self._load_data()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新数据"""
+        """Refresh data when configuration changes"""
         self._load_data()
 
     def _setup_ui(self):
-        # Agent分组选择器
+        # Agent group selector
         self.group_widget = AgentGroupWidget(self.group_manager, self)
         self.group_widget.group_changed.connect(self._on_group_applied)
         self._layout.addWidget(self.group_widget)
 
-        # 添加分隔线
+        # Add separator
         separator = QFrame()
         separator.setFrameShape(QFrame.HLine)
         separator.setFrameShadow(QFrame.Sunken)
         self._layout.addWidget(separator)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.add_btn = PrimaryPushButton(FIF.ADD, tr("agent.add_agent"), self)
@@ -14529,7 +14569,7 @@ class OpenCodeAgentPage(BasePage):
         toolbar.addStretch()
         self._layout.addLayout(toolbar)
 
-        # Agent 列表
+        # Agent list
         self.table = TableWidget(self)
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(
@@ -14552,12 +14592,12 @@ class OpenCodeAgentPage(BasePage):
         config = self.main_window.opencode_config or {}
         agents = config.get("agent", {})
 
-        # 添加类型检查，防止 agent 字段为非字典类型时崩溃
+        # Add type check to prevent crash when agent field is not a dict
         if not isinstance(agents, dict):
             agents = {}
 
         for name, data in agents.items():
-            # 跳过非字典类型的值
+            # Skip non-dict values
             if not isinstance(data, dict):
                 continue
 
@@ -14622,39 +14662,39 @@ class OpenCodeAgentPage(BasePage):
                 )
 
     def _on_group_applied(self, group_id: str):
-        """应用Agent分组"""
+        """Apply Agent Group"""
         try:
-            # 获取当前配置
+            # Get current configuration
             opencode_config = self.main_window.opencode_config or {}
             omo_config = self.main_window.omo_config or {}
 
-            # 检查Oh My OpenCode是否安装
+            # Check if Oh My OpenCode is installed
             has_omo = (
                 hasattr(self.main_window, "ohmyopencode_config")
                 and self.main_window.ohmyopencode_config is not None
             )
 
-            # 应用分组
+            # Apply group
             opencode_config, omo_config = self.group_manager.apply_group(
                 group_id, opencode_config, omo_config
             )
 
-            # 保存配置
+            # Save configuration
             self.main_window.opencode_config = opencode_config
             self.main_window.save_opencode_config()
 
-            # 只有在OMO安装时才保存OMO配置
+            # Save OMO configuration only if OMO is installed
             if has_omo:
                 self.main_window.omo_config = omo_config
                 self.main_window.save_omo_config()
 
-            # 刷新显示
+            # Refresh display
             self._load_data()
 
-            # 显示成功提示
+            # Show success notification
             group = self.group_manager.get_group(group_id)
             if not group:
-                # 尝试从预设中获取
+                # Try to retrieve from presets
                 for preset in self.group_manager.get_presets():
                     if preset["id"] == group_id:
                         group = preset
@@ -14668,11 +14708,11 @@ class OpenCodeAgentPage(BasePage):
                     ),
                 )
         except Exception as e:
-            self.show_error(tr("common.error"), f"应用分组失败: {str(e)}")
+            self.show_error(tr("common.error"), f"Failed to apply group: {str(e)}")
 
 
 class OpenCodeAgentDialog(BaseDialog):
-    """OpenCode Agent 编辑对话框 - 完整版本"""
+    """OpenCode Agent Edit Dialog - Full Version"""
 
     def __init__(self, main_window, agent_name: str = None, parent=None):
         super().__init__(parent)
@@ -14693,9 +14733,9 @@ class OpenCodeAgentDialog(BaseDialog):
             self._load_agent_data()
 
     def _apply_scroll_style(self):
-        """应用滚动区域内部样式"""
+        """Apply Scroll Area Inner Style"""
         if isDarkTheme():
-            # 确保滚动区域内部也是深色
+            # Ensure scroll area interior is also dark
             self.setStyleSheet(
                 self.styleSheet()
                 + """
@@ -14710,7 +14750,7 @@ class OpenCodeAgentDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
 
-        # 使用滚动区域
+        # Use scroll area
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
@@ -14724,7 +14764,7 @@ class OpenCodeAgentDialog(BaseDialog):
         content_layout = QVBoxLayout(content)
         content_layout.setSpacing(10)
 
-        # ===== 基本信息 =====
+        # ===== Basic Information =====
         basic_card = CardWidget(content)
         basic_layout = QVBoxLayout(basic_card)
         basic_layout.setSpacing(10)
@@ -14732,7 +14772,7 @@ class OpenCodeAgentDialog(BaseDialog):
             SubtitleLabel(tr("agent.dialog.agent_key_label"), basic_card)
         )
 
-        # Agent 名称
+        # Agent Name
         name_layout = QHBoxLayout()
         name_layout.setSpacing(8)
         name_label = BodyLabel(tr("agent.dialog.agent_key_label"), basic_card)
@@ -14747,7 +14787,7 @@ class OpenCodeAgentDialog(BaseDialog):
         name_layout.addWidget(self.name_edit)
         basic_layout.addLayout(name_layout)
 
-        # 描述
+        # Description
         desc_layout = QHBoxLayout()
         desc_layout.setSpacing(8)
         desc_label = BodyLabel(tr("common.description") + ":", basic_card)
@@ -14760,7 +14800,7 @@ class OpenCodeAgentDialog(BaseDialog):
         desc_layout.addWidget(self.desc_edit)
         basic_layout.addLayout(desc_layout)
 
-        # 模式
+        # Mode
         mode_layout = QHBoxLayout()
         mode_layout.setSpacing(8)
         mode_label = BodyLabel(tr("agent.dialog.mode_label"), basic_card)
@@ -14774,7 +14814,7 @@ class OpenCodeAgentDialog(BaseDialog):
         mode_layout.addStretch()
         basic_layout.addLayout(mode_layout)
 
-        # 模型 (可选)
+        # Model (Optional)
         model_layout = QHBoxLayout()
         model_layout.setSpacing(8)
         model_label = BodyLabel(tr("agent.dialog.model_optional_label"), basic_card)
@@ -14789,7 +14829,7 @@ class OpenCodeAgentDialog(BaseDialog):
 
         content_layout.addWidget(basic_card)
 
-        # ===== 参数配置 =====
+        # ===== Parameter Configuration =====
         param_card = CardWidget(content)
         param_layout = QVBoxLayout(param_card)
         param_layout.setSpacing(10)
@@ -14815,7 +14855,7 @@ class OpenCodeAgentDialog(BaseDialog):
         temp_layout.addWidget(self.temp_label)
         param_layout.addLayout(temp_layout)
 
-        # 最大步数
+        # Max Steps
         steps_layout = QHBoxLayout()
         steps_layout.setSpacing(8)
         steps_layout.addWidget(
@@ -14831,7 +14871,7 @@ class OpenCodeAgentDialog(BaseDialog):
         steps_layout.addStretch()
         param_layout.addLayout(steps_layout)
 
-        # 复选框
+        # Checkbox
         check_layout = QHBoxLayout()
         check_layout.setSpacing(16)
         self.hidden_check = CheckBox(tr("agent.dialog.hidden_checkbox"), param_card)
@@ -14845,7 +14885,7 @@ class OpenCodeAgentDialog(BaseDialog):
 
         content_layout.addWidget(param_card)
 
-        # ===== 工具和权限配置 =====
+        # ===== Tools & Permissions Configuration =====
         tools_card = CardWidget(content)
         tools_layout = QVBoxLayout(tools_card)
         tools_layout.setSpacing(8)
@@ -14853,7 +14893,7 @@ class OpenCodeAgentDialog(BaseDialog):
             SubtitleLabel(tr("agent.dialog.tools_permission_title"), tools_card)
         )
 
-        # 工具配置 (JSON)
+        # Tools Configuration (JSON)
         tools_label = BodyLabel(tr("agent.dialog.tools_label"), tools_card)
         tools_label.setToolTip(get_tooltip("opencode_agent_tools"))
         tools_layout.addWidget(tools_label)
@@ -14863,7 +14903,7 @@ class OpenCodeAgentDialog(BaseDialog):
         self.tools_edit.setMaximumHeight(150)
         tools_layout.addWidget(self.tools_edit)
 
-        # 权限配置 (JSON)
+        # Permissions Configuration (JSON)
         perm_label = BodyLabel(tr("agent.dialog.permission_label"), tools_card)
         perm_label.setToolTip(get_tooltip("opencode_agent_permission"))
         tools_layout.addWidget(perm_label)
@@ -14875,7 +14915,7 @@ class OpenCodeAgentDialog(BaseDialog):
         tools_layout.addWidget(self.permission_edit, stretch=1)
         content_layout.addWidget(tools_card)
 
-        # ===== 系统提示词 =====
+        # ===== System Prompt =====
         prompt_card = CardWidget(content)
         prompt_layout = QVBoxLayout(prompt_card)
         prompt_layout.setSpacing(8)
@@ -14895,7 +14935,7 @@ class OpenCodeAgentDialog(BaseDialog):
         scroll.setWidget(content)
         layout.addWidget(scroll, 1)
 
-        # ===== 按钮 =====
+        # ===== Buttons =====
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -14956,7 +14996,7 @@ class OpenCodeAgentDialog(BaseDialog):
 
         desc = self.desc_edit.text().strip()
         if not desc:
-            InfoBar.error(tr("common.error"), "请输入 Agent 描述", parent=self)
+            InfoBar.error(tr("common.error"), "Please enter Agent description", parent=self)
             return
 
         config = self.main_window.opencode_config
@@ -14978,28 +15018,28 @@ class OpenCodeAgentDialog(BaseDialog):
             "mode": self.mode_combo.currentText(),
         }
 
-        # 模型
+        # Model
         model = self.model_edit.text().strip()
         if model:
             agent_data["model"] = model
 
-        # Temperature (只有非默认值才保存)
+        # Temperature (only save if non-default)
         temp = self.temp_slider.value() / 100
         if temp != 0.3:
             agent_data["temperature"] = temp
 
-        # 最大步数
+        # Max Steps
         maxsteps = self.maxsteps_spin.value()
         if maxsteps > 0:
             agent_data["maxSteps"] = maxsteps
 
-        # 复选框
+        # Checkbox
         if self.hidden_check.isChecked():
             agent_data["hidden"] = True
         if self.disable_check.isChecked():
             agent_data["disable"] = True
 
-        # 工具配置
+        # Tools Configuration
         tools_text = self.tools_edit.toPlainText().strip()
         if tools_text:
             try:
@@ -15014,7 +15054,7 @@ class OpenCodeAgentDialog(BaseDialog):
                 )
                 return
 
-        # 权限配置
+        # Permissions Configuration
         perm_text = self.permission_edit.toPlainText().strip()
         if perm_text:
             try:
@@ -15023,11 +15063,11 @@ class OpenCodeAgentDialog(BaseDialog):
                     agent_data["permission"] = permission
             except json.JSONDecodeError as e:
                 InfoBar.error(
-                    tr("common.error"), f"权限配置 JSON 格式错误: {e}", parent=self
+                    tr("common.error"), f"Permissions configuration JSON format error: {e}", parent=self
                 )
                 return
 
-        # 系统提示词
+        # System Prompt
         prompt = self.prompt_edit.toPlainText().strip()
         if prompt:
             agent_data["prompt"] = prompt
@@ -15038,7 +15078,7 @@ class OpenCodeAgentDialog(BaseDialog):
 
 
 class PresetOpenCodeAgentDialog(BaseDialog):
-    """预设 OpenCode Agent 选择对话框"""
+    """Predefined OpenCode Agent selection dialog"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
@@ -15060,7 +15100,7 @@ class PresetOpenCodeAgentDialog(BaseDialog):
             self.agent_list.addItem(f"{name} - {data.get('description', '')[:40]}")
         layout.addWidget(self.agent_list)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -15112,9 +15152,9 @@ class PresetOpenCodeAgentDialog(BaseDialog):
         self.accept()
 
 
-# ==================== Permission 页面 ====================
+# ==================== Permission Page ====================
 class PermissionPage(BasePage):
-    """权限管理页面 - 包含权限设置和上下文压缩"""
+    """Permission management page - includes permission settings and context compression"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("permission.title"), parent)
@@ -15123,7 +15163,7 @@ class PermissionPage(BasePage):
         self._load_data()
 
     def _setup_ui(self):
-        # 标签页切换
+        # Tab switching
         self.pivot = Pivot(self)
         self.pivot.addItem(routeKey="permission", text=tr("permission.title"))
         self.pivot.addItem(routeKey="compaction", text=tr("compaction.title"))
@@ -15131,34 +15171,34 @@ class PermissionPage(BasePage):
         self.pivot.currentItemChanged.connect(self._on_tab_changed)
         self._layout.addWidget(self.pivot)
 
-        # 堆叠窗口
+        # Stacked widget
         self.stack = QStackedWidget(self)
 
-        # 权限管理页面
+        # Permission management page
         self.permission_widget = self._create_permission_widget()
         self.stack.addWidget(self.permission_widget)
 
-        # 上下文压缩页面
+        # Context compression page
         self.compaction_widget = self._create_compaction_widget()
         self.stack.addWidget(self.compaction_widget)
 
         self._layout.addWidget(self.stack, 1)
 
     def _on_tab_changed(self, route_key: str):
-        """切换标签页"""
+        """Switch tabs"""
         if route_key == "permission":
             self.stack.setCurrentIndex(0)
         else:
             self.stack.setCurrentIndex(1)
 
     def _create_permission_widget(self) -> QWidget:
-        """创建权限管理部件"""
+        """Create permission management widget"""
         widget = QWidget(self)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.add_btn = PrimaryPushButton(
@@ -15177,7 +15217,7 @@ class PermissionPage(BasePage):
 
         toolbar.addStretch()
 
-        # 快捷按钮
+        # Quick buttons
         for tool in ["Bash", "Read", "Write", "Edit", "WebFetch"]:
             btn = PushButton(tool, widget)
             btn.clicked.connect(lambda checked, t=tool: self._quick_add(t))
@@ -15185,7 +15225,7 @@ class PermissionPage(BasePage):
 
         layout.addLayout(toolbar)
 
-        # 权限列表
+        # Permission list
         self.table = TableWidget(widget)
         self.table.setColumnCount(2)
         self.table.setHorizontalHeaderLabels(
@@ -15201,13 +15241,13 @@ class PermissionPage(BasePage):
         return widget
 
     def _create_compaction_widget(self) -> QWidget:
-        """创建上下文压缩部件"""
+        """Create context compaction widget"""
         widget = QWidget(self)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(12)
 
-        # 说明卡片
+        # Info card
         desc_card = SimpleCardWidget(widget)
         desc_layout = QVBoxLayout(desc_card)
         desc_layout.setContentsMargins(16, 12, 16, 12)
@@ -15222,24 +15262,24 @@ class PermissionPage(BasePage):
             )
         )
 
-        # auto 选项
+        # auto option
         self.auto_check = CheckBox(tr("compaction.auto_compress"), desc_card)
         self.auto_check.setChecked(True)
         desc_layout.addWidget(self.auto_check)
 
-        # prune 选项
+        # prune option
         self.prune_check = CheckBox(tr("compaction.prune_old_output"), desc_card)
         self.prune_check.setChecked(True)
         desc_layout.addWidget(self.prune_check)
 
-        # 保存按钮
+        # Save button
         save_btn = PrimaryPushButton(tr("compaction.save_settings"), desc_card)
         save_btn.clicked.connect(self._on_save_compaction)
         desc_layout.addWidget(save_btn)
 
         layout.addWidget(desc_card)
 
-        # 配置预览卡片
+        # Config preview card
         preview_card = SimpleCardWidget(widget)
         preview_layout = QVBoxLayout(preview_card)
         preview_layout.setContentsMargins(16, 12, 16, 12)
@@ -15256,29 +15296,29 @@ class PermissionPage(BasePage):
 
         layout.addStretch()
 
-        # 连接信号更新预览
+        # Connect signals to update preview
         self.auto_check.stateChanged.connect(self._update_compaction_preview)
         self.prune_check.stateChanged.connect(self._update_compaction_preview)
 
         return widget
 
     def _load_data(self):
-        """加载权限和压缩配置数据"""
+        """Load permissions and compaction configuration data"""
         self._load_permission_data()
         self._load_compaction_data()
 
     def _load_permission_data(self):
-        """加载权限数据"""
+        """Load permission data"""
         self.table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         permissions = config.get("permission", {})
 
-        # 添加类型检查，防止 permission 字段为非字典类型时崩溃
+        # Add type check to prevent crash when permission field is not a dict
         if not isinstance(permissions, dict):
             permissions = {}
 
         for tool, level in permissions.items():
-            # 跳过 skill 子配置
+            # Skip skill sub-config
             if tool == "skill":
                 continue
             row = self.table.rowCount()
@@ -15287,7 +15327,7 @@ class PermissionPage(BasePage):
             self.table.setItem(row, 1, QTableWidgetItem(str(level)))
 
     def _load_compaction_data(self):
-        """加载 Compaction 配置"""
+        """Load Compaction configuration"""
         config = self.main_window.opencode_config or {}
         compaction = config.get("compaction", {})
 
@@ -15297,7 +15337,7 @@ class PermissionPage(BasePage):
         self._update_compaction_preview()
 
     def _update_compaction_preview(self):
-        """更新配置预览"""
+        """Update config preview"""
         import json
 
         config = {
@@ -15309,7 +15349,7 @@ class PermissionPage(BasePage):
         self.preview_edit.setPlainText(json.dumps(config, indent=2, ensure_ascii=False))
 
     def _on_save_compaction(self):
-        """保存压缩配置"""
+        """Save compaction configuration"""
         config = self.main_window.opencode_config
         if config is None:
             config = {}
@@ -15378,7 +15418,7 @@ class PermissionPage(BasePage):
 
 
 class PermissionDialog(BaseDialog):
-    """权限编辑对话框"""
+    """Permission edit dialog"""
 
     def __init__(self, main_window, tool: str = None, level: str = None, parent=None):
         super().__init__(parent)
@@ -15404,7 +15444,7 @@ class PermissionDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        # 工具名称
+        # Tool name
         tool_layout = QHBoxLayout()
         tool_layout.addWidget(BodyLabel(tr("permission.tool_name") + ":", self))
         self.tool_edit = LineEdit(self)
@@ -15413,7 +15453,7 @@ class PermissionDialog(BaseDialog):
         tool_layout.addWidget(self.tool_edit)
         layout.addLayout(tool_layout)
 
-        # 权限级别
+        # Permission level
         level_layout = QHBoxLayout()
         level_layout.addWidget(BodyLabel(tr("permission.permission_level") + ":", self))
         self.level_combo = ComboBox(self)
@@ -15424,7 +15464,7 @@ class PermissionDialog(BaseDialog):
         level_layout.addWidget(self.level_combo)
         layout.addLayout(level_layout)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -15457,26 +15497,26 @@ class PermissionDialog(BaseDialog):
         self.accept()
 
 
-# ==================== Help 页面 ====================
+# ==================== Help Page ====================
 class HelpPage(BasePage):
-    """帮助页面"""
+    """Help page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("help.title"), parent)
         self.main_window = main_window
-        # 隐藏页面标题
+        # Hide page title
         self.title_label.hide()
         self._setup_ui()
 
     def _setup_ui(self):
-        # ===== 关于卡片 - 左右布局 =====
+        # ===== About Card - Horizontal Layout =====
         about_card = SimpleCardWidget(self)
         about_card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         about_card_layout = QHBoxLayout(about_card)
         about_card_layout.setContentsMargins(20, 16, 20, 16)
         about_card_layout.setSpacing(16)
 
-        # 左侧 Logo
+        # Left Logo
         logo_path = get_resource_path("assets/logo1.png")
         logo_label = QLabel(about_card)
         if logo_path.exists():
@@ -15489,11 +15529,11 @@ class HelpPage(BasePage):
             )
         about_card_layout.addWidget(logo_label)
 
-        # 右侧信息
+        # Right Info
         right_layout = QVBoxLayout()
         right_layout.setSpacing(6)
 
-        # 标题行
+        # Title row
         title_layout = QHBoxLayout()
         occm_label = TitleLabel("OCCM", about_card)
         occm_label.setStyleSheet("font-size: 28px; font-weight: bold; color: #9B59B6;")
@@ -15513,7 +15553,7 @@ class HelpPage(BasePage):
             )
         )
 
-        # 按钮行
+        # Button row
         link_layout = QHBoxLayout()
         github_btn = PrimaryPushButton(
             FIF.GITHUB, tr("help.github_homepage"), about_card
@@ -15532,7 +15572,7 @@ class HelpPage(BasePage):
         about_card_layout.addLayout(right_layout, 1)
         self._layout.addWidget(about_card)
 
-        # ===== Tab 切换区域 - 占满剩余空间 =====
+        # ===== Tab Switching Area - Fill Remaining Space =====
         tab_container = CardWidget(self)
         tab_container.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         tab_layout = QVBoxLayout(tab_container)
@@ -15542,7 +15582,7 @@ class HelpPage(BasePage):
         self.stacked_widget = QStackedWidget(self)
         self.stacked_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
-        # 配置优先级 Tab
+        # Configuration Priority Tab
         priority_widget = QWidget()
         priority_layout = QVBoxLayout(priority_widget)
         priority_layout.addWidget(
@@ -15556,7 +15596,7 @@ class HelpPage(BasePage):
         self.stacked_widget.addWidget(priority_widget)
         self.pivot.addItem(routeKey="priority", text=tr("help.tab_priority"))
 
-        # 使用说明 Tab
+        # Usage Instructions Tab
         usage_widget = QWidget()
         usage_layout = QVBoxLayout(usage_widget)
         usage_layout.addWidget(SubtitleLabel(tr("help.usage_title"), usage_widget))
@@ -15582,7 +15622,7 @@ class HelpPage(BasePage):
         self.stacked_widget.addWidget(options_widget)
         self.pivot.addItem(routeKey="options", text=tr("help.tab_options"))
 
-        # Tab 切换连接
+        # Tab Switch Connection
         def on_tab_changed(key):
             index_map = {"priority": 0, "usage": 1, "options": 2}
             self.stacked_widget.setCurrentIndex(index_map.get(key, 0))
@@ -15596,27 +15636,27 @@ class HelpPage(BasePage):
         self._layout.addWidget(tab_container, 1)
 
 
-# ==================== 主窗口 ====================
+# ==================== Main Window ====================
 class MainWindow(FluentWindow):
-    """主窗口"""
+    """Main Window"""
 
-    # 配置变更信号 - 用于跨页面数据同步
+    # Configuration Change Signal - Used for Cross-Page Data Synchronization
     config_changed = pyqtSignal()
 
     def __init__(self):
         super().__init__()
 
-        # 加载语言偏好
+        # Load Language Preference
         lang_code = _lang_manager._load_language_preference()
         _lang_manager.set_language(lang_code)
 
-        # 备份管理器（需要在冲突检测之前初始化）
+        # Backup Manager (Must Be Initialized Before Conflict Detection)
         self.backup_manager = BackupManager()
 
-        # 检测配置文件冲突（同时存在 .json 和 .jsonc）
+        # Detect Configuration File Conflicts (Both .json and .jsonc Present)
         self._check_config_conflicts()
 
-        # 加载配置
+        # Load Configuration
         self.opencode_config = ConfigManager.load_json(
             ConfigPaths.get_opencode_config()
         )
@@ -15629,13 +15669,13 @@ class MainWindow(FluentWindow):
         if self.ohmyopencode_config is None:
             self.ohmyopencode_config = {}
 
-        # 初始化文件指纹
+        # Initialize File Fingerprints
         self._refresh_file_hashes()
 
-        # 启动时验证配置
+        # Validate Configuration at Startup
         self._validate_config_on_startup()
 
-        # 版本检查器
+        # Version Checker
         self.version_checker = VersionChecker(
             callback=self._on_version_check, parent=self
         )
@@ -15643,7 +15683,7 @@ class MainWindow(FluentWindow):
         self.release_url = None
         self._version_info_bar = None
 
-        # 外部修改检测（记录文件指纹）
+        # External Modification Detection (Record File Fingerprints)
         self._opencode_file_hash = None
         self._ohmy_file_hash = None
         self._external_change_pending: Dict[str, Optional[str]] = {}
@@ -15651,13 +15691,13 @@ class MainWindow(FluentWindow):
         self._init_window()
         self._init_navigation()
 
-        # 版本检查定时器
+        # Version Check Timer
         if STARTUP_VERSION_CHECK_ENABLED:
-            # 启动后延迟首次检查
+            # Delay First Check After Startup
             QTimer.singleShot(
                 IMMEDIATE_VERSION_CHECK_MS, self.version_checker.check_update_async
             )
-        # 30分钟定时检查
+        # 30-Minute Periodic Check
         self._version_update_timer = QTimer(self)
         self._version_update_timer.setInterval(UPDATE_INTERVAL_MS)
         self._version_update_timer.timeout.connect(
@@ -15665,7 +15705,7 @@ class MainWindow(FluentWindow):
         )
         self._version_update_timer.start()
 
-        # 外部修改检测定时器
+        # External Modification Detection Timer
         self._file_watch_timer = QTimer(self)
         self._file_watch_timer.setInterval(10000)
         self._file_watch_timer.timeout.connect(self._check_external_file_changes)
@@ -15673,16 +15713,16 @@ class MainWindow(FluentWindow):
 
     def _init_window(self):
         self.setWindowTitle(f"OCCM - OpenCode Config Manager v{APP_VERSION}")
-        self.setMinimumSize(900, 600)  # 减小最小高度
+        self.setMinimumSize(900, 600)  # Reduce Minimum Height
         self.resize(UIConfig.WINDOW_WIDTH, UIConfig.WINDOW_HEIGHT)
 
-        # 将窗口移动到主屏幕中央
+        # Center Window on Main Screen
         screen = QApplication.primaryScreen()
         if screen:
             screen_geometry = screen.availableGeometry()
             x = (screen_geometry.width() - self.width()) // 2 + screen_geometry.x()
             y = (screen_geometry.height() - self.height()) // 2 + screen_geometry.y()
-            # 确保窗口在屏幕范围内
+            # Ensure Window Is Within Screen Bounds
             x = max(
                 screen_geometry.x(),
                 min(x, screen_geometry.x() + screen_geometry.width() - self.width()),
@@ -15693,53 +15733,53 @@ class MainWindow(FluentWindow):
             )
             self.move(x, y)
 
-        # 立即应用深色背景
+        # Immediately Apply Dark Background
         self._apply_dark_background()
 
-        # 监听主题变化
+        # Listen to theme changes
         qconfig.themeChanged.connect(self._apply_dark_background)
 
-        # 创建系统主题监听器
+        # Create System Theme Listener
         self.themeListener = SystemThemeListener(self)
         self.themeListener.start()
 
-        # 设置窗口图标 - 使用 assets/icon.png
+        # Set window icon - use assets/icon.png
         icon_path = get_resource_path("assets/icon.png")
         if icon_path.exists():
             self.setWindowIcon(QIcon(str(icon_path)))
         else:
-            # 备用 icon.ico
+            # Fallback icon.ico
             icon_path = get_resource_path("assets/icon.ico")
             if icon_path.exists():
                 self.setWindowIcon(QIcon(str(icon_path)))
             else:
                 self.setWindowIcon(FIF.CODE.icon())
 
-        # 设置导航栏可折叠，自适应窗口大小
-        self.navigationInterface.setExpandWidth(200)  # 设置宽度为 200
-        self.navigationInterface.setCollapsible(True)  # 允许折叠
+        # Make navigation bar collapsible and responsive to window size
+        self.navigationInterface.setExpandWidth(200)  # Set width to 200
+        self.navigationInterface.setCollapsible(True)  # Allow collapsing
 
-        # 设置导航栏字体（正常粗细）
+        # Set navigation bar font (normal weight)
         nav_font = QFont()
-        nav_font.setWeight(QFont.Normal)  # 正常粗细
+        nav_font.setWeight(QFont.Normal)  # Normal weight
         self.navigationInterface.setFont(nav_font)
 
-        # 导航栏样式 - 紧凑布局
+        # Navigation bar style - compact layout
         self._update_nav_style()
 
-        # 添加语言切换按钮到导航栏底部
+        # Add language switcher button to bottom of navigation bar
         self._add_language_switcher()
 
     def systemTitleBarRect(self, size: QSize) -> QRect:
-        """在 macOS 上将系统窗口按钮放回左上角区域"""
+        """Restore system window buttons to top-left corner on macOS"""
         if sys.platform == "darwin":
             return QRect(0, 0 if self.isFullScreen() else 8, 75, size.height())
         return super().systemTitleBarRect(size)
 
     def _update_nav_style(self):
-        """根据窗口高度更新导航栏样式"""
+        """Update navigation bar style based on window height"""
         height = self.height()
-        # 根据窗口高度计算菜单项高度 (600px -> 24px, 900px -> 32px)
+        # Calculate menu item height based on window height (600px -> 24px, 900px -> 32px)
         item_height = max(24, min(32, int(height / 28)))
         font_size = max(11, min(13, int(height / 70)))
 
@@ -15772,14 +15812,14 @@ class MainWindow(FluentWindow):
         """)
 
     def resizeEvent(self, event):
-        """窗口大小改变时更新导航栏"""
+        """Update navigation bar when window size changes"""
         super().resizeEvent(event)
         self._update_nav_style()
 
     def _apply_dark_background(self):
-        """应用自定义背景样式"""
+        """Apply custom background styling"""
         if isDarkTheme():
-            # 深色主题 - 应用自定义深黑色背景
+            # Dark theme - apply custom deep-black background
             if hasattr(self, "stackedWidget"):
                 self.stackedWidget.setStyleSheet(f"""
                     StackedWidget {{
@@ -15791,53 +15831,53 @@ class MainWindow(FluentWindow):
                     }}
                 """)
 
-            # 导航栏背景
+            # Navigation bar background
             if hasattr(self, "navigationInterface"):
                 self._update_nav_style()
         else:
-            # 浅色主题 - 清除自定义样式，使用默认
+            # Light theme - clear custom styles and use defaults
             if hasattr(self, "stackedWidget"):
                 self.stackedWidget.setStyleSheet("")
             if hasattr(self, "navigationInterface"):
                 self._update_nav_style()
 
-        # 更新监控页面统计卡片样式
+        # Update monitoring page stat card styling
         if hasattr(self, "monitor_page") and hasattr(
             self.monitor_page, "_apply_stat_card_theme"
         ):
             self.monitor_page._apply_stat_card_theme()
 
     def _add_language_switcher(self):
-        """添加语言切换按钮到导航栏底部"""
-        # 语言切换按钮已在 _init_navigation 中添加到导航栏底部
+        """Add language switcher button to bottom of navigation bar"""
+        # Language switcher button already added to bottom of navigation bar in _init_navigation
         pass
 
     def _on_language_switch(self):
-        """切换语言（动态切换 - 无需重启）"""
+        """Switch language (dynamic switch - no restart required)"""
         current_lang = _lang_manager.get_current_language()
         new_lang = "en_US" if current_lang == "zh_CN" else "zh_CN"
 
-        # 切换语言
+        # Switch language
         _lang_manager.set_language(new_lang)
 
-        # 刷新所有界面文本
+        # Refresh all UI text
         self._refresh_all_ui_texts()
 
     def _refresh_all_ui_texts(self):
-        """刷新所有界面文本（动态切换语言）- 优化版"""
-        # 1. 更新窗口标题
+        """Refresh all UI text (dynamic language switch) - optimized version"""
+        # 1. Update window title
         self.setWindowTitle(f"OCCM - OpenCode Config Manager v{APP_VERSION}")
 
-        # 2. 保存当前选中的页面
+        # 2. Save currently selected page
         current_widget = self.stackedWidget.currentWidget()
         current_index = self.stackedWidget.currentIndex()
 
-        # 3. 快速替换导航栏
+        # 3. Quickly replace navigation bar
         old_nav = self.navigationInterface
         self.navigationInterface = old_nav.__class__(self, True, True)
         self.hBoxLayout.replaceWidget(old_nav, self.navigationInterface)
 
-        # 重新初始化导航栏设置
+        # Reinitialize navigation bar settings
         self.navigationInterface.setExpandWidth(200)
         self.navigationInterface.setCollapsible(True)
         nav_font = QFont()
@@ -15845,95 +15885,95 @@ class MainWindow(FluentWindow):
         self.navigationInterface.setFont(nav_font)
         self._update_nav_style()
 
-        # 重新添加所有导航项
+        # Re-add all navigation items
         self._init_navigation()
 
-        # 删除旧导航栏
+        # Remove old navigation bar
         old_nav.deleteLater()
 
-        # 4. 立即恢复当前页面
+        # 4. Immediately restore current page
         if current_index >= 0:
             self.stackedWidget.setCurrentIndex(current_index)
 
-        # 5. 立即展开导航栏（无动画）
+        # 5. Immediately expand navigation bar (no animation)
         self.navigationInterface.expand(useAni=False)
 
-        # 6. 温和地刷新当前页面 - 只调用刷新方法，不强制重绘
+        # 6. Gently refresh current page — only invoke refresh method, no forced redraw
         if current_widget:
-            # 如果页面有刷新方法，调用它
+            # If page has refresh method, invoke it
             if hasattr(current_widget, "_refresh_ui_texts"):
                 current_widget._refresh_ui_texts()
 
-            # 如果页面有加载数据方法，重新加载
+            # If page has load data method, reload data
             if hasattr(current_widget, "_load_data"):
                 current_widget._load_data()
 
     def _init_navigation(self):
-        # ===== 顶部工具栏区域 =====
-        # 添加首页/状态页面
+        # ===== Top toolbar area =====
+        # Add home/status page
         self.home_page = HomePage(self)
         self.addSubInterface(self.home_page, FIF.HOME, tr("menu.home"))
 
-        # ===== OpenCode 配置分组 =====
-        # Provider 页面（已合并自定义和原生Provider）
+        # ===== OpenCode configuration group =====
+        # Provider page (merged custom and native Providers)
         self.provider_page = ProviderPage(self)
         self.addSubInterface(self.provider_page, FIF.PEOPLE, tr("menu.provider"))
 
-        # 原生 Provider 页面（已合并到 Provider 页面）
+        # Native Provider page (merged into Provider page)
         # self.native_provider_page = NativeProviderPage(self)
         # self.addSubInterface(
         #     self.native_provider_page, FIF.GLOBE, tr("menu.native_provider")
         # )
 
-        # Model 页面
+        # Model page
         self.model_page = ModelPage(self)
         self.addSubInterface(self.model_page, FIF.ROBOT, tr("menu.model"))
 
-        # MCP 页面
+        # MCP page
         self.mcp_page = MCPPage(self)
         self.addSubInterface(self.mcp_page, FIF.CLOUD, tr("menu.mcp"))
 
-        # OpenCode Agent 页面
+        # OpenCode Agent page
         self.opencode_agent_page = OpenCodeAgentPage(self)
         self.addSubInterface(
             self.opencode_agent_page, FIF.COMMAND_PROMPT, tr("menu.agent")
         )
 
-        # Permission 页面（包含权限设置和上下文压缩）
+        # Permission page (includes permission settings and context compression)
         self.permission_page = PermissionPage(self)
         self.addSubInterface(
             self.permission_page, FIF.CERTIFICATE, tr("menu.permission")
         )
 
-        # Skill 页面
+        # Skill page
         self.skill_page = SkillPage(self)
         self.addSubInterface(self.skill_page, FIF.BOOK_SHELF, tr("menu.skill"))
 
-        # Plugin 页面（包含插件管理和Oh My OpenCode管理）
+        # Plugin page (includes plugin management and Oh My OpenCode management)
         self.plugin_page = PluginPage(self)
         self.addSubInterface(self.plugin_page, FIF.APPLICATION, "Plugin")
 
-        # Rules 页面
+        # Rules page
         self.rules_page = RulesPage(self)
         self.addSubInterface(self.rules_page, FIF.DOCUMENT, tr("menu.rules"))
 
-        # ===== 工具分组 =====
-        # Import 页面
+        # ===== Tools group =====
+        # Import Page
         self.import_page = ImportPage(self)
         self.addSubInterface(self.import_page, FIF.DOWNLOAD, tr("menu.import"))
 
-        # CLI 导出页面
+        # CLI Export Page
         self.cli_export_page = CLIExportPage(self)
         self.addSubInterface(self.cli_export_page, FIF.SEND, tr("menu.export"))
 
-        # 监控页面
+        # Monitoring Page
         self.monitor_page = MonitorPage(self)
         self.addSubInterface(self.monitor_page, FIF.SPEED_HIGH, tr("menu.monitor"))
 
-        # ===== 工具菜单 =====
+        # ===== Tools Menu =====
         self.navigationInterface.addSeparator()
 
-        # 主题切换按钮
+        # Theme Toggle Button
         self.navigationInterface.addItem(
             routeKey="theme",
             icon=FIF.CONSTRACT,
@@ -15941,7 +15981,7 @@ class MainWindow(FluentWindow):
             onClick=self._toggle_theme,
         )
 
-        # Backup 按钮
+        # Backup Button
         self.navigationInterface.addItem(
             routeKey="backup",
             icon=FIF.HISTORY,
@@ -15949,11 +15989,11 @@ class MainWindow(FluentWindow):
             onClick=self._show_backup_dialog,
         )
 
-        # Help 页面
+        # Help Page
         self.help_page = HelpPage(self)
         self.addSubInterface(self.help_page, FIF.HELP, tr("menu.help"))
 
-        # 语言切换按钮
+        # Language Toggle Button
         self.navigationInterface.addItem(
             routeKey="language",
             icon=FIF.GLOBE,
@@ -15961,16 +16001,16 @@ class MainWindow(FluentWindow):
             onClick=self._on_language_switch,
         )
 
-        # 默认展开导航栏（在所有导航项添加完成后）
+        # Expand navigation bar by default (after all navigation items are added)
         QTimer.singleShot(100, lambda: self.navigationInterface.expand(useAni=False))
 
     def _show_backup_dialog(self):
-        """显示备份管理对话框"""
+        """Show backup management dialog"""
         dialog = BackupDialog(self, parent=self)
         dialog.exec_()
 
     def save_opencode_config(self):
-        """保存 OpenCode 配置"""
+        """Save OpenCode configuration"""
         success, jsonc_warning = ConfigManager.save_json(
             ConfigPaths.get_opencode_config(),
             self.opencode_config,
@@ -15981,8 +16021,8 @@ class MainWindow(FluentWindow):
             if jsonc_warning and not getattr(self, "_opencode_jsonc_warned", False):
                 self._opencode_jsonc_warned = True
                 InfoBar.warning(
-                    title="JSONC 注释已丢失",
-                    content="原配置文件包含注释，保存后注释已丢失。已自动备份原文件。",
+                    title="JSONC comments lost",
+                    content="Original config file contained comments; comments were lost after saving. Original file has been automatically backed up.",
                     orient=Qt.Orientation.Horizontal,
                     isClosable=True,
                     position=InfoBarPosition.TOP_RIGHT,
@@ -15993,7 +16033,7 @@ class MainWindow(FluentWindow):
         return False
 
     def save_ohmyopencode_config(self):
-        """保存 Oh My OpenCode 配置"""
+        """Save Oh My OpenCode configuration"""
         success, jsonc_warning = ConfigManager.save_json(
             ConfigPaths.get_ohmyopencode_config(),
             self.ohmyopencode_config,
@@ -16004,8 +16044,8 @@ class MainWindow(FluentWindow):
             if jsonc_warning and not getattr(self, "_ohmyopencode_jsonc_warned", False):
                 self._ohmyopencode_jsonc_warned = True
                 InfoBar.warning(
-                    title="JSONC 注释已丢失",
-                    content="原配置文件包含注释，保存后注释已丢失。已自动备份原文件。",
+                    title="JSONC comments lost",
+                    content="Original config file contained comments; comments were lost after saving. Original file has been automatically backed up.",
                     orient=Qt.Orientation.Horizontal,
                     isClosable=True,
                     position=InfoBarPosition.TOP_RIGHT,
@@ -16016,11 +16056,11 @@ class MainWindow(FluentWindow):
         return False
 
     def notify_config_changed(self):
-        """通知所有页面配置已变更"""
+        """Notify all pages that configuration has changed"""
         self.config_changed.emit()
 
     def _on_version_check(self, latest_version: str, release_url: str):
-        """版本检查回调"""
+        """Version check callback"""
         if VersionChecker.compare_versions(APP_VERSION, latest_version):
             self.latest_version = latest_version
             self.release_url = release_url
@@ -16075,7 +16115,7 @@ class MainWindow(FluentWindow):
                 )
 
             def _open_release(event):
-                # 点击提示条直接打开发布页面
+                # Click info bar to directly open release page
                 if event.button() == Qt.LeftButton:
                     self._open_release_url()
 
@@ -16089,13 +16129,13 @@ class MainWindow(FluentWindow):
             self._version_info_bar = info_bar
 
     def _open_release_url(self):
-        """打开版本发布页面"""
+        """Open version release page"""
         release_url = self.release_url or f"{GITHUB_URL}/releases"
         if release_url:
             QDesktopServices.openUrl(QUrl(release_url))
 
     def _refresh_file_hashes(self):
-        """刷新当前配置文件哈希"""
+        """Refresh current config file hash"""
         self._opencode_file_hash = BackupManager.file_hash(
             ConfigPaths.get_opencode_config()
         )
@@ -16104,7 +16144,7 @@ class MainWindow(FluentWindow):
         )
 
     def _check_external_file_changes(self):
-        """检测配置文件是否被外部修改"""
+        """Detect if config files were modified externally"""
         oc_path = ConfigPaths.get_opencode_config()
         ohmy_path = ConfigPaths.get_ohmyopencode_config()
         current_oc_hash = BackupManager.file_hash(oc_path)
@@ -16137,16 +16177,16 @@ class MainWindow(FluentWindow):
         self._ohmy_file_hash = current_ohmy_hash
 
     def _handle_external_change(self, config_name: str, path: Path):
-        """处理外部修改提示"""
+        """Handle external modification prompt"""
         msg = (
-            f"检测到 {config_name} 配置文件已被外部修改。\n\n"
-            "请选择如何处理：\n"
-            "• 点击【确定】重新加载文件内容（可能覆盖当前界面数据）\n"
-            "• 点击【取消】保留当前界面数据（文件保持外部修改）"
+            f"{config_name} configuration file has been modified externally.\n\n"
+            "Please choose how to proceed:\n"
+            "• Click [OK] to reload file content (may overwrite current UI data)\n"
+            "• Click [Cancel] to retain current UI data (file remains externally modified)"
         )
         dialog = FluentMessageBox(tr("dialog.config_file_changed"), msg, self)
         if dialog.exec_():
-            # 重新加载并刷新哈希
+            # Reload and refresh hash
             if config_name == "OpenCode":
                 new_config = ConfigManager.load_json(path) or {}
                 issues = ConfigValidator.validate_opencode_config(new_config)
@@ -16154,7 +16194,7 @@ class MainWindow(FluentWindow):
                 if errors:
                     msg = "\n".join(f"• {e['message']}" for e in errors[:8])
                     if len(errors) > 8:
-                        msg += f"\n... 还有 {len(errors) - 8} 个错误"
+                        msg += f"\n... and {len(errors) - 8} more errors"
                     InfoBar.error(
                         tr("common.error"),
                         tr("dialog.reload_failed", msg=msg),
@@ -16169,8 +16209,8 @@ class MainWindow(FluentWindow):
             if hasattr(self, "home_page"):
                 self.home_page._load_stats()
             InfoBar.success(
-                title="已重新加载",
-                content=f"已加载 {config_name} 最新配置",
+                title="Reloaded",
+                content=f"Loaded latest {config_name} configuration",
                 orient=Qt.Orientation.Horizontal,
                 isClosable=True,
                 position=InfoBarPosition.TOP_RIGHT,
@@ -16178,7 +16218,7 @@ class MainWindow(FluentWindow):
                 parent=self,
             )
         else:
-            # 保持当前内存态，同时备份内存数据
+            # Retain current in-memory state while backing up in-memory data
             if config_name == "OpenCode":
                 self.backup_manager.backup_data(
                     path, self.opencode_config, tag="external-keep"
@@ -16188,8 +16228,8 @@ class MainWindow(FluentWindow):
                     path, self.ohmyopencode_config, tag="external-keep"
                 )
             InfoBar.warning(
-                title="保持当前数据",
-                content=f"未重新加载 {config_name}，当前界面数据保持不变",
+                title="Retain current data",
+                content=f"{config_name} not reloaded; current UI data remains unchanged",
                 orient=Qt.Orientation.Horizontal,
                 isClosable=True,
                 position=InfoBarPosition.TOP_RIGHT,
@@ -16198,18 +16238,18 @@ class MainWindow(FluentWindow):
             )
 
     def _toggle_theme(self):
-        """切换深浅色主题 (手动切换会停止跟随系统)"""
+        """Toggle dark/light theme (manual switch disables system-following)"""
         if isDarkTheme():
             setTheme(Theme.LIGHT)
             self._save_theme_preference("light")
         else:
             setTheme(Theme.DARK)
             self._save_theme_preference("dark")
-        # 切换后重新应用自定义背景
+        # Re-apply custom background after theme switch
         QTimer.singleShot(50, self._apply_dark_background)
 
     def _save_theme_preference(self, theme: str):
-        """保存主题偏好（dark/light/auto）"""
+        """Save theme preference (dark/light/auto)"""
         try:
             config_dir = ConfigPaths.get_config_base_dir()
             config_dir.mkdir(parents=True, exist_ok=True)
@@ -16220,22 +16260,22 @@ class MainWindow(FluentWindow):
             pass
 
     def closeEvent(self, e):
-        """关闭窗口时停止主题监听器"""
+        """Stop theme listener on window close"""
         if hasattr(self, "themeListener"):
             self.themeListener.terminate()
             self.themeListener.deleteLater()
         super().closeEvent(e)
 
     def _check_config_conflicts(self):
-        """检测配置文件冲突（同时存在 .json 和 .jsonc）"""
+        """Detect config file conflicts (both .json and .jsonc present)"""
         conflicts = []
 
-        # 检查 opencode 配置
+        # Check opencode config
         opencode_conflict = ConfigPaths.check_config_conflict("opencode")
         if opencode_conflict:
             conflicts.append(("OpenCode", "opencode", opencode_conflict))
 
-        # 检查 oh-my-opencode 配置
+        # Check oh-my-opencode config
         ohmy_conflict = ConfigPaths.check_config_conflict("oh-my-opencode")
         if ohmy_conflict:
             conflicts.append(("Oh My OpenCode", "oh-my-opencode", ohmy_conflict))
@@ -16243,46 +16283,46 @@ class MainWindow(FluentWindow):
         if not conflicts:
             return
 
-        # 延迟显示对话框，等窗口完全初始化
-        # 使用 lambda 捕获 conflicts
+        # Delay dialog display until window fully initialized
+        # Use lambda to capture conflicts
         QTimer.singleShot(200, lambda: self._show_conflict_dialog(conflicts))
 
     def _show_conflict_dialog(self, conflicts: list):
-        """显示配置文件冲突对话框"""
+        """Show config file conflict dialog"""
         for config_name, base_name, (json_path, jsonc_path) in conflicts:
             json_info = ConfigPaths.get_config_file_info(json_path)
             jsonc_info = ConfigPaths.get_config_file_info(jsonc_path)
 
-            msg = f"""检测到 {config_name} 同时存在两个配置文件：
+            msg = f"""Detected two configuration files for {config_name} simultaneously:
 
 File {json_path.name}
-   大小: {json_info.get("size_str", "未知")}
-   修改时间: {json_info.get("mtime_str", "未知")}
+   Size: {json_info.get("size_str", "Unknown")}
+   Modified: {json_info.get("mtime_str", "Unknown")}
 
 File {jsonc_path.name}
-   大小: {jsonc_info.get("size_str", "未知")}
-   修改时间: {jsonc_info.get("mtime_str", "未知")}
+   Size: {jsonc_info.get("size_str", "Unknown")}
+   Modified: {jsonc_info.get("mtime_str", "Unknown")}
 
-[WARN] 当前程序会优先加载 .jsonc 文件。
+[WARN] The current program prioritizes loading .jsonc files.
 
-请选择要使用的配置文件：
-• 点击「确定」使用 .json 文件（删除 .jsonc）
-• 点击「取消」使用 .jsonc 文件（保持现状）"""
+Please select the configuration file to use:
+• Click 'OK' to use the .json file (delete .jsonc)
+• Click 'Cancel' to use the .jsonc file (keep current state)"""
 
             dialog = FluentMessageBox(
                 tr("dialog.config_file_conflict", config_name=config_name), msg, self
             )
 
             if dialog.exec_():
-                # 用户选择使用 .json，删除 .jsonc
+                # User chose .json; delete .jsonc
                 try:
-                    # 先备份 .jsonc
+                    # First backup .jsonc
                     self.backup_manager.backup(jsonc_path, tag="conflict-backup")
-                    # 删除 .jsonc
+                    # Delete .jsonc
                     jsonc_path.unlink()
                     InfoBar.success(
-                        title="已切换配置",
-                        content=f"已删除 {jsonc_path.name}，将使用 {json_path.name}",
+                        title="Configuration switched",
+                        content=f"Deleted {jsonc_path.name}; will use {json_path.name}",
                         orient=Qt.Orientation.Horizontal,
                         isClosable=True,
                         position=InfoBarPosition.TOP_RIGHT,
@@ -16291,8 +16331,8 @@ File {jsonc_path.name}
                     )
                 except Exception as e:
                     InfoBar.error(
-                        title="删除失败",
-                        content=f"无法删除 {jsonc_path.name}: {e}",
+                        title="Deletion failed",
+                        content=f"Failed to delete {jsonc_path.name}: {e}",
                         orient=Qt.Orientation.Horizontal,
                         isClosable=True,
                         position=InfoBarPosition.TOP_RIGHT,
@@ -16300,10 +16340,10 @@ File {jsonc_path.name}
                         parent=self,
                     )
             else:
-                # 用户选择保持现状（使用 .jsonc）
+                # User chooses to keep current settings (use .jsonc)
                 InfoBar.info(
-                    title="保持现状",
-                    content=f"将继续使用 {jsonc_path.name}",
+                    title="Keep Current Settings",
+                    content=f"Will continue using {jsonc_path.name}",
                     orient=Qt.Orientation.Horizontal,
                     isClosable=True,
                     position=InfoBarPosition.TOP_RIGHT,
@@ -16312,22 +16352,22 @@ File {jsonc_path.name}
                 )
 
     def _validate_config_on_startup(self):
-        """启动时验证配置文件"""
+        """Validate config file on startup"""
         issues = ConfigValidator.validate_opencode_config(self.opencode_config)
         errors = [i for i in issues if i["level"] == "error"]
         if not errors:
-            # 启动阶段仅对“错误”弹窗，避免“provider为空/可选字段为空”等警告打断
+            # During startup, only show pop-ups for "errors" to avoid warnings like "provider is empty" or "optional field is empty" interrupting the flow
             return
 
-        # 延迟显示对话框，等窗口完全初始化
+        # Delay dialog display until window fully initialized
         QTimer.singleShot(500, lambda: self._show_validation_dialog(issues))
 
     def _show_validation_dialog(self, issues: List[Dict]):
-        """显示配置验证结果对话框"""
+        """Show configuration validation result dialog"""
         errors = [i for i in issues if i["level"] == "error"]
         warnings = [i for i in issues if i["level"] == "warning"]
 
-        # 构建消息
+        # Build message
         msg_lines = [tr("dialog.config_issues_detected") + "\n"]
 
         if errors:
@@ -16349,16 +16389,16 @@ File {jsonc_path.name}
 
         msg_lines.append("\n" + tr("dialog.auto_fix_prompt"))
 
-        # 创建对话框
+        # Create dialog
         dialog = FluentMessageBox(
             tr("dialog.config_format_check"), "\n".join(msg_lines), self
         )
 
         if dialog.exec_():
-            # 用户点击确认，执行修复
+            # User clicks OK, execute fix
             self._fix_config()
         else:
-            # 用户取消，显示警告
+            # User cancels, show warning
             InfoBar.warning(
                 title=tr("dialog.config_issues_not_fixed"),
                 content=tr("dialog.config_issues_warning"),
@@ -16370,11 +16410,11 @@ File {jsonc_path.name}
             )
 
     def _fix_config(self):
-        """修复配置文件"""
-        # 先备份
+        """Fix configuration file"""
+        # Backup first
         self.backup_manager.backup(ConfigPaths.get_opencode_config(), tag="before-fix")
 
-        # 执行修复
+        # Execute fix
         fixed_config, fixes = ConfigValidator.fix_provider_structure(
             self.opencode_config
         )
@@ -16383,15 +16423,15 @@ File {jsonc_path.name}
             self.opencode_config = fixed_config
             self.save_opencode_config()
 
-            # 显示修复结果
-            fix_msg = f"已完成 {len(fixes)} 项修复：\n" + "\n".join(
+            # Show fix result
+            fix_msg = f"Completed {len(fixes)} fixes:\n" + "\n".join(
                 f"• {f}" for f in fixes[:10]
             )
             if len(fixes) > 10:
-                fix_msg += f"\n... 还有 {len(fixes) - 10} 项"
+                fix_msg += f"\n... and {len(fixes) - 10} more"
 
             InfoBar.success(
-                title="配置已修复",
+                title="Configuration Fixed",
                 content=fix_msg,
                 orient=Qt.Orientation.Horizontal,
                 isClosable=True,
@@ -16400,13 +16440,13 @@ File {jsonc_path.name}
                 parent=self,
             )
 
-            # 刷新首页统计
+            # Refresh homepage statistics
             if hasattr(self, "home_page"):
                 self.home_page._load_stats()
         else:
             InfoBar.info(
-                title="无需修复",
-                content="配置结构已经正确",
+                title="No Fix Required",
+                content="Configuration structure is already correct",
                 orient=Qt.Orientation.Horizontal,
                 isClosable=True,
                 position=InfoBarPosition.TOP_RIGHT,
@@ -16415,40 +16455,40 @@ File {jsonc_path.name}
             )
 
 
-# ==================== Oh My Agent 页面 ====================
+# ==================== Oh My Agent Page ====================
 class OhMyAgentPage(BasePage):
-    """Oh My OpenCode Agent 管理页面"""
+    """Oh My OpenCode Agent management page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("ohmyagent.title"), parent)
         self.main_window = main_window
 
-        # 初始化分组管理器
-        config_dir = Path.home() / ".config" / "opencode"
+        # Initialize group manager
+        config_dir = ConfigPaths.get_config_base_dir()
         self.group_manager = AgentGroupManager(config_dir)
 
         self._setup_ui()
         self._load_data()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新数据"""
+        """Refresh data when configuration changes"""
         self._load_data()
 
     def _setup_ui(self):
-        # Agent分组选择器
+        # Agent group selector
         self.group_widget = AgentGroupWidget(self.group_manager, self)
         self.group_widget.group_changed.connect(self._on_group_applied)
         self._layout.addWidget(self.group_widget)
 
-        # 添加分隔线
+        # Add separator
         separator = QFrame()
         separator.setFrameShape(QFrame.HLine)
         separator.setFrameShadow(QFrame.Sunken)
         self._layout.addWidget(separator)
 
-        # 添加提示信息卡片
+        # Add info card
         info_card = SimpleCardWidget(self)
         info_layout = QHBoxLayout(info_card)
         info_layout.setContentsMargins(15, 10, 15, 10)
@@ -16464,7 +16504,7 @@ class OhMyAgentPage(BasePage):
 
         self._layout.addWidget(info_card)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.add_btn = PrimaryPushButton(FIF.ADD, tr("ohmyagent.add_agent"), self)
@@ -16493,7 +16533,7 @@ class OhMyAgentPage(BasePage):
         toolbar.addStretch()
         self._layout.addLayout(toolbar)
 
-        # Agent 列表
+        # Agent list
         self.table = TableWidget(self)
         self.table.setColumnCount(3)
         self.table.setHorizontalHeaderLabels(
@@ -16507,12 +16547,12 @@ class OhMyAgentPage(BasePage):
         self._layout.addWidget(self.table)
 
     def _load_data(self):
-        """加载 Agent 数据"""
+        """Load Agent data"""
         self.table.setRowCount(0)
         config = self.main_window.ohmyopencode_config or {}
         agents = config.get("agents", {})
 
-        # 添加类型检查，防止 agents 字段为非字典类型时崩溃
+        # Add type check to prevent crash when agents field is not a dict
         if not isinstance(agents, dict):
             agents = {}
 
@@ -16520,7 +16560,7 @@ class OhMyAgentPage(BasePage):
         self._refresh_bulk_model_combo(models)
 
         for name, data in agents.items():
-            # 跳过非字典类型的值
+            # Skip non-dict values
             if not isinstance(data, dict):
                 continue
 
@@ -16538,7 +16578,7 @@ class OhMyAgentPage(BasePage):
             )
             self.table.setCellWidget(row, 1, model_combo)
 
-            # 描述列添加 tooltip 显示全部
+            # Add tooltip to description column to show full content
             desc = data.get("description", "")
             if not desc:
                 desc = PRESET_AGENTS.get(name, "")
@@ -16590,7 +16630,7 @@ class OhMyAgentPage(BasePage):
         self._load_data()
 
     def _on_add(self):
-        """添加 Agent"""
+        """Add Agent"""
         dialog = OhMyAgentDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_data()
@@ -16599,7 +16639,7 @@ class OhMyAgentPage(BasePage):
             )
 
     def _on_add_preset(self):
-        """从预设添加 Agent"""
+        """Add Agent from Preset"""
         dialog = PresetOhMyAgentDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_data()
@@ -16608,7 +16648,7 @@ class OhMyAgentPage(BasePage):
             )
 
     def _on_edit(self):
-        """编辑 Agent"""
+        """Edit Agent"""
         row = self.table.currentRow()
         if row < 0:
             self.show_warning(
@@ -16625,7 +16665,7 @@ class OhMyAgentPage(BasePage):
             )
 
     def _on_delete(self):
-        """删除 Agent"""
+        """Delete Agent"""
         row = self.table.currentRow()
         if row < 0:
             self.show_warning(
@@ -16650,39 +16690,39 @@ class OhMyAgentPage(BasePage):
                 )
 
     def _on_group_applied(self, group_id: str):
-        """应用Agent分组"""
+        """Apply Agent Group"""
         try:
-            # 获取当前配置
+            # Get current configuration
             opencode_config = self.main_window.opencode_config or {}
             omo_config = self.main_window.ohmyopencode_config or {}
 
-            # 检查Oh My OpenCode是否安装
+            # Check if Oh My OpenCode is installed
             has_omo = (
                 hasattr(self.main_window, "ohmyopencode_config")
                 and self.main_window.ohmyopencode_config is not None
             )
 
-            # 应用分组
+            # Apply group
             opencode_config, omo_config = self.group_manager.apply_group(
                 group_id, opencode_config, omo_config
             )
 
-            # 保存配置
+            # Save configuration
             self.main_window.opencode_config = opencode_config
             self.main_window.save_opencode_config()
 
-            # 只有在OMO安装时才保存OMO配置
+            # Save OMO configuration only if OMO is installed
             if has_omo:
                 self.main_window.ohmyopencode_config = omo_config
                 self.main_window.save_ohmyopencode_config()
 
-            # 刷新显示
+            # Refresh display
             self._load_data()
 
-            # 显示成功提示
+            # Show success notification
             group = self.group_manager.get_group(group_id)
             if not group:
-                # 尝试从预设中获取
+                # Try to retrieve from presets
                 for preset in self.group_manager.get_presets():
                     if preset["id"] == group_id:
                         group = preset
@@ -16696,11 +16736,11 @@ class OhMyAgentPage(BasePage):
                     ),
                 )
         except Exception as e:
-            self.show_error(tr("common.error"), f"应用分组失败: {str(e)}")
+            self.show_error(tr("common.error"), f"Failed to apply group: {str(e)}")
 
 
 class OhMyAgentDialog(BaseDialog):
-    """Oh My Agent 编辑对话框"""
+    """Oh My Agent Edit Dialog"""
 
     def __init__(self, main_window, agent_name: str = None, parent=None):
         super().__init__(parent)
@@ -16723,7 +16763,7 @@ class OhMyAgentDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # Agent 名称
+        # Agent Name
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel(tr("ohmyagent.dialog.agent_key_label"), self))
         self.name_edit = LineEdit(self)
@@ -16734,7 +16774,7 @@ class OhMyAgentDialog(BaseDialog):
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
 
-        # 绑定模型
+        # Bind model
         model_layout = QHBoxLayout()
         model_layout.addWidget(BodyLabel(tr("ohmyagent.dialog.model_label"), self))
         self.model_combo = ComboBox(self)
@@ -16743,7 +16783,7 @@ class OhMyAgentDialog(BaseDialog):
         model_layout.addWidget(self.model_combo)
         layout.addLayout(model_layout)
 
-        # 描述
+        # Description
         desc_label = BodyLabel(tr("common.description") + ":", self)
         desc_label.setToolTip(get_tooltip("ohmyopencode_agent_description"))
         layout.addWidget(desc_label)
@@ -16752,7 +16792,7 @@ class OhMyAgentDialog(BaseDialog):
         self.desc_edit.setMaximumHeight(100)
         layout.addWidget(self.desc_edit)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -16767,7 +16807,7 @@ class OhMyAgentDialog(BaseDialog):
         layout.addLayout(btn_layout)
 
     def _load_models(self):
-        """加载可用模型列表"""
+        """Load available model list"""
         self.model_combo.clear()
         registry = ModelRegistry(self.main_window.opencode_config)
         models = registry.get_all_models()
@@ -16803,7 +16843,9 @@ class OhMyAgentDialog(BaseDialog):
 
         if not self.is_edit and name in config["agents"]:
             InfoBar.error(
-                tr("common.error"), tr("ohmyagent.dialog.key_exists"), parent=self
+                tr("common.error"),
+                tr("ohmyagent.dialog.key_exists", name=name),
+                parent=self,
             )
             return
 
@@ -16817,7 +16859,7 @@ class OhMyAgentDialog(BaseDialog):
 
 
 class PresetOhMyAgentDialog(BaseDialog):
-    """预设 Oh My Agent 选择对话框"""
+    """Preset Oh My Agent Selection Dialog"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
@@ -16833,7 +16875,7 @@ class PresetOhMyAgentDialog(BaseDialog):
 
         layout.addWidget(SubtitleLabel(tr("ohmyagent.preset_dialog.subtitle"), self))
 
-        # 预设列表
+        # Preset List
         self.list_widget = ListWidget(self)
         for name, desc in PRESET_AGENTS.items():
             full_desc = format_ohmy_reference_text(name, desc, is_category=False)
@@ -16843,7 +16885,7 @@ class PresetOhMyAgentDialog(BaseDialog):
             self.list_widget.addItem(item)
         layout.addWidget(self.list_widget)
 
-        # 绑定模型
+        # Bind model
         model_layout = QHBoxLayout()
         model_layout.addWidget(BodyLabel(tr("ohmyagent.dialog.model_label"), self))
         self.model_combo = ComboBox(self)
@@ -16851,7 +16893,7 @@ class PresetOhMyAgentDialog(BaseDialog):
         model_layout.addWidget(self.model_combo)
         layout.addLayout(model_layout)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -16881,7 +16923,7 @@ class PresetOhMyAgentDialog(BaseDialog):
             )
             return
 
-        # 解析选中的预设
+        # Parse selected preset
         text = current.text()
         name = text.split(" - ")[0]
         desc = PRESET_AGENTS.get(name, "")
@@ -16911,24 +16953,24 @@ class PresetOhMyAgentDialog(BaseDialog):
         self.accept()
 
 
-# ==================== Category 页面 ====================
+# ==================== Category Page ====================
 class CategoryPage(BasePage):
-    """Category 管理页面"""
+    """Category Management Page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("category.title"), parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_data()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新数据"""
+        """Refresh data when configuration changes"""
         self._load_data()
 
     def _setup_ui(self):
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         self.add_btn = PrimaryPushButton(FIF.ADD, tr("category.add_category"), self)
@@ -16957,7 +16999,7 @@ class CategoryPage(BasePage):
         toolbar.addStretch()
         self._layout.addLayout(toolbar)
 
-        # Category 列表
+        # Category list
         self.table = TableWidget(self)
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(
@@ -16968,14 +17010,14 @@ class CategoryPage(BasePage):
                 tr("common.description"),
             ]
         )
-        # 调整列宽：名称20字符，Temperature12字符，剩余均分
+        # Adjust column widths: Name (20 chars), Temperature (12 chars), remaining space shared equally
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
-        header.resizeSection(0, 160)  # 名称 20字符约160px
-        header.setSectionResizeMode(1, QHeaderView.Stretch)  # 绑定模型 均分
+        header.resizeSection(0, 160)  # Name: 20 chars ≈ 160px
+        header.setSectionResizeMode(1, QHeaderView.Stretch)  # Model binding: share remaining space equally
         header.setSectionResizeMode(2, QHeaderView.Fixed)
-        header.resizeSection(2, 100)  # Temperature 12字符约100px
-        header.setSectionResizeMode(3, QHeaderView.Stretch)  # 描述 均分
+        header.resizeSection(2, 100)  # Temperature: 12 chars ≈ 100px
+        header.setSectionResizeMode(3, QHeaderView.Stretch)  # Description: share remaining space equally
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -16983,12 +17025,12 @@ class CategoryPage(BasePage):
         self._layout.addWidget(self.table)
 
     def _load_data(self):
-        """加载 Category 数据"""
+        """Load Category data"""
         self.table.setRowCount(0)
         config = self.main_window.ohmyopencode_config or {}
         categories = config.get("categories", {})
 
-        # 添加类型检查，防止 categories 字段为非字典类型时崩溃
+        # Add type check to prevent crash when 'categories' field is not a dict
         if not isinstance(categories, dict):
             categories = {}
 
@@ -16996,7 +17038,7 @@ class CategoryPage(BasePage):
         self._refresh_bulk_model_combo(models)
 
         for name, data in categories.items():
-            # 跳过非字典类型的值
+            # Skip non-dict values
             if not isinstance(data, dict):
                 continue
 
@@ -17017,7 +17059,7 @@ class CategoryPage(BasePage):
             self.table.setItem(
                 row, 2, QTableWidgetItem(str(data.get("temperature", 0.7)))
             )
-            # 描述列添加 tooltip 显示全部
+            # Add tooltip to description column to show full content
             desc = data.get("description", "")
             if not desc:
                 desc = PRESET_CATEGORIES.get(name, {}).get("description", "")
@@ -17126,7 +17168,7 @@ class CategoryPage(BasePage):
 
 
 class CategoryDialog(BaseDialog):
-    """Category 编辑对话框"""
+    """Category Edit Dialog"""
 
     def __init__(self, main_window, category_name: str = None, parent=None):
         super().__init__(parent)
@@ -17135,7 +17177,7 @@ class CategoryDialog(BaseDialog):
         self.is_edit = category_name is not None
 
         self.setWindowTitle(
-            "编辑 Category" if self.is_edit else tr("category.add_category")
+            "Edit Category" if self.is_edit else tr("category.add_category")
         )
         self.setMinimumWidth(450)
         self._setup_ui()
@@ -17147,7 +17189,7 @@ class CategoryDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # Category 名称
+        # Category name
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel(tr("category.category_name") + ":", self))
         self.name_edit = LineEdit(self)
@@ -17158,7 +17200,7 @@ class CategoryDialog(BaseDialog):
         name_layout.addWidget(self.name_edit)
         layout.addLayout(name_layout)
 
-        # 绑定模型
+        # Bind model
         model_layout = QHBoxLayout()
         model_layout.addWidget(BodyLabel(tr("category.bind_model"), self))
         self.model_combo = ComboBox(self)
@@ -17167,12 +17209,12 @@ class CategoryDialog(BaseDialog):
         model_layout.addWidget(self.model_combo)
         layout.addLayout(model_layout)
 
-        # Temperature 滑块
+        # Temperature slider
         temp_layout = QHBoxLayout()
         temp_layout.addWidget(BodyLabel("Temperature:", self))
         self.temp_slider = Slider(Qt.Horizontal, self)
         self.temp_slider.setRange(0, 200)  # 0.0 - 2.0
-        self.temp_slider.setValue(70)  # 默认 0.7
+        self.temp_slider.setValue(70)  # Default: 0.7
         self.temp_slider.setToolTip(get_tooltip("category_temperature"))
         self.temp_slider.valueChanged.connect(self._on_temp_changed)
         temp_layout.addWidget(self.temp_slider)
@@ -17181,7 +17223,7 @@ class CategoryDialog(BaseDialog):
         temp_layout.addWidget(self.temp_label)
         layout.addLayout(temp_layout)
 
-        # 描述
+        # Description
         desc_label = BodyLabel(tr("skill.description") + ":", self)
         desc_label.setToolTip(get_tooltip("category_description"))
         layout.addWidget(desc_label)
@@ -17190,7 +17232,7 @@ class CategoryDialog(BaseDialog):
         self.desc_edit.setMaximumHeight(80)
         layout.addWidget(self.desc_edit)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -17246,7 +17288,7 @@ class CategoryDialog(BaseDialog):
             config["categories"] = {}
 
         if not self.is_edit and name in config["categories"]:
-            InfoBar.error("错误", f'Category "{name}" 已存在', parent=self)
+            InfoBar.error("Error", f'Category "{name}" already exists', parent=self)
             return
 
         config["categories"][name] = {
@@ -17260,7 +17302,7 @@ class CategoryDialog(BaseDialog):
 
 
 class PresetCategoryDialog(BaseDialog):
-    """预设 Category 选择对话框"""
+    """Preset Category selection dialog"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
@@ -17276,7 +17318,7 @@ class PresetCategoryDialog(BaseDialog):
 
         layout.addWidget(SubtitleLabel(tr("category.select_preset_category"), self))
 
-        # 预设列表
+        # Preset List
         self.list_widget = ListWidget(self)
         for name, data in PRESET_CATEGORIES.items():
             temp = data.get("temperature", 0.7)
@@ -17288,7 +17330,7 @@ class PresetCategoryDialog(BaseDialog):
             self.list_widget.addItem(item)
         layout.addWidget(self.list_widget)
 
-        # 绑定模型
+        # Bind model
         model_layout = QHBoxLayout()
         model_layout.addWidget(BodyLabel(tr("category.bind_model"), self))
         self.model_combo = ComboBox(self)
@@ -17296,7 +17338,7 @@ class PresetCategoryDialog(BaseDialog):
         model_layout.addWidget(self.model_combo)
         layout.addLayout(model_layout)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -17354,10 +17396,10 @@ class PresetCategoryDialog(BaseDialog):
         self.accept()
 
 
-# ==================== Skill 发现器 ====================
+# ==================== Skill Discoverer ====================
 @dataclass
 class DiscoveredSkill:
-    """发现的 Skill 信息"""
+    """Discovered Skill information"""
 
     name: str
     description: str
@@ -17372,17 +17414,24 @@ class DiscoveredSkill:
 
 
 class SkillDiscovery:
-    """Skill 发现器 - 扫描所有路径发现已有的 Skill"""
+    """Skill Discoverer — Scan all paths to discover existing Skills"""
 
-    # Skill 搜索路径配置
+    # Skill search path configuration
     SKILL_PATHS = {
-        "opencode-global": Path.home() / ".config" / "opencode" / "skills",
         "claude-global": Path.home() / ".claude" / "skills",
     }
 
+    @classmethod
+    def get_skill_paths(cls) -> Dict[str, Path]:
+        """Skill search roots, honoring the configured base directory."""
+        return {
+            "opencode-global": ConfigPaths.get_config_base_dir() / "skills",
+            **cls.SKILL_PATHS,
+        }
+
     @staticmethod
     def get_project_paths() -> Dict[str, Path]:
-        """获取项目级别的 Skill 路径"""
+        """Get project-level Skill paths"""
         cwd = Path.cwd()
         return {
             "opencode-project": cwd / ".opencode" / "skills",
@@ -17391,46 +17440,46 @@ class SkillDiscovery:
 
     @staticmethod
     def validate_skill_name(name: str) -> Tuple[bool, str]:
-        """验证 Skill 名称是否符合规范
+        """Validate whether the Skill name conforms to the specification.
 
-        规则：
-        - 1-64 字符
-        - 小写字母数字 + 单连字符分隔
-        - 不能以 - 开头或结尾
-        - 不能有连续 --
+        Rules:
+        - 1-64 characters
+        - lowercase alphanumeric + single hyphen separator
+        - must not start or end with -
+        - must not contain consecutive --
 
         Returns:
-            (是否有效, 错误信息)
+            (is_valid, error_message)
         """
         if not name:
-            return False, "名称不能为空"
+            return False, "Name cannot be empty"
         if len(name) > 64:
-            return False, "名称不能超过 64 字符"
+            return False, "Name cannot exceed 64 characters"
         if not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", name):
-            return False, "名称格式错误：只能使用小写字母、数字、单连字符分隔"
+            return False, "Invalid name format: only lowercase letters, digits, and single hyphens as separators are allowed"
         return True, ""
 
     @staticmethod
     def validate_description(desc: str) -> Tuple[bool, str]:
-        """验证描述是否符合规范
+        """Validate whether the description conforms to the specification.
 
-        规则：1-1024 字符
+        Rules: 1-1024 characters
         """
         if not desc:
-            return False, "描述不能为空"
+            return False, "Description cannot be empty"
         if len(desc) > 1024:
-            return False, "描述不能超过 1024 字符"
+            return False, "Description cannot exceed 1024 characters"
         return True, ""
 
     @staticmethod
     def parse_skill_file(skill_path: Path) -> Optional[DiscoveredSkill]:
-        """解析 SKILL.md 文件
+        """Parse the SKILL.md file.
 
         Args:
-            skill_path: SKILL.md 文件路径
+            skill_path: Path to the SKILL.md file
 
         Returns:
-            解析后的 DiscoveredSkill 对象，解析失败返回 None
+            DiscoveredSkill object if parsing succeeds; None otherwise
         """
         if not skill_path.exists():
             return None
@@ -17440,7 +17489,7 @@ class SkillDiscovery:
         except Exception:
             return None
 
-        # 解析 frontmatter
+        # Parse frontmatter
         frontmatter = {}
         body = content
 
@@ -17448,7 +17497,7 @@ class SkillDiscovery:
             parts = content.split("---", 2)
             if len(parts) >= 3:
                 try:
-                    # 简单的 YAML 解析（不依赖 pyyaml）
+                    # Simple YAML parser (no pyyaml dependency)
                     yaml_content = parts[1].strip()
                     for line in yaml_content.split("\n"):
                         line = line.strip()
@@ -17456,11 +17505,11 @@ class SkillDiscovery:
                             key, value = line.split(":", 1)
                             key = key.strip()
                             value = value.strip().strip('"').strip("'")
-                            # 处理 metadata 子对象
+                            # Handle metadata sub-object
                             if key == "metadata":
                                 frontmatter["metadata"] = {}
                             elif key.startswith("  ") and "metadata" in frontmatter:
-                                # metadata 子项
+                                # Metadata sub-items
                                 sub_key = key.strip()
                                 frontmatter["metadata"][sub_key] = value
                             else:
@@ -17475,10 +17524,10 @@ class SkillDiscovery:
         if not name or not description:
             return None
 
-        # 确定来源
+        # Determine source
         skill_dir = skill_path.parent
         source = "unknown"
-        for src, base_path in SkillDiscovery.SKILL_PATHS.items():
+        for src, base_path in SkillDiscovery.get_skill_paths().items():
             try:
                 if skill_dir.is_relative_to(base_path):
                     source = src
@@ -17510,28 +17559,28 @@ class SkillDiscovery:
 
     @classmethod
     def discover_all(cls) -> List[DiscoveredSkill]:
-        """发现所有 Skill
+        """Discover all Skills.
 
         Returns:
-            发现的 Skill 列表
+            List of discovered Skills
         """
         skills = []
         seen_names = set()
 
-        # 合并所有搜索路径
-        all_paths = {**cls.SKILL_PATHS, **cls.get_project_paths()}
+        # Merge all search paths
+        all_paths = {**cls.get_skill_paths(), **cls.get_project_paths()}
 
         for source, base_path in all_paths.items():
             if not base_path.exists():
                 continue
 
-            # 遍历 skills 目录下的子目录
+            # Iterate over subdirectories under the skills directory
             try:
                 for skill_dir in base_path.iterdir():
                     if not skill_dir.is_dir():
                         continue
 
-                    # 尝试查找 SKILL.md 或 SKILL.txt
+                    # Attempt to locate SKILL.md or SKILL.txt
                     skill_file = None
                     for filename in ["SKILL.md", "SKILL.txt"]:
                         potential_file = skill_dir / filename
@@ -17548,39 +17597,39 @@ class SkillDiscovery:
                             skills.append(skill)
                             seen_names.add(skill.name)
                     except Exception as e:
-                        # 解析单个skill失败，记录但继续处理其他skills
-                        print(f"解析 skill 失败 {skill_dir.name}: {e}")
+                        # Failed to parse a single skill; log and continue processing other skills
+                        print(f"Failed to parse skill {skill_dir.name}: {e}")
                         continue
             except Exception as e:
-                # 遍历目录失败，记录但继续处理其他路径
-                print(f"遍历目录失败 {base_path}: {e}")
+                # Failed to iterate directory; log and continue processing other paths
+                print(f"Failed to traverse directory {base_path}: {e}")
                 continue
 
         return skills
 
     @classmethod
     def get_skill_by_name(cls, name: str) -> Optional[DiscoveredSkill]:
-        """根据名称获取 Skill"""
+        """Get Skill by name"""
         for skill in cls.discover_all():
             if skill.name == name:
                 return skill
         return None
 
 
-# ==================== Skill 市场 ====================
+# ==================== Skill Marketplace ====================
 class SkillMarket:
-    """Skill 市场 - 内置常用 Skills 列表"""
+    """Skill Marketplace — Built-in list of commonly used Skills"""
 
-    # 内置 Skill 列表（仅 Anthropic 官方 Skills - 已验证可用）
+    # Built-in Skills list (Anthropic official Skills only — verified functional)
     FEATURED_SKILLS = [
-        # UI/UX 和设计类
+        # UI/UX and design categories
         {
             "name": "ui-ux-pro-max",
             "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
             "description": "ui_ux_pro_max_desc",
             "category": "ui_ux",
             "tags": ["ui", "ux", "design", "frontend"],
-            "subdir": ".claude/skills/ui-ux-pro-max",  # SKILL.md在这个子目录
+            "subdir": ".claude/skills/ui-ux-pro-max",  # SKILL.md is in this subdirectory
         },
         {
             "name": "canvas-design",
@@ -17606,7 +17655,7 @@ class SkillMarket:
             "tags": ["web", "react", "frontend"],
             "subdir": "skills/web-artifacts-builder",
         },
-        # 开发工具类
+        # Development Tools
         {
             "name": "mcp-builder",
             "repo": "anthropics/skills",
@@ -17631,7 +17680,7 @@ class SkillMarket:
             "tags": ["skill", "creator", "development"],
             "subdir": "skills/skill-creator",
         },
-        # 创意和媒体类
+        # Creative & Media
         {
             "name": "algorithmic-art",
             "repo": "anthropics/skills",
@@ -17648,7 +17697,7 @@ class SkillMarket:
             "tags": ["slack", "gif", "creative"],
             "subdir": "skills/slack-gif-creator",
         },
-        # 文档和沟通类
+        # Documentation & Communication
         {
             "name": "doc-coauthoring",
             "repo": "anthropics/skills",
@@ -17677,12 +17726,12 @@ class SkillMarket:
 
     @classmethod
     def get_all_skills(cls) -> List[Dict[str, Any]]:
-        """获取所有市场 Skills（翻译后）"""
+        """Get all market Skills (translated)"""
         return [cls._translate_skill(s) for s in cls.FEATURED_SKILLS]
 
     @classmethod
     def _translate_skill(cls, skill: Dict[str, Any]) -> Dict[str, Any]:
-        """翻译 Skill 数据"""
+        """Translate Skill data"""
         translated = skill.copy()
         translated["description"] = tr(f"skill.market_skills.{skill['description']}")
         translated["category"] = tr(f"skill.categories.{skill['category']}")
@@ -17690,7 +17739,7 @@ class SkillMarket:
 
     @classmethod
     def search_skills(cls, query: str) -> List[Dict[str, Any]]:
-        """搜索 Skills"""
+        """Search Skills"""
         query = query.lower()
         results = []
         for skill in cls.FEATURED_SKILLS:
@@ -17705,28 +17754,28 @@ class SkillMarket:
 
     @classmethod
     def get_by_category(cls, category: str) -> List[Dict[str, Any]]:
-        """按分类获取 Skills"""
+        """Get Skills by category"""
         all_skills = cls.get_all_skills()
         return [s for s in all_skills if s["category"] == category]
 
     @classmethod
     def get_categories(cls) -> List[str]:
-        """获取所有分类（翻译后）"""
+        """Get all categories (translated)"""
         category_keys = set(s["category"] for s in cls.FEATURED_SKILLS)
         translated_categories = [tr(f"skill.categories.{key}") for key in category_keys]
         return sorted(translated_categories)
 
 
-# ==================== Skill 市场对话框 ====================
+# ==================== Skill Market Dialog ====================
 class SkillMarketDialog(MessageBoxBase):
-    """Skill 市场对话框"""
+    """Skill Market Dialog"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.titleLabel = SubtitleLabel(tr("skill.market_dialog.title"), self)
         self.selected_skill = None
 
-        # 搜索框
+        # Search Box
         search_layout = QHBoxLayout()
         self.search_edit = LineEdit(self.widget)
         self.search_edit.setPlaceholderText(
@@ -17739,14 +17788,14 @@ class SkillMarketDialog(MessageBoxBase):
         search_btn.clicked.connect(self._on_search)
         search_layout.addWidget(search_btn)
 
-        # 分类筛选
+        # Category Filter
         self.category_combo = ComboBox(self.widget)
         self.category_combo.addItem(tr("skill.market_dialog.category_all"))
         self.category_combo.addItems(SkillMarket.get_categories())
         self.category_combo.currentTextChanged.connect(self._on_category_changed)
         search_layout.addWidget(self.category_combo)
 
-        # Skills 表格
+        # Skills Table
         self.table = TableWidget(self.widget)
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(
@@ -17757,45 +17806,45 @@ class SkillMarketDialog(MessageBoxBase):
                 tr("skill.market_dialog.repo_label"),
             ]
         )
-        # 设置列宽：名称自适应，描述拉伸，分类和仓库固定宽度
+        # Set column widths: name adaptive, description stretch, category and repo fixed width
         self.table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeToContents
         )
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
-        self.table.setColumnWidth(2, 100)  # 分类列固定 100px
-        self.table.setColumnWidth(3, 200)  # 仓库列固定 200px
+        self.table.setColumnWidth(2, 100)  # Category column fixed at 100px
+        self.table.setColumnWidth(3, 200)  # Repository column fixed at 200px
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setMinimumHeight(400)
         self.table.itemSelectionChanged.connect(self._on_selection_changed)
 
-        # 填充数据
+        # Populate data
         self._load_skills(SkillMarket.get_all_skills())
 
-        # 添加"浏览更多技能"链接
+        # Add "Browse more Skills" link
         browse_more_layout = QHBoxLayout()
         browse_more_layout.addStretch()
 
-        # SkillsMP 链接
+        # SkillsMP link
         skillsmp_label = HyperlinkLabel(self.widget)
         skillsmp_label.setUrl("https://skillsmp.com/")
         skillsmp_label.setText("Web SkillsMP.com")
-        skillsmp_label.setToolTip("访问 SkillsMP.com 浏览更多社区技能")
+        skillsmp_label.setToolTip("Visit SkillsMP.com to browse more community Skills")
         browse_more_layout.addWidget(skillsmp_label)
 
         browse_more_layout.addSpacing(20)
 
-        # ComposioHQ 链接
+        # ComposioHQ link
         composio_label = HyperlinkLabel(self.widget)
         composio_label.setUrl("https://github.com/ComposioHQ/awesome-claude-skills")
         composio_label.setText("Web ComposioHQ Skills")
-        composio_label.setToolTip("访问 ComposioHQ 浏览更多社区技能")
+        composio_label.setToolTip("Visit ComposioHQ to browse more community Skills")
         browse_more_layout.addWidget(composio_label)
 
         browse_more_layout.addStretch()
 
-        # 布局
+        # Layout
         self.viewLayout.addWidget(self.titleLabel)
         self.viewLayout.addLayout(search_layout)
         self.viewLayout.addWidget(self.table)
@@ -17809,7 +17858,7 @@ class SkillMarketDialog(MessageBoxBase):
         self.widget.setMinimumHeight(600)
 
     def _load_skills(self, skills: List[Dict[str, Any]]):
-        """加载 Skills 到表格"""
+        """Load Skills into table"""
         self.table.setRowCount(0)
         for skill in skills:
             row = self.table.rowCount()
@@ -17821,7 +17870,7 @@ class SkillMarketDialog(MessageBoxBase):
             self.table.setItem(row, 3, QTableWidgetItem(skill["repo"]))
 
     def _on_search(self):
-        """搜索 Skills"""
+        """Search Skills"""
         query = self.search_edit.text().strip()
         if query:
             skills = SkillMarket.search_skills(query)
@@ -17830,7 +17879,7 @@ class SkillMarketDialog(MessageBoxBase):
         self._load_skills(skills)
 
     def _on_category_changed(self, category: str):
-        """分类筛选"""
+        """Category filter"""
         if category == tr("skill.market_dialog.category_all"):
             skills = SkillMarket.get_all_skills()
         else:
@@ -17838,13 +17887,13 @@ class SkillMarketDialog(MessageBoxBase):
         self._load_skills(skills)
 
     def _on_selection_changed(self):
-        """选择变化"""
+        """Selection changed"""
         selected = self.table.selectedItems()
         if selected:
             row = selected[0].row()
-            # 获取选中行的skill名称（第0列）
+            # Get skill name from selected row (column 0)
             skill_name = self.table.item(row, 0).text()
-            # 从市场列表中找到对应的 skill（通过name匹配，而不是repo）
+            # Find corresponding skill in market list (match by name, not repo)
             for skill in SkillMarket.get_all_skills():
                 if skill["name"] == skill_name:
                     self.selected_skill = skill
@@ -17855,15 +17904,15 @@ class SkillMarketDialog(MessageBoxBase):
             self.yesButton.setEnabled(False)
 
     def get_selected_skill(self) -> Optional[Dict[str, Any]]:
-        """获取选中的 Skill"""
+        """Get selected Skill"""
         return self.selected_skill
 
 
-# ==================== 安全扫描器 ====================
+# ==================== Security Scanner ====================
 class SkillSecurityScanner:
-    """Skill 安全扫描器 - 检测可疑代码模式"""
+    """Skill Security Scanner - Detects Suspicious Code Patterns"""
 
-    # 危险模式列表
+    # Dangerous mode list
     DANGEROUS_PATTERNS = [
         {
             "pattern": r"os\.system\(",
@@ -17914,7 +17963,7 @@ class SkillSecurityScanner:
 
     @classmethod
     def scan_skill(cls, skill_path: Path) -> Dict[str, Any]:
-        """扫描 Skill 的安全风险"""
+        """Scan Skill for security risks"""
         import re
 
         issues = []
@@ -17940,7 +17989,7 @@ class SkillSecurityScanner:
                             }
                         )
 
-                        # 扣分
+                        # Deduct points
                         if level == "critical":
                             score -= 30
                         elif level == "high":
@@ -17966,7 +18015,7 @@ class SkillSecurityScanner:
                         "line": 0,
                         "code": "",
                         "level": "critical",
-                        "description": f"扫描失败: {str(e)}",
+                        "description": f"Scan failed: {str(e)}",
                     }
                 ],
                 "level": "unknown",
@@ -17974,7 +18023,7 @@ class SkillSecurityScanner:
 
     @staticmethod
     def _get_risk_level(score: int) -> str:
-        """根据分数获取风险等级"""
+        """Get risk level based on score"""
         if score >= 90:
             return "safe"
         elif score >= 70:
@@ -17987,9 +18036,9 @@ class SkillSecurityScanner:
             return "critical"
 
 
-# ==================== 安全扫描对话框 ====================
+# ==================== Security Scan Dialog ====================
 class SecurityScanDialog(MessageBoxBase):
-    """安全扫描结果对话框"""
+    """Security Scan Results Dialog"""
 
     def __init__(self, scan_result: Dict[str, Any], skill_name: str, parent=None):
         super().__init__(parent)
@@ -18001,7 +18050,7 @@ class SecurityScanDialog(MessageBoxBase):
         level = scan_result["level"]
         issues = scan_result["issues"]
 
-        # 分数和等级
+        # Score and level
         score_layout = QHBoxLayout()
         score_label = TitleLabel(
             f"{tr('skill.security_dialog.score_label')} {score}/100", self.widget
@@ -18033,7 +18082,7 @@ class SecurityScanDialog(MessageBoxBase):
         score_layout.addWidget(level_label)
         score_layout.addStretch()
 
-        # 问题列表
+        # Issue list
         if issues:
             issues_label = BodyLabel(
                 f"{tr('skill.security_dialog.issues_found')} {len(issues)} {tr('skill.security_dialog.issues_count')}",
@@ -18042,7 +18091,7 @@ class SecurityScanDialog(MessageBoxBase):
         else:
             issues_label = BodyLabel(tr("skill.security_dialog.no_issues"), self.widget)
 
-        # 问题表格
+        # Issue table
         self.table = TableWidget(self.widget)
         self.table.setColumnCount(4)
         self.table.setHorizontalHeaderLabels(
@@ -18070,12 +18119,12 @@ class SecurityScanDialog(MessageBoxBase):
 
             self.table.setItem(row, 0, QTableWidgetItem(str(issue["line"])))
             self.table.setItem(row, 1, QTableWidgetItem(issue["level"]))
-            # 使用翻译键获取描述
+            # Use translation key to get description
             description = tr(issue.get("description_key", ""))
             self.table.setItem(row, 2, QTableWidgetItem(description))
             self.table.setItem(row, 3, QTableWidgetItem(issue["code"]))
 
-        # 布局
+        # Layout
         self.viewLayout.addWidget(self.titleLabel)
         self.viewLayout.addLayout(score_layout)
         self.viewLayout.addWidget(issues_label)
@@ -18088,25 +18137,42 @@ class SecurityScanDialog(MessageBoxBase):
         self.widget.setMinimumHeight(600)
 
 
-# ==================== Skill 安装器 ====================
+# ==================== Skill Installer ====================
 class SkillInstaller:
-    """Skill 安装器 - 支持从 GitHub 和本地安装"""
+    """Skill Installer - Supports Installation from GitHub and Local Sources"""
+
+    @staticmethod
+    def _resolve_skill_target(
+        skill_name: str, target_dir: Path
+    ) -> Tuple[Optional[Path], str]:
+        """Validate the skill name and resolve its install directory safely."""
+        valid, message = SkillDiscovery.validate_skill_name(skill_name)
+        if not valid:
+            return None, f"Invalid skill name '{skill_name}': {message}"
+        try:
+            root = Path(target_dir).resolve()
+            target = (root / skill_name).resolve()
+        except OSError as exc:
+            return None, f"Invalid target directory: {exc}"
+        if target.parent != root:
+            return None, f"Invalid skill name '{skill_name}': path escapes target directory"
+        return target, ""
 
     @staticmethod
     def detect_default_branch(owner: str, repo: str) -> str:
-        """检测GitHub仓库的默认分支
+        """Detect the default branch of a GitHub repository.
 
         Args:
-            owner: GitHub 用户名
-            repo: 仓库名
+            owner: GitHub username
+            repo: Repository name
 
         Returns:
-            默认分支名（main 或 master），如果检测失败返回 "main"
+            Default branch name ('main' or 'master'); returns 'main' if detection fails.
         """
         import requests
 
         try:
-            # 尝试通过 GitHub API 获取仓库信息
+            # Try to fetch repository info via GitHub API
             api_url = f"https://api.github.com/repos/{owner}/{repo}"
             response = requests.get(api_url, timeout=10)
             if response.status_code == 200:
@@ -18115,7 +18181,7 @@ class SkillInstaller:
         except Exception:
             pass
 
-        # API 失败时，尝试检测 main 和 master 分支
+        # If API fails, try detecting 'main' and 'master' branches
         for branch in ["main", "master"]:
             try:
                 test_url = (
@@ -18127,19 +18193,19 @@ class SkillInstaller:
             except Exception:
                 continue
 
-        # 默认返回 main
+        # Default to 'main'
         return "main"
 
     @staticmethod
     def parse_source(source: str) -> Tuple[str, Dict[str, str]]:
-        """解析安装源
+        """Parse installation source.
 
         Args:
-            source: GitHub URL / shorthand / 本地路径
+            source: GitHub URL / shorthand / local path
 
         Returns:
-            (类型, 详情字典)
-            类型: 'github', 'local'
+            (type, details dict)
+            type: 'github', 'local'
         """
         import re
 
@@ -18153,7 +18219,7 @@ class SkillInstaller:
                 "url": f"https://github.com/{owner}/{repo}",
             }
 
-        # 完整 GitHub URL
+        # Full GitHub URL
         if source.startswith("https://github.com/"):
             match = re.match(r"https://github\.com/([\w-]+)/([\w-]+)", source)
             if match:
@@ -18165,11 +18231,11 @@ class SkillInstaller:
                     "url": source,
                 }
 
-        # 本地路径
+        # Local path
         if os.path.exists(source):
             return "local", {"path": source}
 
-        raise ValueError(f"无法识别的来源格式: {source}")
+        raise ValueError(f"Unrecognized source format: {source}")
 
     @staticmethod
     def install_from_github(
@@ -18180,18 +18246,18 @@ class SkillInstaller:
         subdir: str = None,
         progress_callback=None,
     ) -> Tuple[bool, str]:
-        """从 GitHub 安装 Skill
+        """Install Skill from GitHub
 
         Args:
-            owner: GitHub 用户名
-            repo: 仓库名
-            branch: 分支名
-            target_dir: 目标目录（skills 根目录）
-            subdir: 子目录路径（如 "skills/mcp-builder"）
-            progress_callback: 进度回调函数
+            owner: GitHub username
+            repo: Repository name
+            branch: Branch name
+            target_dir: Target directory (skills root directory)
+            subdir: Subdirectory path (e.g., "skills/mcp-builder")
+            progress_callback: Progress callback function
 
         Returns:
-            (是否成功, 消息)
+            (success, message)
         """
         import requests
         import zipfile
@@ -18199,32 +18265,32 @@ class SkillInstaller:
         from datetime import datetime
 
         try:
-            # 1. 下载 ZIP
+            # 1. Download ZIP
             if progress_callback:
-                progress_callback("正在下载...")
+                progress_callback("Downloading...")
 
             zip_url = (
                 f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
             )
             response = requests.get(zip_url, stream=True, timeout=30)
 
-            # 如果404，尝试检测并使用正确的分支
+            # If 404, attempt to detect and use the correct branch
             if response.status_code == 404:
                 if progress_callback:
-                    progress_callback("检测分支...")
+                    progress_callback("Detecting branch...")
                 detected_branch = SkillInstaller.detect_default_branch(owner, repo)
                 if detected_branch != branch:
                     if progress_callback:
-                        progress_callback(f"使用分支: {detected_branch}")
+                        progress_callback(f"Using branch: {detected_branch}")
                     branch = detected_branch
                     zip_url = f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
                     response = requests.get(zip_url, stream=True, timeout=30)
 
             response.raise_for_status()
 
-            # 2. 解压到临时目录
+            # 2. Extract to temporary directory
             if progress_callback:
-                progress_callback("正在解压...")
+                progress_callback("Extracting...")
 
             with tempfile.TemporaryDirectory() as temp_dir:
                 zip_path = Path(temp_dir) / "skill.zip"
@@ -18235,18 +18301,18 @@ class SkillInstaller:
                 with zipfile.ZipFile(zip_path, "r") as zip_ref:
                     zip_ref.extractall(temp_dir)
 
-                # 3. 查找 SKILL.md 或 SKILL.txt
+                # 3. Locate SKILL.md or SKILL.txt
                 extracted_dir = Path(temp_dir) / f"{repo}-{branch}"
 
-                # 如果指定了子目录，则在子目录中查找
+                # If a subdirectory is specified, search within it
                 if subdir:
                     skill_dir = extracted_dir / subdir
                     if not skill_dir.exists():
-                        return False, f"子目录不存在: {subdir}"
+                        return False, f"Subdirectory does not exist: {subdir}"
                 else:
                     skill_dir = extracted_dir
 
-                # 尝试查找 SKILL.md 或 SKILL.txt
+                # Attempt to locate SKILL.md or SKILL.txt
                 skill_file = None
                 for filename in ["SKILL.md", "SKILL.txt"]:
                     potential_file = skill_dir / filename
@@ -18257,25 +18323,29 @@ class SkillInstaller:
                 if not skill_file:
                     return (
                         False,
-                        f"未找到 SKILL.md 或 SKILL.txt 文件{f' (在 {subdir} 中)' if subdir else ''}",
+                        f"No SKILL.md or SKILL.txt file found{f' (in {subdir})' if subdir else ''}",
                     )
 
-                # 4. 解析 Skill 名称
+                # 4. Parse Skill name
                 skill = SkillDiscovery.parse_skill_file(skill_file)
                 if not skill:
-                    return False, "SKILL 文件格式错误"
+                    return False, "SKILL file format error"
 
-                # 5. 复制到目标目录
+                # 5. Copy to target directory
                 if progress_callback:
-                    progress_callback("正在安装...")
+                    progress_callback("Installing...")
 
-                skill_target = target_dir / skill.name
+                skill_target, error = SkillInstaller._resolve_skill_target(
+                    skill.name, target_dir
+                )
+                if skill_target is None:
+                    return False, error
                 if skill_target.exists():
                     shutil.rmtree(skill_target)
 
                 shutil.copytree(skill_dir, skill_target)
 
-                # 6. 获取最新 commit hash
+                # 6. Retrieve latest commit hash
                 commit_hash = None
                 try:
                     api_url = (
@@ -18287,7 +18357,7 @@ class SkillInstaller:
                 except Exception:
                     pass
 
-                # 7. 保存元数据
+                # 7. Save metadata
                 meta = {
                     "source": "github",
                     "owner": owner,
@@ -18298,7 +18368,7 @@ class SkillInstaller:
                     "commit_hash": commit_hash,
                 }
 
-                # 如果有子目录，记录下来
+                # If a subdirectory is present, record it
                 if subdir:
                     meta["subdir"] = subdir
 
@@ -18307,57 +18377,61 @@ class SkillInstaller:
                     json.dump(meta, f, indent=2, ensure_ascii=False)
 
                 if progress_callback:
-                    progress_callback("安装完成！")
+                    progress_callback("Installation completed!")
 
-                return True, f"Skill '{skill.name}' 安装成功"
+                return True, f"Skill '{skill.name}' installed successfully"
 
         except requests.exceptions.RequestException as e:
-            return False, f"网络错误: {str(e)}"
+            return False, f"Network error: {str(e)}"
         except Exception as e:
-            return False, f"安装失败: {str(e)}"
+            return False, f"Installation failed: {str(e)}"
 
     @staticmethod
     def install_from_local(
         source_path: str, target_dir: Path, progress_callback=None
     ) -> Tuple[bool, str]:
-        """从本地路径安装 Skill
+        """Install Skill from local path
 
         Args:
-            source_path: 本地 Skill 目录路径
-            target_dir: 目标目录（skills 根目录）
-            progress_callback: 进度回调函数
+            source_path: Local Skill directory path
+            target_dir: Target directory (skills root directory)
+            progress_callback: Progress callback function
 
         Returns:
-            (是否成功, 消息)
+            (success, message)
         """
         from datetime import datetime
 
         try:
             source = Path(source_path)
             if not source.exists():
-                return False, f"路径不存在: {source_path}"
+                return False, f"Path does not exist: {source_path}"
 
-            # 查找 SKILL.md
+            # Locate SKILL.md
             skill_md = source / "SKILL.md"
             if not skill_md.exists():
-                return False, "未找到 SKILL.md 文件"
+                return False, "SKILL.md file not found"
 
-            # 解析 Skill
+            # Parse Skill
             skill = SkillDiscovery.parse_skill_file(skill_md)
             if not skill:
-                return False, "SKILL.md 格式错误"
+                return False, "SKILL.md format error"
 
-            # 复制到目标目录
+            # Copy to target directory
             if progress_callback:
-                progress_callback("正在复制...")
+                progress_callback("Copying...")
 
-            skill_target = target_dir / skill.name
+            skill_target, error = SkillInstaller._resolve_skill_target(
+                skill.name, target_dir
+            )
+            if skill_target is None:
+                return False, error
             if skill_target.exists():
                 shutil.rmtree(skill_target)
 
             shutil.copytree(source, skill_target)
 
-            # 保存元数据
+            # Save metadata
             meta = {
                 "source": "local",
                 "original_path": str(source.absolute()),
@@ -18369,27 +18443,27 @@ class SkillInstaller:
                 json.dump(meta, f, indent=2, ensure_ascii=False)
 
             if progress_callback:
-                progress_callback("安装完成！")
+                progress_callback("Installation completed!")
 
-            return True, f"Skill '{skill.name}' 安装成功"
+            return True, f"Skill '{skill.name}' installed successfully"
 
         except Exception as e:
-            return False, f"安装失败: {str(e)}"
+            return False, f"Installation failed: {str(e)}"
 
 
-# ==================== Skill 更新器 ====================
+# ==================== Skill Updater ====================
 class SkillUpdater:
-    """Skill 更新器 - 检查和更新 Skills"""
+    """Skill Updater - Checks and Updates Skills"""
 
     @staticmethod
     def check_updates(skills: List[DiscoveredSkill]) -> List[Dict[str, Any]]:
-        """检查 Skills 更新
+        """Check for Skill updates
 
         Args:
-            skills: Skill 列表
+            skills: List of Skills
 
         Returns:
-            更新信息列表
+            List of update information
         """
         import requests
 
@@ -18399,7 +18473,7 @@ class SkillUpdater:
             meta_file = skill.path.parent / ".skill-meta.json"
 
             if not meta_file.exists():
-                # 本地 Skill，无元数据
+                # Local Skill, no metadata available
                 updates.append(
                     {
                         "skill": skill,
@@ -18407,7 +18481,7 @@ class SkillUpdater:
                         "current_commit": None,
                         "latest_commit": None,
                         "meta": None,
-                        "status": "本地",
+                        "status": "Local",
                     }
                 )
                 continue
@@ -18417,7 +18491,7 @@ class SkillUpdater:
                     meta = json.load(f)
 
                 if meta.get("source") != "github":
-                    # 非 GitHub 来源
+                    # Not from GitHub source
                     updates.append(
                         {
                             "skill": skill,
@@ -18425,12 +18499,12 @@ class SkillUpdater:
                             "current_commit": None,
                             "latest_commit": None,
                             "meta": meta,
-                            "status": "本地",
+                            "status": "Local",
                         }
                     )
                     continue
 
-                # 获取最新 commit
+                # Retrieve latest commit
                 owner = meta["owner"]
                 repo = meta["repo"]
                 branch = meta.get("branch", "main")
@@ -18452,15 +18526,15 @@ class SkillUpdater:
                         "has_update": has_update,
                         "current_commit": current_commit[:7]
                         if current_commit
-                        else "未知",
+                        else "Unknown",
                         "latest_commit": latest_commit[:7],
                         "meta": meta,
-                        "status": "有更新" if has_update else "最新",
+                        "status": "Update available" if has_update else "Latest",
                     }
                 )
 
             except Exception as e:
-                print(f"检查更新失败 {skill.name}: {e}")
+                print(f"Update check failed {skill.name}: {e}")
                 updates.append(
                     {
                         "skill": skill,
@@ -18468,7 +18542,7 @@ class SkillUpdater:
                         "current_commit": None,
                         "latest_commit": None,
                         "meta": meta if "meta" in locals() else None,
-                        "status": "检查失败",
+                        "status": "Check failed",
                     }
                 )
 
@@ -18478,24 +18552,24 @@ class SkillUpdater:
     def update_skill(
         skill: DiscoveredSkill, meta: dict, progress_callback=None
     ) -> Tuple[bool, str]:
-        """更新单个 Skill
+        """Update a single Skill
 
         Args:
-            skill: Skill 对象
-            meta: 元数据
-            progress_callback: 进度回调
+            skill: Skill object
+            meta: Metadata
+            progress_callback: Progress callback
 
         Returns:
-            (是否成功, 消息)
+            (success, message)
         """
         if meta.get("source") != "github":
-            return False, "仅支持更新从 GitHub 安装的 Skills"
+            return False, "Only Skills installed from GitHub can be updated"
 
         try:
-            # 重新安装
-            target_dir = skill.path.parent.parent  # skills 根目录
+            # Reinstall
+            target_dir = skill.path.parent.parent  # skills root directory
 
-            # 获取子目录路径（如果有）
+            # Get subdirectory path (if any)
             subdir = meta.get("subdir", None)
 
             success, message = SkillInstaller.install_from_github(
@@ -18510,31 +18584,31 @@ class SkillUpdater:
             return success, message
 
         except Exception as e:
-            return False, f"更新失败: {str(e)}"
+            return False, f"Update failed: {str(e)}"
 
 
-# ==================== Skill 安装对话框 ====================
+# ==================== Skill Installation Dialog ====================
 class SkillInstallDialog(MessageBoxBase):
-    """Skill 安装对话框"""
+    """Skill Installation Dialog"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.titleLabel = SubtitleLabel(tr("skill.install_dialog.title"), self)
 
-        # 来源输入
+        # Source input
         self.source_label = BodyLabel(
             tr("skill.install_dialog.source_label"), self.widget
         )
         self.source_edit = LineEdit(self.widget)
         self.source_edit.setPlaceholderText("vercel-labs/git-release")
 
-        # 提示信息
+        # Prompt message
         self.hint_label = CaptionLabel(
             tr("skill.install_dialog.format_hint"),
             self.widget,
         )
 
-        # 安装位置
+        # Installation location
         self.location_label = BodyLabel(
             tr("skill.install_dialog.location_label"), self.widget
         )
@@ -18548,10 +18622,10 @@ class SkillInstallDialog(MessageBoxBase):
             ]
         )
 
-        # 进度标签
+        # Progress label
         self.progress_label = CaptionLabel("", self.widget)
 
-        # 布局
+        # Layout
         self.viewLayout.addWidget(self.titleLabel)
         self.viewLayout.addWidget(self.source_label)
         self.viewLayout.addWidget(self.source_edit)
@@ -18571,7 +18645,7 @@ class SkillInstallDialog(MessageBoxBase):
     def get_target_dir(self) -> Path:
         loc_text = self.location_combo.currentText()
         if tr("skill.install_dialog.location_opencode_global") in loc_text:
-            return Path.home() / ".config" / "opencode" / "skills"
+            return ConfigPaths.get_config_base_dir() / "skills"
         elif tr("skill.install_dialog.location_opencode_project") in loc_text:
             return Path.cwd() / ".opencode" / "skills"
         elif tr("skill.install_dialog.location_claude_global") in loc_text:
@@ -18584,16 +18658,16 @@ class SkillInstallDialog(MessageBoxBase):
         QApplication.processEvents()
 
 
-# ==================== Skill 更新对话框 ====================
+# ==================== Skill Update Dialog ====================
 class SkillUpdateDialog(MessageBoxBase):
-    """Skill 更新对话框"""
+    """Skill Update Dialog"""
 
     def __init__(self, updates: List[Dict[str, Any]], parent=None):
         super().__init__(parent)
         self.updates = updates
         self.titleLabel = SubtitleLabel(tr("skill.update_dialog.title"), self)
 
-        # 统计信息
+        # Statistics
         total = len(updates)
         has_update_count = sum(1 for u in updates if u["has_update"])
         self.info_label = BodyLabel(
@@ -18605,7 +18679,7 @@ class SkillUpdateDialog(MessageBoxBase):
             self.widget,
         )
 
-        # 表格
+        # Table
         self.table = TableWidget(self.widget)
         self.table.setColumnCount(5)
         self.table.setHorizontalHeaderLabels(
@@ -18632,13 +18706,13 @@ class SkillUpdateDialog(MessageBoxBase):
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.table.setMinimumHeight(300)
 
-        # 填充数据
+        # Populate data
         self.checkboxes = []
         for update in updates:
             row = self.table.rowCount()
             self.table.insertRow(row)
 
-            # 复选框
+            # Checkbox
             checkbox_widget = QWidget()
             checkbox_layout = QHBoxLayout(checkbox_widget)
             checkbox_layout.setContentsMargins(0, 0, 0, 0)
@@ -18646,16 +18720,16 @@ class SkillUpdateDialog(MessageBoxBase):
             checkbox = CheckBox()
             checkbox.setChecked(update["has_update"])
             checkbox.setEnabled(update["has_update"])
-            # 确保checkbox可以接收鼠标事件
+            # Ensure checkbox can receive mouse events
             checkbox_widget.setAttribute(Qt.WA_TransparentForMouseEvents, False)
             checkbox_layout.addWidget(checkbox)
             self.checkboxes.append(checkbox)
             self.table.setCellWidget(row, 0, checkbox_widget)
 
-            # Skill 名称
+            # Skill name
             self.table.setItem(row, 1, QTableWidgetItem(update["skill"].name))
 
-            # 当前版本
+            # Current version
             if update["current_commit"]:
                 current = update["current_commit"]
             elif update["status"] == tr("skill.update_dialog.status_local"):
@@ -18664,7 +18738,7 @@ class SkillUpdateDialog(MessageBoxBase):
                 current = tr("skill.update_dialog.status_unknown")
             self.table.setItem(row, 2, QTableWidgetItem(current))
 
-            # 最新版本
+            # Latest version
             if update["latest_commit"]:
                 latest = update["latest_commit"]
             elif update["status"] == tr("skill.update_dialog.status_local"):
@@ -18673,10 +18747,10 @@ class SkillUpdateDialog(MessageBoxBase):
                 latest = "-"
             self.table.setItem(row, 3, QTableWidgetItem(latest))
 
-            # 状态
+            # Status
             self.table.setItem(row, 4, QTableWidgetItem(update["status"]))
 
-        # 按钮布局
+        # Button layout
         btn_layout = QHBoxLayout()
         self.select_all_btn = PushButton(tr("common.select_all"), self.widget)
         self.select_all_btn.clicked.connect(self._on_select_all)
@@ -18687,7 +18761,7 @@ class SkillUpdateDialog(MessageBoxBase):
         btn_layout.addWidget(self.deselect_all_btn)
         btn_layout.addStretch()
 
-        # 布局
+        # Layout
         self.viewLayout.addWidget(self.titleLabel)
         self.viewLayout.addWidget(self.info_label)
         self.viewLayout.addWidget(self.table)
@@ -18709,7 +18783,7 @@ class SkillUpdateDialog(MessageBoxBase):
             checkbox.setChecked(False)
 
     def get_selected_updates(self) -> List[Dict[str, Any]]:
-        """获取选中的更新项"""
+        """Get selected update items"""
         selected = []
         for i, checkbox in enumerate(self.checkboxes):
             if checkbox.isChecked():
@@ -18717,20 +18791,20 @@ class SkillUpdateDialog(MessageBoxBase):
         return selected
 
 
-# ==================== Skill 页面 ====================
+# ==================== Skill Page ====================
 class SkillPage(BasePage):
-    """Skill 管理页面 - 增强版
+    """Skill Management Page - Enhanced Edition
 
-    功能：
-    1. Skill 发现与浏览 - 扫描所有路径显示已有 skill（包括 Claude 兼容路径）
-    2. 完整的 frontmatter 编辑 - 支持 license、compatibility、metadata
-    3. Skill 预览与编辑 - 查看和编辑现有 skill
-    4. 全局权限配置 - 配置 permission.skill 权限
-    5. Agent 级别权限配置 - 为特定 agent 配置 skill 权限
-    6. 禁用 skill 工具 - 支持 agent.tools.skill: false 配置
+    Features:
+    1. Skill Discovery & Browsing - Scans all paths to display existing skills (including Claude-compatible paths)
+    2. Full Frontmatter Editing - Supports license, compatibility, and metadata
+    3. Skill Preview & Editing - View and edit existing skills
+    4. Global Permission Configuration - Configure permission.skill permissions
+    5. Agent-Level Permission Configuration - Configure skill permissions for specific agents
+    6. Skill Tool Disabling - Supports agent.tools.skill: false configuration
     """
 
-    # 来源显示名称映射 - 使用翻译键
+    # Source display name mapping — uses translation keys
     SOURCE_LABELS = {
         "opencode-global": "skill.source_opencode_global",
         "opencode-project": "skill.source_opencode_project",
@@ -18747,20 +18821,20 @@ class SkillPage(BasePage):
         self._load_all_data()
 
     def _setup_ui(self):
-        # 使用 Pivot 实现标签页切换
+        # Use Pivot for tab switching
         self.pivot = Pivot(self)
         self._layout.addWidget(self.pivot)
 
-        # 内容区域
+        # Content area
         self.stacked_widget = QStackedWidget(self)
         self._layout.addWidget(self.stacked_widget, 1)
 
-        # 创建各个标签页
+        # Create individual tab pages
         self._create_browse_tab()
         self._create_create_tab()
         self._create_permission_tab()
 
-        # 添加标签页到 Pivot
+        # Add tab pages to Pivot
         self.pivot.addItem(
             routeKey="browse",
             text=tr("skill.browse"),
@@ -18780,12 +18854,12 @@ class SkillPage(BasePage):
         self.pivot.setCurrentItem("browse")
 
     def _load_all_data(self):
-        """加载所有数据"""
+        """Load all data"""
         self._refresh_skill_list()
         self._load_permission_data()
 
     def _refresh_skill_list(self):
-        """刷新 Skill 列表"""
+        """Refresh Skill list"""
         if hasattr(self, "skill_list"):
             self.skill_list.clear()
             skills = SkillDiscovery.discover_all()
@@ -18799,7 +18873,7 @@ class SkillPage(BasePage):
                 self.skill_list.addItem(item)
 
     def _load_permission_data(self):
-        """加载权限数据"""
+        """Load permission data"""
         if hasattr(self, "perm_table"):
             self.perm_table.setRowCount(0)
             config = self.main_window.opencode_config or {}
@@ -18813,15 +18887,15 @@ class SkillPage(BasePage):
                     self.perm_table.setItem(row, 1, QTableWidgetItem(perm))
 
     def _create_browse_tab(self):
-        """创建浏览标签页 - 左侧 Skill 列表，右侧详情预览"""
+        """Create Browse tab — left: Skill list, right: detail preview"""
         browse_widget = QWidget()
         browse_layout = QVBoxLayout(browse_widget)
         browse_layout.setContentsMargins(0, 16, 0, 0)
 
-        # 使用 QSplitter 实现左右分栏
+        # Use QSplitter to implement left-right split
         splitter = QSplitter(Qt.Orientation.Horizontal, browse_widget)
 
-        # ===== 左侧：Skill 列表 =====
+        # ===== Left: Skill list =====
         left_widget = QWidget()
         left_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         left_layout = QVBoxLayout(left_widget)
@@ -18835,8 +18909,10 @@ class SkillPage(BasePage):
             )
         )
 
-        # 工具栏
-        toolbar = QHBoxLayout()
+        # Toolbar — FlowLayout keeps buttons at full width and wraps them
+        # instead of clipping their labels when the left pane is narrow.
+        toolbar = FlowLayout()
+        toolbar.setSpacing(8)
 
         market_btn = PrimaryPushButton(
             FIF.MARKET, tr("skill.skill_market"), left_widget
@@ -18856,24 +18932,23 @@ class SkillPage(BasePage):
         refresh_btn.clicked.connect(self._refresh_skill_list)
         toolbar.addWidget(refresh_btn)
 
-        toolbar.addStretch()
         left_layout.addLayout(toolbar)
 
-        # Skill 列表
+        # Skill list
         self.skill_list = ListWidget(left_widget)
         self.skill_list.itemClicked.connect(self._on_skill_selected)
-        # 确保显示垂直滚动条
+        # Ensure vertical scrollbar is visible
         self.skill_list.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         left_layout.addWidget(self.skill_list, 1)
 
-        # 路径说明
+        # Path description
         path_info = CaptionLabel(
             tr("skill.search_paths"),
             left_widget,
         )
         left_layout.addWidget(path_info)
 
-        # ===== 右侧：Skill 详情预览 =====
+        # ===== Right: Skill detail preview =====
         right_widget = QWidget()
         right_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         right_layout = QVBoxLayout(right_widget)
@@ -18881,7 +18956,7 @@ class SkillPage(BasePage):
 
         right_layout.addWidget(SubtitleLabel(tr("skill.skill_details"), right_widget))
 
-        # 详情卡片
+        # Detail card
         detail_card = SimpleCardWidget(right_widget)
         detail_layout = QVBoxLayout(detail_card)
         detail_layout.setContentsMargins(16, 12, 16, 12)
@@ -18894,7 +18969,7 @@ class SkillPage(BasePage):
         self.detail_desc.setWordWrap(True)
         detail_layout.addWidget(self.detail_desc)
 
-        # 元信息
+        # Metadata
         meta_layout = QHBoxLayout()
         self.detail_source = CaptionLabel("", detail_card)
         meta_layout.addWidget(self.detail_source)
@@ -18911,7 +18986,7 @@ class SkillPage(BasePage):
 
         right_layout.addWidget(detail_card)
 
-        # 内容预览
+        # Content preview
         right_layout.addWidget(
             BodyLabel(tr("skill.content_preview") + ":", right_widget)
         )
@@ -18920,7 +18995,7 @@ class SkillPage(BasePage):
         self.detail_content.setPlaceholderText(tr("dialog.placeholder_skill_select"))
         right_layout.addWidget(self.detail_content, 1)
 
-        # 操作按钮
+        # Action Buttons
         btn_layout = QHBoxLayout()
         self.edit_skill_btn = PushButton(FIF.EDIT, tr("common.edit"), right_widget)
         self.edit_skill_btn.clicked.connect(self._on_edit_skill)
@@ -18951,7 +19026,7 @@ class SkillPage(BasePage):
         btn_layout.addStretch()
         right_layout.addLayout(btn_layout)
 
-        # 添加到 splitter
+        # Add to splitter
         splitter.addWidget(left_widget)
         splitter.addWidget(right_widget)
         splitter.setSizes([350, 450])
@@ -18960,7 +19035,7 @@ class SkillPage(BasePage):
         self.stacked_widget.addWidget(browse_widget)
 
     def _on_skill_selected(self, item):
-        """选中 Skill 时显示详情"""
+        """Show detail when a Skill is selected"""
         skill = item.data(Qt.UserRole)
         if not skill:
             return
@@ -18976,23 +19051,23 @@ class SkillPage(BasePage):
             else ""
         )
         self.detail_compat.setText(
-            f"兼容: {skill.compatibility}" if skill.compatibility else ""
+            f"Compatibility: {skill.compatibility}" if skill.compatibility else ""
         )
         self.detail_path.setText(f"{tr('skill.skill_path')}: {skill.path}")
         self.detail_content.setText(skill.content)
 
-        # 启用操作按钮
+        # Enable action buttons
         self.edit_skill_btn.setEnabled(True)
         self.scan_skill_btn.setEnabled(True)
         self.delete_skill_btn.setEnabled(True)
         self.open_folder_btn.setEnabled(True)
 
     def _on_edit_skill(self):
-        """编辑选中的 Skill"""
+        """Edit the selected Skill"""
         if not self._current_skill:
             return
 
-        # 切换到创建标签页并填充数据
+        # Switch to Create tab and populate data
         self.pivot.setCurrentItem("create")
         self.stacked_widget.setCurrentIndex(1)
 
@@ -19002,25 +19077,25 @@ class SkillPage(BasePage):
         self.create_compat_edit.setText(self._current_skill.compatibility or "")
         self.create_content_edit.setText(self._current_skill.content)
 
-        # 根据路径设置保存位置
+        # Set save location based on path
         path_str = str(self._current_skill.path)
         if ".claude" in path_str:
             if str(Path.home()) in path_str:
-                self.create_loc_combo.setCurrentText("Claude 全局 (~/.claude/skills/)")
+                self.create_loc_combo.setCurrentText("Claude global (~/.claude/skills/)")
             else:
-                self.create_loc_combo.setCurrentText("Claude 项目 (.claude/skills/)")
+                self.create_loc_combo.setCurrentText("Claude project (.claude/skills/)")
         else:
             if str(Path.home()) in path_str:
                 self.create_loc_combo.setCurrentText(
-                    "OpenCode 全局 (~/.config/opencode/skills/)"
+                    "OpenCode global (~/.config/opencode/skills/)"
                 )
             else:
                 self.create_loc_combo.setCurrentText(
-                    "OpenCode 项目 (.opencode/skills/)"
+                    "OpenCode project (.opencode/skills/)"
                 )
 
     def _on_delete_skill(self):
-        """删除选中的 Skill"""
+        """Delete the selected Skill"""
         if not self._current_skill:
             return
 
@@ -19043,10 +19118,10 @@ class SkillPage(BasePage):
                 self._refresh_skill_list()
                 self._clear_detail()
             except Exception as e:
-                self.show_error("错误", f"删除失败: {e}")
+                self.show_error("Error", f"Deletion failed: {e}")
 
     def _on_open_skill_folder(self):
-        """打开 Skill 所在目录"""
+        """Open Skill directory"""
         if not self._current_skill:
             return
 
@@ -19055,7 +19130,7 @@ class SkillPage(BasePage):
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def _clear_detail(self):
-        """清空详情显示"""
+        """Clear details display"""
         self.detail_name.setText(tr("skill.select_to_view"))
         self.detail_desc.setText("")
         self.detail_source.setText("")
@@ -19069,7 +19144,7 @@ class SkillPage(BasePage):
         self.open_folder_btn.setEnabled(False)
 
     def _create_create_tab(self):
-        """创建 Skill 创建/编辑标签页"""
+        """Create Skill creation/editing tab"""
         create_widget = QWidget()
         create_layout = QVBoxLayout(create_widget)
         create_layout.setContentsMargins(0, 16, 0, 0)
@@ -19084,13 +19159,13 @@ class SkillPage(BasePage):
             )
         )
 
-        # 基本信息卡片
+        # Basic Information Card
         basic_card = SimpleCardWidget(create_widget)
         basic_layout = QVBoxLayout(basic_card)
         basic_layout.setContentsMargins(16, 12, 16, 12)
         basic_layout.setSpacing(12)
 
-        # Skill 名称
+        # Skill name
         name_layout = QHBoxLayout()
         name_layout.addWidget(BodyLabel(tr("skill.create_tab.name_label"), basic_card))
         self.create_name_edit = LineEdit(basic_card)
@@ -19101,7 +19176,7 @@ class SkillPage(BasePage):
         name_layout.addWidget(self.create_name_edit)
         basic_layout.addLayout(name_layout)
 
-        # 描述
+        # Description
         desc_layout = QHBoxLayout()
         desc_layout.addWidget(BodyLabel(tr("skill.create_tab.desc_label"), basic_card))
         self.create_desc_edit = LineEdit(basic_card)
@@ -19127,7 +19202,7 @@ class SkillPage(BasePage):
         compat_layout.addWidget(self.create_compat_edit)
         basic_layout.addLayout(compat_layout)
 
-        # 保存位置
+        # Save Location
         loc_layout = QHBoxLayout()
         loc_layout.addWidget(
             BodyLabel(tr("skill.create_tab.location_label"), basic_card)
@@ -19147,7 +19222,7 @@ class SkillPage(BasePage):
 
         create_layout.addWidget(basic_card)
 
-        # 内容编辑
+        # Content Editing
         create_layout.addWidget(
             BodyLabel(tr("skill.create_tab.content_label"), create_widget)
         )
@@ -19157,7 +19232,7 @@ class SkillPage(BasePage):
         )
         create_layout.addWidget(self.create_content_edit, 1)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         save_btn = PrimaryPushButton(
             FIF.SAVE, tr("skill.create_tab.save_button"), create_widget
@@ -19177,31 +19252,31 @@ class SkillPage(BasePage):
         self.stacked_widget.addWidget(create_widget)
 
     def _on_save_skill(self):
-        """保存 Skill"""
+        """Save Skill"""
         name = self.create_name_edit.text().strip()
         desc = self.create_desc_edit.text().strip()
         license_info = self.create_license_edit.text().strip()
         compat = self.create_compat_edit.text().strip()
         content = self.create_content_edit.toPlainText().strip()
 
-        # 验证
+        # Validation
         valid, msg = SkillDiscovery.validate_skill_name(name)
         if not valid:
-            self.show_error("名称错误", msg)
+            self.show_error("Invalid Name", msg)
             return
 
         valid, msg = SkillDiscovery.validate_description(desc)
         if not valid:
-            self.show_error("描述错误", msg)
+            self.show_error("Invalid Description", msg)
             return
 
-        # 确定保存路径
+        # Determine Save Path
         loc_text = self.create_loc_combo.currentText()
-        if "OpenCode 全局" in loc_text:
-            base_path = Path.home() / ".config" / "opencode" / "skills"
-        elif "OpenCode 项目" in loc_text:
+        if "OpenCode Global" in loc_text:
+            base_path = ConfigPaths.get_config_base_dir() / "skills"
+        elif "OpenCode Project" in loc_text:
             base_path = Path.cwd() / ".opencode" / "skills"
-        elif "Claude 全局" in loc_text:
+        elif "Claude Global" in loc_text:
             base_path = Path.home() / ".claude" / "skills"
         else:
             base_path = Path.cwd() / ".claude" / "skills"
@@ -19209,7 +19284,7 @@ class SkillPage(BasePage):
         skill_dir = base_path / name
         skill_file = skill_dir / "SKILL.md"
 
-        # 构建 frontmatter
+        # Build frontmatter
         frontmatter_lines = [
             f"name: {name}",
             f"description: {desc}",
@@ -19221,9 +19296,9 @@ class SkillPage(BasePage):
 
         frontmatter = "\n".join(frontmatter_lines)
 
-        # 默认内容
+        # Default Content
         if not content:
-            content = "## What I do\n\n- 描述功能\n\n## Instructions\n\n- 具体指令"
+            content = "## What I do\n\n- Describe functionality\n\n## Instructions\n\n- Specific instructions"
 
         skill_content = f"---\n{frontmatter}\n---\n\n{content}\n"
 
@@ -19239,10 +19314,10 @@ class SkillPage(BasePage):
             self._refresh_skill_list()
             self._on_clear_create_form()
         except Exception as e:
-            self.show_error("错误", f"保存失败: {e}")
+            self.show_error("Error", f"Save failed: {e}")
 
     def _on_clear_create_form(self):
-        """清空创建表单"""
+        """Clear creation form"""
         self.create_name_edit.clear()
         self.create_desc_edit.clear()
         self.create_license_edit.clear()
@@ -19251,15 +19326,15 @@ class SkillPage(BasePage):
         self._current_skill = None
 
     def _create_permission_tab(self):
-        """创建权限配置标签页"""
+        """Create permission configuration tab"""
         perm_widget = QWidget()
         perm_layout = QVBoxLayout(perm_widget)
         perm_layout.setContentsMargins(0, 16, 0, 0)
 
-        # 使用 QSplitter 实现左右分栏
+        # Use QSplitter to implement left-right split
         splitter = QSplitter(Qt.Orientation.Horizontal, perm_widget)
 
-        # ===== 左侧：全局权限配置 =====
+        # ===== Left: Global Permission Configuration =====
         left_widget = QWidget()
         left_layout = QVBoxLayout(left_widget)
         left_layout.setContentsMargins(0, 0, 8, 0)
@@ -19271,7 +19346,7 @@ class SkillPage(BasePage):
             CaptionLabel(tr("skill.permission_tab.global_subtitle"), left_widget)
         )
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
         add_perm_btn = PrimaryPushButton(
             FIF.ADD, tr("skill.permission_tab.add_button"), left_widget
@@ -19288,7 +19363,7 @@ class SkillPage(BasePage):
         toolbar.addStretch()
         left_layout.addLayout(toolbar)
 
-        # 权限表格
+        # Permission Table
         self.perm_table = TableWidget(left_widget)
         self.perm_table.setColumnCount(2)
         self.perm_table.setHorizontalHeaderLabels(
@@ -19301,7 +19376,7 @@ class SkillPage(BasePage):
         self.perm_table.itemSelectionChanged.connect(self._on_perm_selected)
         left_layout.addWidget(self.perm_table, 1)
 
-        # 编辑区域
+        # Editing Area
         edit_card = SimpleCardWidget(left_widget)
         edit_layout = QVBoxLayout(edit_card)
         edit_layout.setContentsMargins(12, 8, 12, 8)
@@ -19337,7 +19412,7 @@ class SkillPage(BasePage):
 
         left_layout.addWidget(edit_card)
 
-        # ===== 右侧：Agent 级别配置 =====
+        # ===== Right: Agent-level Configuration =====
         right_widget = QWidget()
         right_layout = QVBoxLayout(right_widget)
         right_layout.setContentsMargins(8, 0, 0, 0)
@@ -19349,7 +19424,7 @@ class SkillPage(BasePage):
             CaptionLabel(tr("skill.permission_tab.agent_level_subtitle"), right_widget)
         )
 
-        # Agent 选择
+        # Agent Selection
         agent_layout = QHBoxLayout()
         agent_layout.addWidget(
             BodyLabel(tr("skill.permission_tab.select_agent"), right_widget)
@@ -19361,7 +19436,7 @@ class SkillPage(BasePage):
         agent_layout.addStretch()
         right_layout.addLayout(agent_layout)
 
-        # 禁用 Skill 工具
+        # Disable Skill Tools
         self.disable_skill_check = CheckBox(
             tr("skill.permission_tab.disable_skill_tool") + " (tools.skill: false)",
             right_widget,
@@ -19369,7 +19444,7 @@ class SkillPage(BasePage):
         self.disable_skill_check.stateChanged.connect(self._on_disable_skill_changed)
         right_layout.addWidget(self.disable_skill_check)
 
-        # Agent 权限覆盖
+        # Agent Permission Override
         right_layout.addWidget(
             BodyLabel(
                 tr("skill.permission_tab.agent_skill_permission") + ":", right_widget
@@ -19387,7 +19462,7 @@ class SkillPage(BasePage):
         self.agent_perm_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         right_layout.addWidget(self.agent_perm_table, 1)
 
-        # Agent 权限编辑
+        # Edit Agent Permissions
         agent_edit_card = SimpleCardWidget(right_widget)
         agent_edit_layout = QVBoxLayout(agent_edit_card)
         agent_edit_layout.setContentsMargins(12, 8, 12, 8)
@@ -19432,12 +19507,12 @@ class SkillPage(BasePage):
         self.stacked_widget.addWidget(perm_widget)
 
     def _on_add_permission(self):
-        """添加新权限"""
+        """Add New Permission"""
         self.perm_pattern_edit.clear()
         self.perm_level_combo.setCurrentText("ask")
 
     def _on_delete_permission(self):
-        """删除选中的权限"""
+        """Delete Selected Permission"""
         row = self.perm_table.currentRow()
         if row < 0:
             self.show_warning(
@@ -19465,7 +19540,7 @@ class SkillPage(BasePage):
                 )
 
     def _on_perm_selected(self):
-        """选中权限时填充编辑区"""
+        """Populate Editor When Permission Is Selected"""
         row = self.perm_table.currentRow()
         if row >= 0:
             pattern_item = self.perm_table.item(row, 0)
@@ -19476,7 +19551,7 @@ class SkillPage(BasePage):
                 self.perm_level_combo.setCurrentText(perm_item.text())
 
     def _on_save_permission(self):
-        """保存权限"""
+        """Save Permission"""
         pattern = self.perm_pattern_edit.text().strip()
         if not pattern:
             self.show_warning(
@@ -19505,20 +19580,20 @@ class SkillPage(BasePage):
         )
 
     def _on_agent_changed(self, agent_name: str):
-        """切换 Agent 时加载其配置"""
+        """Load Agent Configuration When Switching Agent"""
         self._load_agent_skill_config(agent_name)
 
     def _load_agent_skill_config(self, agent_name: str):
-        """加载指定 Agent 的 Skill 配置"""
+        """Load Skill Configuration for Specified Agent"""
         config = self.main_window.opencode_config or {}
         agent_config = config.get("agent", {}).get(agent_name, {})
 
-        # 加载 tools.skill 状态
+        # Load tools.skill Status
         tools = agent_config.get("tools", {})
         skill_enabled = tools.get("skill", True)
         self.disable_skill_check.setChecked(skill_enabled is False)
 
-        # 加载 Agent 权限覆盖
+        # Load Agent Permission Overrides
         self.agent_perm_table.setRowCount(0)
         agent_perms = agent_config.get("permission", {}).get("skill", {})
         if isinstance(agent_perms, dict):
@@ -19529,7 +19604,7 @@ class SkillPage(BasePage):
                 self.agent_perm_table.setItem(row, 1, QTableWidgetItem(perm))
 
     def _on_disable_skill_changed(self, state):
-        """禁用 Skill 工具状态变化"""
+        """Handle Disable Skill Tool State Change"""
         agent_name = self.agent_combo.currentText()
         config = self.main_window.opencode_config
         if config is None:
@@ -19546,14 +19621,14 @@ class SkillPage(BasePage):
         if state == Qt.Checked:
             config["agent"][agent_name]["tools"]["skill"] = False
         else:
-            # 移除配置，使用默认值
+            # Remove Config to Use Default
             if "skill" in config["agent"][agent_name]["tools"]:
                 del config["agent"][agent_name]["tools"]["skill"]
 
         self.main_window.save_opencode_config()
 
     def _on_add_agent_permission(self):
-        """添加 Agent 权限覆盖"""
+        """Add Agent Permission Override"""
         pattern = self.agent_perm_pattern_edit.text().strip()
         if not pattern:
             self.show_warning(
@@ -19587,7 +19662,7 @@ class SkillPage(BasePage):
         )
 
     def _on_delete_agent_permission(self):
-        """删除 Agent 权限覆盖"""
+        """Delete Agent Permission Override"""
         row = self.agent_perm_table.currentRow()
         if row < 0:
             self.show_warning(
@@ -19617,15 +19692,15 @@ class SkillPage(BasePage):
             )
 
     def _on_open_market(self):
-        """打开 Skill 市场"""
+        """Open Skill Market"""
         dialog = SkillMarketDialog(self)
         if dialog.exec_():
             skill = dialog.get_selected_skill()
             if skill:
-                # 弹出安装位置选择对话框
+                # Pop up Installation Location Selection Dialog
                 install_dialog = SkillInstallDialog(self)
 
-                # 显示具体的skill名称，而不是仓库名
+                # Display actual Skill name instead of repository name
                 skill_display_name = f"{skill['name']} (from {skill['repo']})"
                 install_dialog.source_edit.setText(skill_display_name)
                 install_dialog.source_edit.setReadOnly(True)
@@ -19634,19 +19709,19 @@ class SkillPage(BasePage):
                     target_dir = install_dialog.get_target_dir()
 
                     try:
-                        # 确保目标目录存在
+                        # Ensure target directory exists
                         target_dir.mkdir(parents=True, exist_ok=True)
 
-                        # 从市场安装
+                        # Install from market
                         owner, repo_name = skill["repo"].split("/")
-                        # 获取子目录路径（如果有）
+                        # Get subdirectory path (if any)
                         subdir = skill.get("subdir", None)
 
-                        # 自动检测分支 (main 或 master)
+                        # Auto-detect branch (main or master)
                         branch = SkillInstaller.detect_default_branch(owner, repo_name)
 
-                        # 更新进度提示
-                        install_dialog.update_progress(f"正在安装 {skill['name']}...")
+                        # Update progress prompt
+                        install_dialog.update_progress(f"Installing {skill['name']}...")
 
                         success, message = SkillInstaller.install_from_github(
                             owner,
@@ -19658,32 +19733,32 @@ class SkillPage(BasePage):
                         )
 
                         if success:
-                            self.show_success("成功", message)
+                            self.show_success("Success", message)
                             self._refresh_skill_list()
                         else:
-                            self.show_error("失败", message)
+                            self.show_error("Failed", message)
 
                     except Exception as e:
-                        self.show_error("错误", f"安装失败: {str(e)}")
+                        self.show_error("Error", f"Installation failed: {str(e)}")
 
     def _on_scan_skill(self):
-        """扫描选中的 Skill"""
+        """Scan selected Skill"""
         if not self._current_skill:
             return
 
         try:
-            # 扫描 Skill
+            # Scan Skill
             scan_result = SkillSecurityScanner.scan_skill(self._current_skill.path)
 
-            # 显示扫描结果
+            # Display scan results
             dialog = SecurityScanDialog(scan_result, self._current_skill.name, self)
             dialog.exec_()
 
         except Exception as e:
-            self.show_error("错误", f"扫描失败: {str(e)}")
+            self.show_error("Error", f"Scan failed: {str(e)}")
 
     def _on_install_skill(self):
-        """安装 Skill"""
+        """Install Skill"""
         dialog = SkillInstallDialog(self)
         if dialog.exec_():
             source = dialog.get_source()
@@ -19696,13 +19771,13 @@ class SkillPage(BasePage):
                 return
 
             try:
-                # 确保目标目录存在
+                # Ensure target directory exists
                 target_dir.mkdir(parents=True, exist_ok=True)
 
-                # 解析来源
+                # Parse source
                 source_type, details = SkillInstaller.parse_source(source)
 
-                # 安装
+                # Install
                 if source_type == "github":
                     success, message = SkillInstaller.install_from_github(
                         details["owner"],
@@ -19719,60 +19794,60 @@ class SkillPage(BasePage):
                     )
 
                 if success:
-                    self.show_success("成功", message)
+                    self.show_success("Success", message)
                     self._refresh_skill_list()
                 else:
-                    self.show_error("失败", message)
+                    self.show_error("Failed", message)
 
             except ValueError as e:
-                self.show_error("错误", str(e))
+                self.show_error("Error", str(e))
             except Exception as e:
-                self.show_error("错误", f"安装失败: {str(e)}")
+                self.show_error("Error", f"Installation failed: {str(e)}")
 
     def _on_check_updates(self):
-        """检查更新"""
-        # 获取所有 Skills
+        """Check for updates"""
+        # Get all Skills
         skills = SkillDiscovery.discover_all()
 
         if not skills:
-            self.show_warning("提示", "未发现任何 Skills")
+            self.show_warning("Prompt", "No Skills found")
             return
 
-        # 显示进度对话框
-        progress = ProgressDialog("正在检查更新...", self)
+        # Show progress dialog
+        progress = ProgressDialog("Checking for updates...", self)
         progress.show()
         QApplication.processEvents()
 
         try:
-            # 检查更新
+            # Check for updates
             updates = SkillUpdater.check_updates(skills)
 
             progress.close()
 
-            # 显示更新对话框
+            # Show update dialog
             update_dialog = SkillUpdateDialog(updates, self)
             if update_dialog.exec_():
                 selected = update_dialog.get_selected_updates()
 
                 if not selected:
-                    self.show_warning("提示", "未选择任何 Skills")
+                    self.show_warning("Prompt", "No Skills selected")
                     return
 
-                # 更新选中的 Skills
+                # Update selected Skills
                 self._update_selected_skills(selected)
 
         except Exception as e:
             progress.close()
-            self.show_error("错误", f"检查更新失败: {str(e)}")
+            self.show_error("Error", f"Update check failed: {str(e)}")
 
     def _update_selected_skills(self, selected_updates: List[Dict[str, Any]]):
-        """更新选中的 Skills"""
+        """Update selected Skills"""
         total = len(selected_updates)
         success_count = 0
         failed_skills = []
 
-        # 创建进度对话框
-        progress = ProgressDialog(f"正在更新 Skills (0/{total})...", self)
+        # Create progress dialog
+        progress = ProgressDialog(f"Updating Skills (0/{total})...", self)
         progress.show()
         QApplication.processEvents()
 
@@ -19780,7 +19855,7 @@ class SkillPage(BasePage):
             skill = update["skill"]
             meta = update["meta"]
 
-            progress.setLabelText(f"正在更新 {skill.name} ({i + 1}/{total})...")
+            progress.setLabelText(f"Updating {skill.name} ({i + 1}/{total})...")
             QApplication.processEvents()
 
             success, message = SkillUpdater.update_skill(skill, meta)
@@ -19792,36 +19867,36 @@ class SkillPage(BasePage):
 
         progress.close()
 
-        # 显示结果
+        # Display results
         if success_count == total:
-            self.show_success("成功", f"成功更新 {success_count} 个 Skills")
+            self.show_success("Success", f"Successfully updated {success_count} Skills")
         elif success_count > 0:
             failed_msg = "\n".join(failed_skills)
             self.show_warning(
-                "部分成功",
-                f"成功更新 {success_count} 个，失败 {len(failed_skills)} 个\n\n失败详情:\n{failed_msg}",
+                "Partial success",
+                f"Successfully updated {success_count}, failed {len(failed_skills)}\n\nFailure details:\n{failed_msg}",
             )
         else:
             failed_msg = "\n".join(failed_skills)
-            self.show_error("失败", f"所有更新均失败\n\n详情:\n{failed_msg}")
+            self.show_error("Failed", f"All updates failed\n\nDetails:\n{failed_msg}")
 
-        # 刷新列表
+        # Refresh list
         self._refresh_skill_list()
 
 
-# ==================== 进度对话框 ====================
+# ==================== Progress Dialog ====================
 class ProgressDialog(MessageBoxBase):
-    """简单的进度对话框 - 使用 Fluent 风格"""
+    """Simple progress dialog - Fluent style"""
 
     def __init__(self, message: str, parent=None):
         super().__init__(parent)
-        self.titleLabel = SubtitleLabel("请稍候", self)
+        self.titleLabel = SubtitleLabel("Please wait", self)
 
         self.label = BodyLabel(message, self.widget)
         self.viewLayout.addWidget(self.titleLabel)
         self.viewLayout.addWidget(self.label)
 
-        # 隐藏按钮
+        # Hide button
         self.yesButton.hide()
         self.cancelButton.hide()
 
@@ -19833,9 +19908,9 @@ class ProgressDialog(MessageBoxBase):
         QApplication.processEvents()
 
 
-# ==================== Rules 页面 ====================
+# ==================== Rules Page ====================
 class RulesPage(BasePage):
-    """Rules/Instructions 管理和 AGENTS.md 编辑页面"""
+    """Rules/Instructions management and AGENTS.md editing page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("rules.title"), parent)
@@ -19844,7 +19919,7 @@ class RulesPage(BasePage):
         self._load_data()
 
     def _setup_ui(self):
-        # Instructions 配置卡片
+        # Instructions configuration card
         inst_card = self.add_card(tr("rules.instructions_config"))
         inst_layout = inst_card.layout()
         inst_layout.setSpacing(12)
@@ -19853,12 +19928,12 @@ class RulesPage(BasePage):
             BodyLabel(tr("rules.instructions_description"), inst_card)
         )
 
-        # Instructions 列表
+        # Instructions list
         self.inst_list = ListWidget(inst_card)
         self.inst_list.setMaximumHeight(120)
         inst_layout.addWidget(self.inst_list)
 
-        # 添加输入
+        # Add input
         add_layout = QHBoxLayout()
         add_layout.setSpacing(8)
         self.inst_path_edit = LineEdit(inst_card)
@@ -19878,7 +19953,7 @@ class RulesPage(BasePage):
 
         inst_layout.addLayout(add_layout)
 
-        # 快捷路径
+        # Shortcut paths
         quick_layout = QHBoxLayout()
         quick_layout.setSpacing(8)
         quick_layout.addWidget(BodyLabel(tr("rules.quick"), inst_card))
@@ -19890,18 +19965,18 @@ class RulesPage(BasePage):
         quick_layout.addStretch()
         inst_layout.addLayout(quick_layout)
 
-        # 保存按钮
+        # Save button
         save_inst_btn = PrimaryPushButton(tr("rules.save_instructions"), inst_card)
         save_inst_btn.setFixedHeight(36)
         save_inst_btn.clicked.connect(self._on_save_instructions)
         inst_layout.addWidget(save_inst_btn)
 
-        # AGENTS.md 编辑卡片
+        # AGENTS.md editing card
         agents_card = self.add_card(tr("rules.agents_md_edit"))
         agents_layout = agents_card.layout()
         agents_layout.setSpacing(12)
 
-        # 位置选择
+        # Location selection
         loc_layout = QHBoxLayout()
         loc_layout.setSpacing(12)
         loc_layout.addWidget(BodyLabel(tr("rules.edit_location"), agents_card))
@@ -19915,16 +19990,16 @@ class RulesPage(BasePage):
         loc_layout.addStretch()
         agents_layout.addLayout(loc_layout)
 
-        # 路径显示
+        # Path display
         self.path_label = CaptionLabel("", agents_card)
         agents_layout.addWidget(self.path_label)
 
-        # 编辑器
+        # Editor
         self.agents_edit = TextEdit(agents_card)
         self.agents_edit.setMinimumHeight(200)
         agents_layout.addWidget(self.agents_edit)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(8)
         save_btn = PrimaryPushButton(tr("rules.save_agents_md"), agents_card)
@@ -19947,11 +20022,11 @@ class RulesPage(BasePage):
 
         self._layout.addStretch()
 
-        # 初始加载
+        # Initial loading
         self._load_agents_md()
 
     def _load_data(self):
-        """加载 Instructions 列表"""
+        """Load Instructions list"""
         self.inst_list.clear()
         config = self.main_window.opencode_config or {}
         instructions = config.get("instructions", [])
@@ -19999,7 +20074,7 @@ class RulesPage(BasePage):
 
     def _get_agents_path(self) -> Path:
         if self.global_radio.isChecked():
-            return Path.home() / ".config" / "opencode" / tr("rules.agents_md")
+            return ConfigPaths.get_config_base_dir() / tr("rules.agents_md")
         else:
             return Path.cwd() / tr("rules.agents_md")
 
@@ -20055,9 +20130,9 @@ This is a project-specific rules file for OpenCode.
         self.agents_edit.setPlainText(template)
 
 
-# ==================== Compaction 页面 ====================
+# ==================== Compaction Page ====================
 class CompactionPage(BasePage):
-    """上下文压缩配置页面"""
+    """Context compaction configuration page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("compaction.title"), parent)
@@ -20066,7 +20141,7 @@ class CompactionPage(BasePage):
         self._load_data()
 
     def _setup_ui(self):
-        # 说明卡片
+        # Info card
         desc_card = self.add_card(tr("compaction.card_title"))
         desc_layout = desc_card.layout()
 
@@ -20077,22 +20152,22 @@ class CompactionPage(BasePage):
             )
         )
 
-        # auto 选项
+        # auto option
         self.auto_check = CheckBox(tr("compaction.auto_compress"), desc_card)
         self.auto_check.setChecked(True)
         desc_layout.addWidget(self.auto_check)
 
-        # prune 选项
+        # prune option
         self.prune_check = CheckBox(tr("compaction.prune_old_output"), desc_card)
         self.prune_check.setChecked(True)
         desc_layout.addWidget(self.prune_check)
 
-        # 保存按钮
+        # Save button
         save_btn = PrimaryPushButton(tr("compaction.save_settings"), desc_card)
         save_btn.clicked.connect(self._on_save)
         desc_layout.addWidget(save_btn)
 
-        # 配置预览卡片
+        # Config preview card
         preview_card = self.add_card(tr("compaction.preview"))
         preview_layout = preview_card.layout()
 
@@ -20103,12 +20178,12 @@ class CompactionPage(BasePage):
 
         self._layout.addStretch()
 
-        # 连接信号更新预览
+        # Connect signals to update preview
         self.auto_check.stateChanged.connect(self._update_preview)
         self.prune_check.stateChanged.connect(self._update_preview)
 
     def _load_data(self):
-        """加载 Compaction 配置"""
+        """Load Compaction configuration"""
         config = self.main_window.opencode_config or {}
         compaction = config.get("compaction", {})
 
@@ -20118,7 +20193,7 @@ class CompactionPage(BasePage):
         self._update_preview()
 
     def _update_preview(self):
-        """更新配置预览"""
+        """Update config preview"""
         import json
 
         config = {
@@ -20145,9 +20220,9 @@ class CompactionPage(BasePage):
         self.show_success(tr("common.success"), tr("compaction.settings_saved"))
 
 
-# ==================== 监控页面 ====================
+# ==================== Monitoring Page ====================
 class MonitorPage(BasePage):
-    """站点/模型可用度与延迟监控页面"""
+    """Site/model availability and latency monitoring page"""
 
     result_ready = pyqtSignal(object)
 
@@ -20155,55 +20230,55 @@ class MonitorPage(BasePage):
         super().__init__(tr("monitor.title"), parent)
         self.title_label.hide()
         self.main_window = main_window
-        # 监控数据存储: target_id -> deque[MonitorResult]
+        # Monitoring data storage: target_id -> deque[MonitorResult]
         self._history: Dict[str, Deque[MonitorResult]] = {}
-        # 监控目标列表
+        # Monitoring target list
         self._targets: List[MonitorTarget] = []
-        # 轮询定时器
+        # Polling timer
         self._poll_timer: Optional[QTimer] = None
-        # 轮询状态
+        # Polling status
         self._is_polling = False
-        # 行索引映射
+        # Row index mapping
         self._row_index: Dict[str, int] = {}
-        # 线程池
+        # Thread pool
         self._executor = ThreadPoolExecutor(max_workers=6)
-        # 轮询超时控制
+        # Polling timeout control
         self._pending_targets: Dict[str, float] = {}
         self._timeout_timer: Optional[QTimer] = None
         self._request_timeout_sec = 15
-        # 是否启用对话延迟测试 - 默认关闭，需要手动启动
+        # Enable conversation latency test - disabled by default, must be started manually
         self._chat_test_enabled = False
         self._setup_ui()
         self._load_targets()
-        # 自动启动轮询（Ping 检测始终运行，对话延迟测试由按钮控制）
+        # Auto-start polling (Ping detection always runs; conversation latency test is controlled by button)
         self._start_polling()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
         self.result_ready.connect(self._on_single_result)
 
     def _on_config_changed(self):
-        """配置变更时重新加载目标"""
+        """Reload targets on configuration change"""
         self._load_targets()
         self._refresh_ui()
 
     def _toggle_chat_test(self):
-        """切换对话延迟测试状态 - 启动/停止按钮（只控制对话延迟，不影响其他监控）"""
+        """Toggle conversation latency test state - Start/Stop button (controls only conversation latency, not other monitoring)"""
         self._chat_test_enabled = not self._chat_test_enabled
         if self._chat_test_enabled:
-            # 启动对话延迟测试
+            # Start conversation latency test
             self.monitor_toggle_btn.setText(tr("monitor.stop_monitoring"))
             self.monitor_toggle_btn.setIcon(FIF.PAUSE)
             self.monitor_toggle_btn.setToolTip(tr("monitor.stop_tooltip"))
         else:
-            # 停止对话延迟测试
+            # Stop conversation latency test
             self.monitor_toggle_btn.setText(tr("monitor.start_monitoring"))
             self.monitor_toggle_btn.setIcon(FIF.PLAY)
             self.monitor_toggle_btn.setToolTip(tr("monitor.start_tooltip"))
-        # 立即执行一次检测以反映状态变化
+        # Immediately execute one detection to reflect state change
         self._do_poll()
 
     def _stop_polling(self):
-        """停止轮询"""
+        """Stop polling"""
         if self._poll_timer:
             self._poll_timer.stop()
         if self._timeout_timer:
@@ -20212,26 +20287,26 @@ class MonitorPage(BasePage):
         self.poll_status_label.setText("")
 
     def _setup_ui(self):
-        """构建监控页面 UI"""
+        """Build monitoring page UI"""
         self._build_compact_summary()
         self._build_table()
 
     def _build_compact_summary(self):
-        """构建统计区 - 简洁卡片式设计"""
+        """Build summary section - compact card-style design"""
         wrapper = QWidget(self)
         wrapper_layout = QVBoxLayout(wrapper)
         wrapper_layout.setContentsMargins(0, 8, 0, 8)
         wrapper_layout.setSpacing(8)
 
-        # 第一行：统计卡片
+        # First row: summary cards
         stats_row = QHBoxLayout()
         stats_row.setSpacing(8)
 
-        # 保存卡片引用以便主题切换时更新
+        # Store card references for theme-switching updates
         self._stat_cards: List[QFrame] = []
         self._stat_labels: List[CaptionLabel] = []
 
-        # 统计卡片样式
+        # Summary card style
         def create_stat_card(icon, label_text, value_text, color="#58a6ff"):
             card = QFrame()
             card.setFrameShape(QFrame.StyledPanel)
@@ -20242,7 +20317,7 @@ class MonitorPage(BasePage):
             layout.setContentsMargins(8, 4, 8, 4)
             layout.setSpacing(2)
 
-            # 数值行（带图标）
+            # Value row (with icons)
             value_row = QHBoxLayout()
             value_row.setSpacing(4)
 
@@ -20256,7 +20331,7 @@ class MonitorPage(BasePage):
             value_row.addStretch()
             layout.addLayout(value_row)
 
-            # 标签
+            # Label
             label = CaptionLabel(label_text)
             label.setStyleSheet("font-size: 10px;")
             self._stat_labels.append(label)
@@ -20264,49 +20339,49 @@ class MonitorPage(BasePage):
 
             return card, value
 
-        # 可用率
+        # Availability
         card, self.availability_value = create_stat_card(
             FIF.ACCEPT, tr("monitor.availability_rate"), "—", "#3fb950"
         )
         stats_row.addWidget(card)
 
-        # 异常数
+        # Exception count
         card, self.error_count_value = create_stat_card(
             FIF.CANCEL, tr("monitor.error_count"), "0", "#f85149"
         )
         stats_row.addWidget(card)
 
-        # 对话延迟
+        # Conversation latency
         card, self.chat_latency_value = create_stat_card(
             FIF.CHAT, tr("monitor.chat_latency"), "—", "#58a6ff"
         )
         stats_row.addWidget(card)
 
-        # Ping 延迟
+        # Ping latency
         card, self.ping_latency_value = create_stat_card(
             FIF.WIFI, tr("monitor.ping"), "—", "#58a6ff"
         )
         stats_row.addWidget(card)
 
-        # 目标数
+        # Target count
         card, self.target_count_value = create_stat_card(
             FIF.TAG, tr("monitor.target_count"), "0", "#e6edf3"
         )
         stats_row.addWidget(card)
 
-        # 最近检测
+        # Last detection
         card, self.last_checked_value = create_stat_card(
             FIF.HISTORY, tr("monitor.last_checked_short"), "—", "#7d8590"
         )
         card.setFixedSize(110, 50)
         stats_row.addWidget(card)
 
-        # 应用初始主题样式
+        # Apply initial theme style
         self._apply_stat_card_theme()
 
         stats_row.addStretch()
 
-        # 按钮和状态放在统计行右侧
+        # Place buttons and status on the right side of the stats row
         self.manual_check_btn = PrimaryPushButton(
             FIF.SYNC, tr("monitor.check"), wrapper
         )
@@ -20314,7 +20389,7 @@ class MonitorPage(BasePage):
         self.manual_check_btn.clicked.connect(self._do_poll)
         stats_row.addWidget(self.manual_check_btn)
 
-        # 启动/停止按钮 - 默认显示"启动"
+        # Start/Stop button — defaults to "Start"
         self.monitor_toggle_btn = PushButton(FIF.PLAY, tr("monitor.start"), wrapper)
         self.monitor_toggle_btn.setFixedSize(80, 32)
         self.monitor_toggle_btn.setToolTip(tr("monitor.toggle_tooltip"))
@@ -20330,8 +20405,8 @@ class MonitorPage(BasePage):
         self._layout.addWidget(wrapper)
 
     def _build_table(self):
-        """构建明细表格"""
-        # 直接添加到页面，不使用卡片，保持与其他页面一致的样式
+        """Build detail table"""
+        # Add directly to page, no card wrapper, consistent with other pages
         self.detail_table = TableWidget(self)
         self.detail_table.setContentsMargins(0, 0, 0, 0)
         self.detail_table.setViewportMargins(0, 0, 0, 0)
@@ -20368,7 +20443,7 @@ class MonitorPage(BasePage):
         self._layout.addWidget(self.detail_table, 1)
 
     def _load_targets(self):
-        """从配置加载监控目标"""
+        """Load monitoring targets from config"""
         self._targets.clear()
         config = self.main_window.opencode_config or {}
         providers = config.get("provider", {})
@@ -20398,7 +20473,7 @@ class MonitorPage(BasePage):
                     model_name=model_name,
                 )
                 self._targets.append(target)
-                # 初始化历史记录
+                # Initialize history
                 if target.target_id not in self._history:
                     self._history[target.target_id] = deque(
                         maxlen=MONITOR_HISTORY_LIMIT
@@ -20407,16 +20482,16 @@ class MonitorPage(BasePage):
         self._refresh_ui()
 
     def _start_polling(self):
-        """启动轮询定时器"""
+        """Start polling timer"""
         if self._poll_timer is None:
             self._poll_timer = QTimer(self)
             self._poll_timer.timeout.connect(self._do_poll)
         self._poll_timer.start(MONITOR_POLL_INTERVAL_MS)
-        # 立即执行一次
+        # Execute once immediately
         QTimer.singleShot(200, self._do_poll)
 
     def _do_poll(self):
-        """执行一次轮询（并发请求）"""
+        """Perform one polling round (concurrent requests)"""
         if self._is_polling:
             return
         if not self._targets:
@@ -20455,7 +20530,7 @@ class MonitorPage(BasePage):
             if remaining == 0:
                 QTimer.singleShot(0, self._on_poll_done)
 
-        # 防止卡住
+        # Prevent blocking
         QTimer.singleShot(60000, self._on_poll_done)
 
         for target in self._targets:
@@ -20465,26 +20540,26 @@ class MonitorPage(BasePage):
             )
 
     def _on_poll_done(self):
-        """轮询结束"""
+        """Polling completed"""
         self._is_polling = False
         self.poll_status_label.setText("")
         self._stop_timeout_timer()
         self._refresh_summary()
 
     def _start_timeout_timer(self):
-        """启动超时检测定时器"""
+        """Start timeout detection timer"""
         if self._timeout_timer is None:
             self._timeout_timer = QTimer(self)
             self._timeout_timer.timeout.connect(self._check_pending_timeouts)
         self._timeout_timer.start(1000)
 
     def _stop_timeout_timer(self):
-        """停止超时检测定时器"""
+        """Stop timeout detection timer"""
         if self._timeout_timer is not None:
             self._timeout_timer.stop()
 
     def _check_pending_timeouts(self):
-        """检查超时的请求并标记"""
+        """Check and mark timed-out requests"""
         if not self._pending_targets:
             return
         now_ts = time.time()
@@ -20501,27 +20576,27 @@ class MonitorPage(BasePage):
                 latency_ms=None,
                 ping_ms=None,
                 checked_at=datetime.now(),
-                message="请求超时",
+                message="Request timeout",
             )
             self._on_single_result(result)
         if not self._pending_targets:
             self._on_poll_done()
 
     def _on_single_result(self, result: MonitorResult):
-        """处理单个结果并即时刷新行"""
+        """Process single result and refresh row immediately"""
         history = self._history.get(result.target_id)
         if history is not None:
             history.append(result)
         self._update_table_row(result.target_id)
 
     def _mark_all_pending(self):
-        """将所有行标记为检测中"""
+        """Mark all rows as pending detection"""
         for target in self._targets:
             self._update_table_row(target.target_id, pending=True)
 
     def _refresh_summary(self):
-        """刷新统计摘要"""
-        # 计算统计数据
+        """Refresh summary statistics"""
+        # Compute statistics
         total_availability = []
         total_chat_latency = []
         total_ping_latency = []
@@ -20544,56 +20619,56 @@ class MonitorPage(BasePage):
                 if last_checked is None or latest.checked_at > last_checked:
                     last_checked = latest.checked_at
 
-        # 可用率 - 根据数值变色
+        # Availability — color-coded by value
         if total_availability:
             avg_avail = sum(total_availability) / len(total_availability)
             self.availability_value.setText(f"{avg_avail:.1f}%")
             if avg_avail >= 90:
-                color = "#3fb950"  # 绿色
+                color = "#3fb950"  # Green
             elif avg_avail >= 70:
-                color = "#f0883e"  # 橙色
+                color = "#f0883e"  # Orange
             else:
-                color = "#f85149"  # 红色
+                color = "#f85149"  # Red
             self.availability_value.setStyleSheet(f"color: {color}; font-size: 14px;")
         else:
             self.availability_value.setText("—")
             self.availability_value.setStyleSheet("color: #7d8590; font-size: 14px;")
 
-        # 对话延迟 - 根据数值变色
+        # Chat latency — color-coded by value
         if total_chat_latency:
             avg_chat = sum(total_chat_latency) // len(total_chat_latency)
             self.chat_latency_value.setText(f"{avg_chat}ms")
             if avg_chat <= 1000:
-                color = "#3fb950"  # 绿色 <= 1s
+                color = "#3fb950"  # Green if ≤ 1s
             elif avg_chat <= 3000:
-                color = "#58a6ff"  # 蓝色 <= 3s
+                color = "#58a6ff"  # Blue <= 3s
             elif avg_chat <= 6000:
-                color = "#f0883e"  # 橙色 <= 6s
+                color = "#f0883e"  # Orange <= 6s
             else:
-                color = "#f85149"  # 红色 > 6s
+                color = "#f85149"  # Red > 6s
             self.chat_latency_value.setStyleSheet(f"color: {color}; font-size: 14px;")
         else:
             self.chat_latency_value.setText("—")
             self.chat_latency_value.setStyleSheet("color: #7d8590; font-size: 14px;")
 
-        # Ping 延迟 - 根据数值变色
+        # Ping latency - color-coded by value
         if total_ping_latency:
             avg_ping = sum(total_ping_latency) // len(total_ping_latency)
             self.ping_latency_value.setText(f"{avg_ping}ms")
             if avg_ping <= 100:
-                color = "#3fb950"  # 绿色 <= 100ms
+                color = "#3fb950"  # Green <= 100ms
             elif avg_ping <= 300:
-                color = "#58a6ff"  # 蓝色 <= 300ms
+                color = "#58a6ff"  # Blue <= 300ms
             elif avg_ping <= 500:
-                color = "#f0883e"  # 橙色 <= 500ms
+                color = "#f0883e"  # Orange <= 500ms
             else:
-                color = "#f85149"  # 红色 > 500ms
+                color = "#f85149"  # Red > 500ms
             self.ping_latency_value.setStyleSheet(f"color: {color}; font-size: 14px;")
         else:
             self.ping_latency_value.setText("—")
             self.ping_latency_value.setStyleSheet("color: #7d8590; font-size: 14px;")
 
-        # 异常数 - 根据数值变色
+        # Error count - color-coded by value
         self.error_count_value.setText(str(error_count))
         if error_count == 0:
             self.error_count_value.setStyleSheet("color: #3fb950; font-size: 14px;")
@@ -20608,41 +20683,41 @@ class MonitorPage(BasePage):
             self.last_checked_value.setText("—")
 
     def _check_target(self, target: MonitorTarget) -> MonitorResult:
-        """检查单个目标的可用性和延迟"""
+        """Check availability and latency of a single target"""
         checked_at = datetime.now()
         origin = _extract_origin(target.base_url)
 
-        # Ping 检测
+        # Ping detection
         ping_ms = _measure_ping(origin) if origin else None
 
-        # Chat 延迟检测
+        # Chat latency detection
         latency_ms: Optional[int] = None
         status = "no_config"
         message = ""
 
         if not getattr(self, "_chat_test_enabled", True):
-            # 对话测试已暂停，根据 Ping 结果判定状态
+            # Chat test paused; status determined by Ping result
             if not target.base_url:
-                message = "未配置 baseURL"
+                message = "baseURL not configured"
             elif ping_ms is not None:
                 status = "operational"
-                message = "对话测试已暂停 (Ping 正常)"
+                message = "Chat test paused (Ping OK)"
             elif origin:
                 status = "error"
-                message = "Ping 失败"
+                message = "Ping failed"
             else:
                 status = "no_config"
-                message = "未配置有效的主机"
+                message = "No valid host configured"
         elif not target.base_url:
-            message = "未配置 baseURL"
+            message = "baseURL not configured"
         elif not target.api_key:
-            message = "未配置 apiKey"
+            message = "apiKey not configured"
         else:
-            # 发送最小请求
+            # Send minimal request
             try:
                 url = _build_chat_url(target.base_url)
                 if not url:
-                    raise ValueError("baseURL 无效")
+                    raise ValueError("Invalid baseURL")
                 payload = json.dumps(
                     {
                         "model": target.model_id,
@@ -20665,16 +20740,16 @@ class MonitorPage(BasePage):
                 latency_ms = int((time.time() - start) * 1000)
                 if latency_ms <= DEGRADED_THRESHOLD_MS:
                     status = "operational"
-                    message = "正常"
+                    message = "OK"
                 else:
                     status = "degraded"
-                    message = f"延迟较高 ({latency_ms}ms)"
+                    message = f"High latency ({latency_ms}ms)"
             except urllib.error.HTTPError as e:
                 status = "failed"
-                message = "鉴权失败" if e.code in (401, 403) else f"HTTP {e.code}"
+                message = "Authentication failed" if e.code in (401, 403) else f"HTTP {e.code}"
             except urllib.error.URLError as e:
                 status = "error"
-                message = f"连接失败: {e.reason}"
+                message = f"Connection failed: {e.reason}"
             except Exception as e:
                 status = "error"
                 message = str(e)[:50]
@@ -20689,7 +20764,7 @@ class MonitorPage(BasePage):
         )
 
     def _apply_stat_card_theme(self):
-        """应用统计卡片的主题样式"""
+        """Theme style for the statistics card"""
         if isDarkTheme():
             card_style = """
                 QFrame {
@@ -20716,14 +20791,14 @@ class MonitorPage(BasePage):
             label.setStyleSheet(f"color: {label_color}; font-size: 10px;")
 
     def _refresh_ui(self):
-        """刷新所有 UI 组件"""
-        # 更新目标数
+        """Refresh all UI components"""
+        # Update target count
         self.target_count_value.setText(str(len(self._targets)))
         self._refresh_summary()
         self._update_table()
 
     def _build_history_bar(self, history: Deque[MonitorResult]) -> QWidget:
-        """构建状态历史条带"""
+        """Build history bar widget"""
         container = QWidget(self)
         layout = QHBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -20753,7 +20828,7 @@ class MonitorPage(BasePage):
         return container
 
     def _update_table(self):
-        """更新明细表格"""
+        """Update details table"""
         self.detail_table.setRowCount(0)
 
         self._row_index.clear()
@@ -20763,14 +20838,14 @@ class MonitorPage(BasePage):
             self.detail_table.insertRow(row)
             self._row_index[target.target_id] = row
 
-            # 目标名称
+            # Target name
             target_name = f"{target.provider_name}/{target.model_name}"
             self.detail_table.setItem(row, 0, QTableWidgetItem(target_name))
 
             self._fill_row_from_history(row, history)
 
     def _update_table_row(self, target_id: str, pending: bool = False):
-        """根据 target_id 更新单行"""
+        """Update single row by target_id"""
         row = self._row_index.get(target_id)
         if row is None:
             return
@@ -20783,7 +20858,7 @@ class MonitorPage(BasePage):
         history: Deque[MonitorResult],
         pending: bool = False,
     ) -> None:
-        """填充表格行"""
+        """Fill table row"""
         if pending:
             status_item = QTableWidgetItem(f"● {tr('monitor.checking')}")
             status_item.setForeground(QColor("#9AA4B2"))
@@ -20798,7 +20873,7 @@ class MonitorPage(BasePage):
 
         if history:
             latest = history[-1]
-            # 状态
+            # Status
             status_label = tr(STATUS_LABELS.get(latest.status, "monitor.status_error"))
             status_item = QTableWidgetItem(f"● {status_label}")
             status_item.setForeground(
@@ -20807,7 +20882,7 @@ class MonitorPage(BasePage):
             status_item.setToolTip(latest.message)
             self.detail_table.setItem(row, 1, status_item)
 
-            # 可用率 - 根据数值变色
+            # Availability — color-coded by value
             avail = _calc_availability(history)
             avail_item = QTableWidgetItem(f"{avail:.1f}%" if avail is not None else "—")
             if avail is not None:
@@ -20819,7 +20894,7 @@ class MonitorPage(BasePage):
                     avail_item.setForeground(QColor("#f85149"))
             self.detail_table.setItem(row, 2, avail_item)
 
-            # 对话延迟 - 根据数值变色
+            # Chat latency — color-coded by value
             chat_item = QTableWidgetItem(_format_latency(latest.latency_ms))
             if latest.latency_ms is not None:
                 if latest.latency_ms <= 1000:
@@ -20832,7 +20907,7 @@ class MonitorPage(BasePage):
                     chat_item.setForeground(QColor("#f85149"))
             self.detail_table.setItem(row, 3, chat_item)
 
-            # Ping 延迟 - 根据数值变色
+            # Ping latency - color-coded by value
             ping_item = QTableWidgetItem(_format_latency(latest.ping_ms))
             if latest.ping_ms is not None:
                 if latest.ping_ms <= 100:
@@ -20845,15 +20920,15 @@ class MonitorPage(BasePage):
                     ping_item.setForeground(QColor("#f85149"))
             self.detail_table.setItem(row, 4, ping_item)
 
-            # 最后检测
+            # Last check
             self.detail_table.setItem(
                 row, 5, QTableWidgetItem(latest.checked_at.strftime("%H:%M:%S"))
             )
 
-            # 历史条带
+            # History bar
             self.detail_table.setCellWidget(row, 6, self._build_history_bar(history))
         else:
-            # 无数据
+            # No data
             self.detail_table.setItem(row, 1, QTableWidgetItem("—"))
             self.detail_table.setItem(row, 2, QTableWidgetItem("—"))
             self.detail_table.setItem(row, 3, QTableWidgetItem("—"))
@@ -20865,7 +20940,7 @@ class MonitorPage(BasePage):
 
 
 class JsonTomlHighlighter(QSyntaxHighlighter):
-    """JSON/TOML 语法高亮"""
+    """JSON/TOML syntax highlighting"""
 
     def __init__(self, document, is_dark: bool, prefer_toml: bool = False):
         super().__init__(document)
@@ -20936,7 +21011,7 @@ class JsonTomlHighlighter(QSyntaxHighlighter):
         add_rule(r"\b[A-Za-z0-9_\-\.]+(?=\s*=)", key_fmt)
         add_rule(r"^\s*\[[^\]]+\]", section_fmt)
 
-        # 括号层级着色：通过字符前缀决定层级（上限4层）
+        # Bracket level coloring: level determined by character prefix (max 4 levels)
         for level, color in enumerate(bracket_level_colors, start=1):
             prefix = r"[^\{\}\[\]\(\)]*" * (level - 1)
             add_rule(rf"{prefix}[\{{\[\(]", self._make_format(color))
@@ -20952,7 +21027,7 @@ class JsonTomlHighlighter(QSyntaxHighlighter):
                 if start >= 0 and length > 0:
                     self.setFormat(start, length, fmt)
 
-        # 逐字符处理括号层级着色
+        # Character-by-character processing for bracket level coloring
         if not text:
             return
         depth = self.previousBlockState()
@@ -21051,9 +21126,9 @@ def apply_bracket_match_highlight(text_edit: QTextEdit, is_dark: bool) -> None:
     text_edit.setExtraSelections(selections)
 
 
-# ==================== 语法高亮器 ====================
+# ==================== Syntax Highlighter ====================
 class ConfigSyntaxHighlighter(QSyntaxHighlighter):
-    """配置文件语法高亮器 - 支持 JSON/TOML/ENV 格式"""
+    """Configuration file syntax highlighter - supports JSON/TOML/ENV formats"""
 
     def __init__(self, parent=None, language: str = "json"):
         super().__init__(parent)
@@ -21062,93 +21137,93 @@ class ConfigSyntaxHighlighter(QSyntaxHighlighter):
         self._setup_rules()
 
     def _setup_formats(self):
-        """设置高亮格式"""
-        # 检测暗色主题
+        """Set highlight formats"""
+        # Detect dark theme
         is_dark = isDarkTheme()
 
-        # 字符串格式 (绿色)
+        # String format (green)
         self.string_format = QTextCharFormat()
         self.string_format.setForeground(
             QColor("#98C379") if is_dark else QColor("#50A14F")
         )
 
-        # 数字格式 (橙色)
+        # Number format (orange)
         self.number_format = QTextCharFormat()
         self.number_format.setForeground(
             QColor("#D19A66") if is_dark else QColor("#986801")
         )
 
-        # 关键字格式 (紫色) - true/false/null
+        # Keyword format (purple) - true/false/null
         self.keyword_format = QTextCharFormat()
         self.keyword_format.setForeground(
             QColor("#C678DD") if is_dark else QColor("#A626A4")
         )
 
-        # 键名格式 (蓝色)
+        # Key name format (blue)
         self.key_format = QTextCharFormat()
         self.key_format.setForeground(
             QColor("#61AFEF") if is_dark else QColor("#4078F2")
         )
 
-        # 注释格式 (灰色)
+        # Comment format (gray)
         self.comment_format = QTextCharFormat()
         self.comment_format.setForeground(
             QColor("#5C6370") if is_dark else QColor("#A0A1A7")
         )
         self.comment_format.setFontItalic(True)
 
-        # 括号格式 (黄色)
+        # Bracket format (yellow)
         self.bracket_format = QTextCharFormat()
         self.bracket_format.setForeground(
             QColor("#E5C07B") if is_dark else QColor("#C18401")
         )
 
-        # 等号/冒号格式 (白色/黑色)
+        # Equals/colon format (white/black)
         self.operator_format = QTextCharFormat()
         self.operator_format.setForeground(
             QColor("#ABB2BF") if is_dark else QColor("#383A42")
         )
 
     def _setup_rules(self):
-        """设置高亮规则"""
+        """Set highlighting rules"""
         self.rules = []
 
         if self.language == "json":
-            # JSON 键名 "key":
+            # JSON key name "key":
             self.rules.append((r'"[^"]*"\s*:', self.key_format))
-            # JSON 字符串值
+            # JSON string value
             self.rules.append((r':\s*"[^"]*"', self.string_format))
-            # 数字
+            # Number
             self.rules.append((r"\b-?\d+\.?\d*\b", self.number_format))
-            # 关键字
+            # Keyword
             self.rules.append((r"\b(true|false|null)\b", self.keyword_format))
-            # 括号
+            # Bracket
             self.rules.append((r"[\[\]{}]", self.bracket_format))
 
         elif self.language == "toml":
-            # TOML 注释
+            # TOML comment
             self.rules.append((r"#.*$", self.comment_format))
-            # TOML 节名 [section]
+            # TOML section name [section]
             self.rules.append((r"\[[\w.]+\]", self.key_format))
-            # TOML 键名
+            # TOML key name
             self.rules.append((r"^[\w_]+\s*=", self.key_format))
-            # TOML 字符串
+            # TOML string
             self.rules.append((r'"[^"]*"', self.string_format))
-            # 数字
+            # Number
             self.rules.append((r"\b-?\d+\.?\d*\b", self.number_format))
-            # 关键字
+            # Keyword
             self.rules.append((r"\b(true|false)\b", self.keyword_format))
 
         elif self.language == "env":
-            # ENV 注释
+            # ENV comment
             self.rules.append((r"#.*$", self.comment_format))
-            # ENV 键名
+            # ENV key name
             self.rules.append((r"^[A-Z_][A-Z0-9_]*(?==)", self.key_format))
-            # ENV 值
+            # ENV value
             self.rules.append((r"=.*$", self.string_format))
 
     def highlightBlock(self, text: str):
-        """高亮文本块"""
+        """Highlight text block"""
         for pattern, fmt in self.rules:
             for match in re.finditer(pattern, text, re.MULTILINE):
                 start = match.start()
@@ -21156,9 +21231,9 @@ class ConfigSyntaxHighlighter(QSyntaxHighlighter):
                 self.setFormat(start, length, fmt)
 
 
-# ==================== CLI 导出页面 ====================
+# ==================== CLI Export Page ====================
 class CLIExportPage(BasePage):
-    """CLI 工具导出页面 - 将 OpenCode 配置导出到 Claude Code、Codex CLI、Gemini CLI"""
+    """CLI Tool Export Page - Export OpenCode configuration to Claude Code, Codex CLI, Gemini CLI"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("cli_export.title"), parent)
@@ -21166,7 +21241,7 @@ class CLIExportPage(BasePage):
         self.export_manager = CLIExportManager()
         self._selected_provider = None
         self._selected_provider_name = None
-        # Claude 有 4 个模型字段
+        # Claude has 4 model fields
         self._claude_models = {
             "main": "",  # ANTHROPIC_MODEL
             "haiku": "",  # ANTHROPIC_DEFAULT_HAIKU_MODEL
@@ -21174,29 +21249,29 @@ class CLIExportPage(BasePage):
             "opus": "",  # ANTHROPIC_DEFAULT_OPUS_MODEL
         }
         self._selected_models = {"claude": "", "codex": "", "gemini": ""}
-        self._cli_status = {}  # 缓存 CLI 状态
+        self._cli_status = {}  # Cache CLI status
         self._use_common_config = {"codex": False, "gemini": False}
         self._common_config_snippets = {"codex": "", "gemini": ""}
-        self._highlighters = {}  # 语法高亮器缓存
+        self._highlighters = {}  # Syntax highlighter cache
         self._setup_ui_v2()
-        # 延迟刷新 CLI 状态，避免在初始化时阻塞
+        # Delayed CLI status refresh to avoid blocking during initialization
         QTimer.singleShot(100, self._refresh_cli_status)
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新页面"""
+        """Refresh page on config change"""
         self._refresh_providers()
         self._refresh_cli_status()
         self._update_preview()
 
     def _setup_ui_v2(self):
-        """设置 UI 布局 - 紧凑标签页设计"""
-        # ===== 顶部区域：标题 + Provider 选择 + CLI 状态 =====
+        """Set up UI layout - compact tab design"""
+        # ===== Top Section: Title + Provider Selection + CLI Status =====
         top_card = self.add_card("")
         top_layout = top_card.layout()
 
-        # 介绍文字
+        # Intro text
         intro_label = CaptionLabel(
             tr("cli_export.description"),
             top_card,
@@ -21204,7 +21279,7 @@ class CLIExportPage(BasePage):
         intro_label.setStyleSheet("color: #888; margin-bottom: 4px;")
         top_layout.addWidget(intro_label)
 
-        # Provider 选择行 + CLI 状态
+        # Provider selection row + CLI status
         provider_row = QHBoxLayout()
         provider_row.setSpacing(12)
 
@@ -21217,7 +21292,7 @@ class CLIExportPage(BasePage):
         self.provider_combo.currentTextChanged.connect(self._on_provider_changed)
         provider_row.addWidget(self.provider_combo)
 
-        # 配置状态
+        # Configuration status
         self.config_status_label = BodyLabel("", top_card)
         provider_row.addWidget(self.config_status_label)
 
@@ -21229,7 +21304,7 @@ class CLIExportPage(BasePage):
 
         provider_row.addStretch()
 
-        # CLI 状态标签 (紧凑显示)
+        # CLI status label (compact display)
         cli_label = CaptionLabel("CLI:", top_card)
         provider_row.addWidget(cli_label)
 
@@ -21258,11 +21333,11 @@ class CLIExportPage(BasePage):
 
         top_layout.addLayout(provider_row)
 
-        # ===== 主标签页：按 CLI 工具分组 =====
+        # ===== Main Tab: Grouped by CLI Tool =====
         main_card = self.add_card("")
         main_layout = main_card.layout()
 
-        # 主标签页切换
+        # Main tab switch
         self.main_pivot = Pivot(main_card)
         self.main_pivot.addItem(
             routeKey="claude", text=tr("cli_export.tab_claude_code")
@@ -21273,24 +21348,24 @@ class CLIExportPage(BasePage):
         self.main_pivot.currentItemChanged.connect(self._on_main_tab_changed)
         main_layout.addWidget(self.main_pivot)
 
-        # 堆叠窗口
+        # Stacked widget
         self.main_stack = QStackedWidget(main_card)
 
-        # Claude 页面
+        # Claude tab
         self.claude_tab = self._create_claude_tab_widget(main_card)
         self.main_stack.addWidget(self.claude_tab)
 
-        # Codex 页面
+        # Codex tab
         self.codex_tab = self._create_codex_tab_widget(main_card)
         self.main_stack.addWidget(self.codex_tab)
 
-        # Gemini 页面
+        # Gemini tab
         self.gemini_tab = self._create_gemini_tab_widget(main_card)
         self.main_stack.addWidget(self.gemini_tab)
 
         main_layout.addWidget(self.main_stack, 1)
 
-        # ===== 底部操作栏 =====
+        # ===== Bottom Action Bar =====
         bottom_row = QHBoxLayout()
         bottom_row.setSpacing(12)
 
@@ -21321,17 +21396,17 @@ class CLIExportPage(BasePage):
 
         main_layout.addLayout(bottom_row)
 
-        # 初始化数据
+        # Initialize data
         self._refresh_providers()
 
     def _create_claude_tab_widget(self, parent) -> QWidget:
-        """创建 Claude Code 标签页"""
+        """Create Claude Code tab page"""
         widget = QWidget(parent)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 模型配置区域 (紧凑)
+        # Model Configuration Area (Compact)
         model_frame = QFrame(widget)
         model_frame.setStyleSheet(
             "QFrame { background: rgba(128,128,128,0.05); border: 1px solid rgba(128,128,128,0.1); border-radius: 6px; }"
@@ -21343,7 +21418,7 @@ class CLIExportPage(BasePage):
         model_title = StrongBodyLabel(tr("cli_export.export_config_title"), model_frame)
         model_layout.addWidget(model_title)
 
-        # Base URL 行
+        # Base URL Row
         url_row = QHBoxLayout()
         url_row.setSpacing(8)
         url_row.addWidget(CaptionLabel(tr("cli_export.base_url") + ":", model_frame))
@@ -21356,7 +21431,7 @@ class CLIExportPage(BasePage):
         url_row.addWidget(self.claude_base_url_edit, 1)
         model_layout.addLayout(url_row)
 
-        # 可编辑下拉框样式
+        # Editable Combobox Style
         editable_combo_style = """
             QComboBox {
                 background-color: rgba(128, 128, 128, 0.1);
@@ -21391,7 +21466,7 @@ class CLIExportPage(BasePage):
             }
         """
 
-        # 2x2 网格 - 模型选择 (使用原生 QComboBox 支持编辑)
+        # 2x2 Grid - Model Selection (Using Native QComboBox with Edit Support)
         grid = QGridLayout()
         grid.setSpacing(8)
 
@@ -21446,7 +21521,7 @@ class CLIExportPage(BasePage):
 
         layout.addWidget(model_frame)
 
-        # 配置预览
+        # Configuration Preview
         preview_frame = QFrame(widget)
         preview_frame.setStyleSheet(
             "QFrame { background: rgba(128,128,128,0.05); border: 1px solid rgba(128,128,128,0.1); border-radius: 6px; }"
@@ -21488,13 +21563,13 @@ class CLIExportPage(BasePage):
         return widget
 
     def _create_codex_tab_widget(self, parent) -> QWidget:
-        """创建 Codex CLI 标签页"""
+        """Create Codex CLI Tab"""
         widget = QWidget(parent)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 模型配置
+        # Model Configuration
         model_frame = QFrame(widget)
         model_frame.setStyleSheet(
             "QFrame { background: rgba(128,128,128,0.05); border: 1px solid rgba(128,128,128,0.1); border-radius: 6px; }"
@@ -21506,7 +21581,7 @@ class CLIExportPage(BasePage):
         model_title = StrongBodyLabel(tr("cli_export.export_config_title"), model_frame)
         model_layout.addWidget(model_title)
 
-        # Base URL 行
+        # Base URL Row
         url_row = QHBoxLayout()
         url_row.setSpacing(8)
         url_row.addWidget(CaptionLabel(tr("cli_export.base_url") + ":", model_frame))
@@ -21519,7 +21594,7 @@ class CLIExportPage(BasePage):
         url_row.addWidget(self.codex_base_url_edit, 1)
         model_layout.addLayout(url_row)
 
-        # 可编辑下拉框样式
+        # Editable Combobox Style
         editable_combo_style = """
             QComboBox {
                 background-color: rgba(128, 128, 128, 0.1);
@@ -21554,7 +21629,7 @@ class CLIExportPage(BasePage):
             }
         """
 
-        # 模型选择行
+        # Model Selection Row
         model_row = QHBoxLayout()
         model_row.setSpacing(12)
 
@@ -21589,7 +21664,7 @@ class CLIExportPage(BasePage):
         model_layout.addLayout(model_row)
         layout.addWidget(model_frame)
 
-        # 配置预览 (双文件)
+        # Configuration Preview (Dual Files)
         preview_frame = QFrame(widget)
         preview_frame.setStyleSheet(
             "QFrame { background: rgba(128,128,128,0.05); border: 1px solid rgba(128,128,128,0.1); border-radius: 6px; }"
@@ -21616,7 +21691,7 @@ class CLIExportPage(BasePage):
 
         preview_layout.addLayout(header)
 
-        # 子标签页
+        # Sub-tabs
         self.codex_sub_pivot = Pivot(preview_frame)
         self.codex_sub_pivot.addItem(routeKey="auth", text="auth.json")
         self.codex_sub_pivot.addItem(routeKey="config", text="config.toml")
@@ -21655,13 +21730,13 @@ class CLIExportPage(BasePage):
         return widget
 
     def _create_gemini_tab_widget(self, parent) -> QWidget:
-        """创建 Gemini CLI 标签页"""
+        """Create Gemini CLI Tab"""
         widget = QWidget(parent)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 模型配置
+        # Model Configuration
         model_frame = QFrame(widget)
         model_frame.setStyleSheet(
             "QFrame { background: rgba(128,128,128,0.05); border: 1px solid rgba(128,128,128,0.1); border-radius: 6px; }"
@@ -21673,7 +21748,7 @@ class CLIExportPage(BasePage):
         model_title = StrongBodyLabel(tr("cli_export.export_config_title"), model_frame)
         model_layout.addWidget(model_title)
 
-        # Base URL 行
+        # Base URL Row
         url_row = QHBoxLayout()
         url_row.setSpacing(8)
         url_row.addWidget(CaptionLabel(tr("cli_export.base_url") + ":", model_frame))
@@ -21686,7 +21761,7 @@ class CLIExportPage(BasePage):
         url_row.addWidget(self.gemini_base_url_edit, 1)
         model_layout.addLayout(url_row)
 
-        # 可编辑下拉框样式
+        # Editable Combobox Style
         editable_combo_style = """
             QComboBox {
                 background-color: rgba(128, 128, 128, 0.1);
@@ -21721,7 +21796,7 @@ class CLIExportPage(BasePage):
             }
         """
 
-        # 模型选择行
+        # Model Selection Row
         model_row = QHBoxLayout()
         model_row.setSpacing(12)
 
@@ -21756,7 +21831,7 @@ class CLIExportPage(BasePage):
         model_layout.addLayout(model_row)
         layout.addWidget(model_frame)
 
-        # 配置预览 (双文件)
+        # Configuration Preview (Dual Files)
         preview_frame = QFrame(widget)
         preview_frame.setStyleSheet(
             "QFrame { background: rgba(128,128,128,0.05); border: 1px solid rgba(128,128,128,0.1); border-radius: 6px; }"
@@ -21783,7 +21858,7 @@ class CLIExportPage(BasePage):
 
         preview_layout.addLayout(header)
 
-        # 子标签页
+        # Sub-tabs
         self.gemini_sub_pivot = Pivot(preview_frame)
         self.gemini_sub_pivot.addItem(routeKey="env", text=".env")
         self.gemini_sub_pivot.addItem(routeKey="settings", text="settings.json")
@@ -21822,13 +21897,13 @@ class CLIExportPage(BasePage):
         return widget
 
     def _on_main_tab_changed(self, route_key: str):
-        """主标签页切换"""
+        """Main Tab Switch"""
         tab_index = {"claude": 0, "codex": 1, "gemini": 2}.get(route_key, 0)
         self.main_stack.setCurrentIndex(tab_index)
         self._update_preview()
 
     def _format_preview_for(self, cli_type: str):
-        """格式化指定 CLI 的预览"""
+        """Format Preview for Specified CLI"""
         if cli_type == "claude":
             text = self.claude_preview_text.toPlainText()
             try:
@@ -21858,7 +21933,7 @@ class CLIExportPage(BasePage):
                 pass
 
     def _refresh_providers(self):
-        """刷新 Provider 列表"""
+        """Refresh Provider List"""
         self.provider_combo.clear()
         config = getattr(self.main_window, "opencode_config", {})
         if not isinstance(config, dict):
@@ -21874,13 +21949,13 @@ class CLIExportPage(BasePage):
         for name in providers.keys():
             self.provider_combo.addItem(name)
 
-        # 选择第一个
+        # Select First
         if self.provider_combo.count() > 0:
             self.provider_combo.setCurrentIndex(0)
 
     def _on_provider_changed(self, provider_name: str):
-        """Provider 选择变更"""
-        # 某些信号场景可能传入非字符串参数，统一做兼容转换
+        """Provider Selection Changed"""
+        # Some signal scenarios may pass non-string arguments; unify compatibility conversion
         if provider_name is None:
             provider_name = ""
         if not isinstance(provider_name, str):
@@ -21891,17 +21966,17 @@ class CLIExportPage(BasePage):
             self._selected_provider_name = None
             self._update_config_status(None)
             self._update_models([])
-            # 清空 base_url 输入框
+            # Clear Base URL Input Field
             self.claude_base_url_edit.setText("")
             self.codex_base_url_edit.setText("")
             self.gemini_base_url_edit.setText("")
             return
 
-        # 显示检测中状态
+        # Show Detecting Status
         self.config_status_label.setText(tr("cli_export.detecting_config"))
         self.config_status_label.setStyleSheet("color: #FFA726; font-weight: bold;")
         self.fix_config_btn.setVisible(False)
-        # 移除 processEvents 调用，避免阻塞
+        # Remove processEvents call to avoid blocking
         # QApplication.processEvents()
 
         config = getattr(self.main_window, "opencode_config", {})
@@ -21916,7 +21991,7 @@ class CLIExportPage(BasePage):
         self._selected_provider = provider
         self._selected_provider_name = provider_name
 
-        # 更新 base_url 输入框 - 从 Provider 配置获取
+        # Update Base URL Input Field — Retrieved from Provider Configuration
         options = provider.get("options", {})
         if not isinstance(options, dict):
             options = {}
@@ -21929,10 +22004,10 @@ class CLIExportPage(BasePage):
         self.codex_base_url_edit.setText(base_url)
         self.gemini_base_url_edit.setText(base_url)
 
-        # 延迟更新配置状态（模拟检测过程）
+        # Delayed Configuration Status Update (Simulate Detection Process)
         QTimer.singleShot(300, lambda: self._update_config_status(provider))
 
-        # 更新 Model 列表 - 从 provider.models 中获取
+        # Update Model List — Retrieved from provider.models
         models = provider.get("models", {})
         if not isinstance(models, dict):
             models = {}
@@ -21949,14 +22024,14 @@ class CLIExportPage(BasePage):
         self._update_preview()
 
     def _update_config_status(self, provider: Optional[Dict]):
-        """更新配置完整性状态"""
+        """Update Configuration Completeness Status"""
         if provider is None:
             self.config_status_label.setText("")
             self.config_status_label.setStyleSheet("")
             self.fix_config_btn.setVisible(False)
             return
 
-        # 验证 Provider 配置
+        # Validate Provider configuration
         result = self.export_manager.validate_provider(provider)
 
         if result.valid:
@@ -21970,8 +22045,8 @@ class CLIExportPage(BasePage):
             self.fix_config_btn.setVisible(True)
 
     def _update_models(self, model_list: List[Tuple[str, str]]):
-        """更新所有 Model 下拉框"""
-        # 更新 Claude 的 4 个模型下拉框
+        """Update all Model combo boxes"""
+        # Update the 4 Claude model combo boxes
         for combo in [
             self.claude_main_model_combo,
             self.claude_haiku_combo,
@@ -21984,7 +22059,7 @@ class CLIExportPage(BasePage):
                 display_text = model_name if model_name != model_id else model_id
                 combo.addItem(display_text, model_id)
 
-        # 更新 Codex 和 Gemini 的模型下拉框
+        # Update Codex and Gemini model combo boxes
         for combo in [self.codex_model_combo, self.gemini_model_combo]:
             combo.clear()
             if not model_list:
@@ -21994,25 +22069,25 @@ class CLIExportPage(BasePage):
                     display_text = model_name if model_name != model_id else model_id
                     combo.addItem(display_text, model_id)
 
-        # 设置默认选择
+        # Set default selection
         if self.codex_model_combo.count() > 0:
             self.codex_model_combo.setCurrentIndex(0)
         if self.gemini_model_combo.count() > 0:
             self.gemini_model_combo.setCurrentIndex(0)
 
     def _on_claude_model_changed(self, field: str, text: str):
-        """Claude 模型选择变更 - 支持自定义输入"""
-        # 直接更新预览，使用 ComboBox 的当前文本
+        """Claude model selection changed - supports custom input"""
+        # Directly update preview using the current text of the ComboBox
         self._update_preview()
 
     def _on_model_changed(self, cli_type: str, text: str):
-        """Codex/Gemini Model 选择变更 - 支持自定义输入"""
-        # 直接更新预览，使用 ComboBox 的当前文本
+        """Codex/Gemini model selection changed - supports custom input"""
+        # Directly update preview using the current text of the ComboBox
         self._update_preview()
 
     def _refresh_cli_status(self):
-        """刷新 CLI 工具检测状态"""
-        # 先显示检测中状态
+        """Refresh CLI tool detection status"""
+        # First show the detecting status
         for cli_type, chip in [
             ("claude", self.claude_chip),
             ("codex", self.codex_chip),
@@ -22023,10 +22098,10 @@ class CLIExportPage(BasePage):
                 "padding: 2px 6px; border-radius: 8px; background: rgba(255,167,38,0.3); font-size: 11px; color: #FFA726;"
             )
 
-        # 执行检测
+        # Perform detection
         self._cli_status = self.export_manager.detect_cli_tools()
 
-        # 更新状态显示
+        # Update status display
         chip_map = {
             "claude": self.claude_chip,
             "codex": self.codex_chip,
@@ -22046,18 +22121,18 @@ class CLIExportPage(BasePage):
                         "padding: 2px 6px; border-radius: 8px; background: rgba(158,158,158,0.3); font-size: 11px; color: #9E9E9E;"
                     )
 
-        # 更新备份信息
+        # Update backup information
         self._update_backup_info()
 
     def _update_backup_info(self):
-        """更新备份信息显示"""
+        """Update backup information display"""
         all_backups = []
         for cli_type in ["claude", "codex", "gemini"]:
             backups = self.export_manager.backup_manager.list_backups(cli_type)
             all_backups.extend(backups)
 
         if all_backups:
-            # 按时间排序，取最新的
+            # Sort by time and keep only the latest
             all_backups.sort(key=lambda x: x.created_at, reverse=True)
             latest = all_backups[0]
             time_str = latest.created_at.strftime("%Y-%m-%d %H:%M:%S")
@@ -22072,11 +22147,11 @@ class CLIExportPage(BasePage):
             self.backup_info_label.setText(tr("cli_export.latest_backup_none"))
 
     def _update_preview(self):
-        """更新配置预览"""
+        """Update config preview"""
         if self._selected_provider is None or not isinstance(
             self._selected_provider, dict
         ):
-            # 清空所有预览
+            # Clear all previews
             self.claude_preview_text.setPlainText(
                 tr("cli_export.select_provider_first")
             )
@@ -22091,7 +22166,7 @@ class CLIExportPage(BasePage):
         try:
             generator = self.export_manager.config_generator
 
-            # 创建临时 provider 副本，使用用户输入的 base_url
+            # Create a temporary provider copy using the user-provided base_url
             claude_provider = dict(self._selected_provider)
             claude_base_url = self.claude_base_url_edit.text().strip()
             if claude_base_url:
@@ -22107,8 +22182,8 @@ class CLIExportPage(BasePage):
             if gemini_base_url:
                 gemini_provider["baseURL"] = gemini_base_url
 
-            # 获取用户输入的模型（支持自定义输入）
-            # 如果是tr("cli_export.leave_empty")则视为空字符串
+            # Get user-provided model (supports custom input)
+            # If tr("cli_export.leave_empty"), treat as empty string
             DEFAULT_PLACEHOLDER = tr("cli_export.leave_empty")
             claude_main_model = self.claude_main_model_combo.currentText().strip()
             if claude_main_model == DEFAULT_PLACEHOLDER:
@@ -22123,11 +22198,11 @@ class CLIExportPage(BasePage):
             if claude_opus_model == DEFAULT_PLACEHOLDER:
                 claude_opus_model = ""
 
-            # 更新 Claude 预览
+            # Update Claude preview
             claude_config = generator.generate_claude_config(
                 claude_provider, claude_main_model if claude_main_model else None
             )
-            # 添加额外的模型映射（仅当有值时才添加）
+            # Add additional model mappings (only if values exist)
             if claude_haiku_model:
                 claude_config["env"]["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = (
                     claude_haiku_model
@@ -22142,10 +22217,10 @@ class CLIExportPage(BasePage):
             claude_preview = json.dumps(claude_config, indent=2, ensure_ascii=False)
             self.claude_preview_text.setPlainText(claude_preview)
 
-            # 获取 Codex 模型（支持自定义输入）
+            # Get Codex model (supports custom input)
             codex_model = self.codex_model_combo.currentText().strip()
 
-            # 更新 Codex 预览
+            # Update Codex preview
             auth = generator.generate_codex_auth(codex_provider)
             config_toml = generator.generate_codex_config(codex_provider, codex_model)
             self.codex_auth_text.setPlainText(
@@ -22153,10 +22228,10 @@ class CLIExportPage(BasePage):
             )
             self.codex_config_text.setPlainText(config_toml)
 
-            # 获取 Gemini 模型（支持自定义输入）
+            # Get Gemini model (supports custom input)
             gemini_model = self.gemini_model_combo.currentText().strip()
 
-            # 更新 Gemini 预览
+            # Update Gemini Preview
             env_map = generator.generate_gemini_env(gemini_provider, gemini_model)
             settings = generator.generate_gemini_settings()
             env_content = "\n".join(f"{k}={v}" for k, v in env_map.items())
@@ -22174,11 +22249,11 @@ class CLIExportPage(BasePage):
             self.gemini_settings_text.setPlainText(error_msg)
 
     def _on_common_config_toggle(self, cli_type: str, checked: bool):
-        """通用配置开关切换"""
+        """Toggle Common Configuration Switch"""
         self._use_common_config[cli_type] = checked
 
     def _edit_common_config(self, cli_type: str):
-        """编辑通用配置"""
+        """Edit Common Configuration"""
         dialog = CommonConfigEditDialog(
             cli_type, self._common_config_snippets.get(cli_type, ""), self
         )
@@ -22192,14 +22267,14 @@ class CLIExportPage(BasePage):
             )
 
     def _on_single_export(self, cli_type: str):
-        """单个 CLI 工具导出"""
+        """Export Single CLI Tool"""
         if self._selected_provider is None:
             self.show_error(
                 tr("cli_export.export_failed"), tr("cli_export.select_provider_first")
             )
             return
 
-        # 验证配置
+        # Validate Configuration
         result = self.export_manager.validate_provider(self._selected_provider)
         if not result.valid:
             self.show_error(
@@ -22207,7 +22282,7 @@ class CLIExportPage(BasePage):
             )
             return
 
-        # 创建临时 provider 副本，使用用户输入的 base_url
+        # Create a temporary provider copy using the user-provided base_url
         export_provider = dict(self._selected_provider)
 
         if cli_type == "claude":
@@ -22259,7 +22334,7 @@ class CLIExportPage(BasePage):
                     tr("cli_export.export_failed"),
                     export_result.error_message or tr("cli_export.unknown_error"),
                 )
-                # 尝试恢复备份
+                # Attempt to Restore Backup
                 if export_result.backup_path:
                     self.export_manager.backup_manager.restore_backup(
                         export_result.backup_path, cli_type
@@ -22268,17 +22343,17 @@ class CLIExportPage(BasePage):
                         tr("cli_export.restored"), tr("cli_export.auto_restored")
                     )
         except Exception as e:
-            self.show_error("导出失败", str(e))
+            self.show_error("Export Failed", str(e))
 
     def _on_batch_export(self):
-        """批量导出"""
+        """Batch Export"""
         if self._selected_provider is None:
             self.show_error(
                 tr("cli_export.export_failed"), tr("cli_export.select_provider_first")
             )
             return
 
-        # 验证配置
+        # Validate Configuration
         result = self.export_manager.validate_provider(self._selected_provider)
         if not result.valid:
             self.show_error(
@@ -22286,7 +22361,7 @@ class CLIExportPage(BasePage):
             )
             return
 
-        # 获取已安装的 CLI 工具
+        # Get Installed CLI Tools
         cli_status = self.export_manager.detect_cli_tools()
         targets = [
             cli_type for cli_type, status in cli_status.items() if status.installed
@@ -22298,15 +22373,15 @@ class CLIExportPage(BasePage):
             )
             return
 
-        # 为每个 CLI 工具创建带有用户输入 base_url 的 provider 副本
-        # 并获取用户输入的模型
+        # Create provider copies for each CLI tool with user-provided base_url
+        # And obtain user-provided model names
         models = {
             "claude": self.claude_main_model_combo.currentText().strip(),
             "codex": self.codex_model_combo.currentText().strip(),
             "gemini": self.gemini_model_combo.currentText().strip(),
         }
 
-        # 执行批量导出 - 逐个导出以使用各自的 base_url
+        # Perform batch export — export each tool individually using its own base_url
         results = []
         for cli_type in targets:
             export_provider = dict(self._selected_provider)
@@ -22341,11 +22416,11 @@ class CLIExportPage(BasePage):
             except Exception as e:
                 results.append(ExportResult.fail(cli_type, str(e)))
 
-        # 统计结果
+        # Aggregate Results
         successful = sum(1 for r in results if r.success)
         failed = len(results) - successful
 
-        # 显示结果
+        # Display results
         if failed == 0:
             self.show_success(
                 tr("cli_export.batch_export_success"),
@@ -22367,12 +22442,12 @@ class CLIExportPage(BasePage):
         self._update_backup_info()
 
     def _go_to_provider_edit(self):
-        """跳转到 Provider 编辑页面"""
-        # 切换到 Provider 页面
+        """Navigate to Provider Edit Page"""
+        # Switch to Provider Page
         self.main_window.switchTo(self.main_window.provider_page)
 
     def _view_backups(self):
-        """查看备份"""
+        """View Backups"""
         backup_dir = self.export_manager.backup_manager.backup_dir
         if backup_dir.exists():
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(backup_dir)))
@@ -22382,8 +22457,8 @@ class CLIExportPage(BasePage):
             )
 
     def _restore_backup(self):
-        """恢复备份"""
-        # 显示备份选择对话框
+        """Restore Backup"""
+        # Show Backup Selection Dialog
         dialog = CLIBackupRestoreDialog(self.export_manager.backup_manager, self)
         if dialog.exec_() == QDialog.Accepted:
             self.show_success(
@@ -22393,12 +22468,12 @@ class CLIExportPage(BasePage):
 
 
 class CLIBackupRestoreDialog(QDialog):
-    """CLI 备份恢复对话框"""
+    """CLI Backup Restore Dialog"""
 
     def __init__(self, backup_manager: CLIBackupManager, parent=None):
         super().__init__(parent)
         self.backup_manager = backup_manager
-        self.setWindowTitle("恢复备份")
+        self.setWindowTitle("Restore Backup")
         self.setMinimumSize(500, 400)
         self._setup_ui()
         self._load_backups()
@@ -22407,10 +22482,10 @@ class CLIBackupRestoreDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 说明
+        # Description
         layout.addWidget(BodyLabel(tr("backup.select_backup")))
 
-        # 备份列表
+        # Backup List
         self.backup_table = TableWidget(self)
         self.backup_table.setColumnCount(3)
         self.backup_table.setHorizontalHeaderLabels(
@@ -22427,7 +22502,7 @@ class CLIBackupRestoreDialog(QDialog):
         self.backup_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         layout.addWidget(self.backup_table)
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -22442,13 +22517,13 @@ class CLIBackupRestoreDialog(QDialog):
         layout.addLayout(btn_layout)
 
     def _load_backups(self):
-        """加载备份列表"""
+        """Load Backup List"""
         all_backups = []
         for cli_type in ["claude", "codex", "gemini"]:
             backups = self.backup_manager.list_backups(cli_type)
             all_backups.extend(backups)
 
-        # 按时间排序
+        # Sort by Time
         all_backups.sort(key=lambda x: x.created_at, reverse=True)
 
         self.backup_table.setRowCount(len(all_backups))
@@ -22464,7 +22539,7 @@ class CLIBackupRestoreDialog(QDialog):
             self.backup_table.setItem(row, 2, QTableWidgetItem(", ".join(backup.files)))
 
     def _on_restore(self):
-        """执行恢复"""
+        """Restore execution"""
         selected = self.backup_table.selectedItems()
         if not selected:
             return
@@ -22477,19 +22552,19 @@ class CLIBackupRestoreDialog(QDialog):
             if success:
                 self.accept()
             else:
-                InfoBar.error(title="恢复失败", content="无法恢复备份", parent=self)
+                InfoBar.error(title="Restore failed", content="Unable to restore backup", parent=self)
         except Exception as e:
-            InfoBar.error(title="恢复失败", content=str(e), parent=self)
+            InfoBar.error(title="Restore failed", content=str(e), parent=self)
 
 
 class CommonConfigEditDialog(QDialog):
-    """通用配置编辑对话框"""
+    """General configuration edit dialog"""
 
     def __init__(self, cli_type: str, initial_config: str = "", parent=None):
         super().__init__(parent)
         self.cli_type = cli_type
         self.initial_config = initial_config
-        self.setWindowTitle(f"编辑 {cli_type.upper()} 通用配置")
+        self.setWindowTitle(f"Edit {cli_type.upper()} General Configuration")
         self.setMinimumSize(600, 450)
         self._setup_ui()
 
@@ -22497,12 +22572,12 @@ class CommonConfigEditDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 说明
+        # Description
         if self.cli_type == "codex":
             hint_text = (
-                "编辑 Codex 通用配置 (TOML 格式)，这些配置会合并到 config.toml 中"
+                "Edit Codex general configuration (TOML format); these settings will be merged into config.toml"
             )
-            placeholder = """# 示例通用配置
+            placeholder = """# Example general configuration
 model_reasoning_effort = "high"
 disable_response_storage = true
 
@@ -22511,15 +22586,15 @@ persistence = true
 max_entries = 1000"""
             language = "toml"
         else:  # gemini
-            hint_text = "编辑 Gemini 通用配置 (ENV 格式)，这些配置会合并到 .env 文件中"
-            placeholder = """# 示例通用配置
+            hint_text = "Edit Gemini general configuration (ENV format); these settings will be merged into .env file"
+            placeholder = """# Example general configuration
 GEMINI_TIMEOUT=30000
 GEMINI_MAX_RETRIES=3"""
             language = "env"
 
         layout.addWidget(BodyLabel(hint_text))
 
-        # 配置编辑器
+        # Configuration editor
         self.config_edit = PlainTextEdit(self)
         self.config_edit.setPlainText(self.initial_config or placeholder)
         self.config_edit.setMinimumHeight(300)
@@ -22536,12 +22611,12 @@ GEMINI_MAX_RETRIES=3"""
         """)
         layout.addWidget(self.config_edit)
 
-        # 添加语法高亮
+        # Add syntax highlighting
         self._highlighter = ConfigSyntaxHighlighter(
             self.config_edit.document(), language
         )
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
@@ -22556,13 +22631,13 @@ GEMINI_MAX_RETRIES=3"""
         layout.addLayout(btn_layout)
 
     def get_config(self) -> str:
-        """获取编辑后的配置"""
+        """Get edited configuration"""
         return self.config_edit.toPlainText()
 
 
-# ==================== Import 页面 ====================
+# ==================== Import Page ====================
 class ImportPage(BasePage):
-    """外部配置导入页面"""
+    """External configuration import page"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(tr("import.title"), parent)
@@ -22572,21 +22647,21 @@ class ImportPage(BasePage):
         self._setup_ui()
 
     def _setup_ui(self):
-        # 检测到的配置卡片
+        # Detected configuration card
         detect_card = self.add_card(tr("cli_export.detected_configs"))
         detect_card.setStyleSheet(
             "SimpleCardWidget { background-color: transparent; border: none; }"
         )
         detect_layout = detect_card.layout()
 
-        # 刷新按钮
+        # Refresh button
         refresh_btn = PrimaryPushButton(
             FIF.SYNC, tr("cli_export.refresh_detection"), detect_card
         )
         refresh_btn.clicked.connect(self._refresh_scan)
         detect_layout.addWidget(refresh_btn)
 
-        # 手动选择文件
+        # Manually select file
         manual_layout = QHBoxLayout()
         manual_layout.addWidget(BodyLabel(tr("import.manual_select"), detect_card))
         self.manual_source_combo = ComboBox(detect_card)
@@ -22607,19 +22682,19 @@ class ImportPage(BasePage):
         manual_layout.addStretch()
         detect_layout.addLayout(manual_layout)
 
-        # 配置列表
+        # Configuration list
         self.config_table = TableWidget(detect_card)
         self.config_table.setColumnCount(3)
         self.config_table.setHorizontalHeaderLabels(
             [tr("import.source"), tr("import.config_path"), tr("import.status")]
         )
-        # 设置列宽：第一列25字符，第三列15字符，第二列自动填充
+        # Set column widths: first column 25 chars, third column 15 chars, second column auto-fill
         header = self.config_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.setSectionResizeMode(1, QHeaderView.Stretch)
         header.setSectionResizeMode(2, QHeaderView.Fixed)
-        self.config_table.setColumnWidth(0, 180)  # 约25字符
-        self.config_table.setColumnWidth(2, 100)  # 约15字符
+        self.config_table.setColumnWidth(0, 180)  # Approximately 25 characters
+        self.config_table.setColumnWidth(2, 100)  # Approximately 15 characters
         self.config_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.config_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.config_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -22628,7 +22703,7 @@ class ImportPage(BasePage):
         self.config_table.setMaximumHeight(520)
         detect_layout.addWidget(self.config_table)
 
-        # 预览卡片
+        # Preview card
         preview_card = self.add_card(tr("import.preview_card_title"))
         preview_card.setStyleSheet(
             "SimpleCardWidget { background-color: transparent; border: none; }"
@@ -22639,10 +22714,10 @@ class ImportPage(BasePage):
         )
         preview_layout = preview_card.layout()
         preview_layout.addWidget(
-            BodyLabel("点击“预览转换”在弹窗中查看左右对照。", preview_card)
+            BodyLabel("Click 'Preview Conversion' to view side-by-side comparison in the popup dialog.", preview_card)
         )
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
 
         preview_btn = PushButton(tr("import.preview_convert"), preview_card)
@@ -22662,11 +22737,11 @@ class ImportPage(BasePage):
 
         self._layout.addStretch()
 
-        # 初始扫描
+        # Initial scan
         self._refresh_scan()
 
     def _refresh_scan(self):
-        """刷新扫描外部配置"""
+        """Refresh external config scan"""
         self.config_table.setRowCount(0)
         results = self.import_service.scan_external_configs()
 
@@ -22677,11 +22752,11 @@ class ImportPage(BasePage):
             path_item = QTableWidgetItem(info["path"])
             path_item.setToolTip(info["path"])
             self.config_table.setItem(row, 1, path_item)
-            status = tr("import.detected") if info["exists"] else "未找到"
+            status = tr("import.detected") if info["exists"] else "Not found"
             self.config_table.setItem(row, 2, QTableWidgetItem(status))
 
     def _select_manual_file(self):
-        """手动选择配置文件"""
+        """Manually select configuration file"""
         source = self.manual_source_combo.currentText()
         if not source:
             return
@@ -22708,7 +22783,7 @@ class ImportPage(BasePage):
         self._refresh_scan()
 
     def _on_select(self):
-        """选中配置时记录当前选择"""
+        """Record current selection when a configuration is selected"""
         row = self.config_table.currentRow()
         if row < 0:
             return
@@ -22716,7 +22791,7 @@ class ImportPage(BasePage):
         self._last_converted = None
 
     def _preview_convert(self):
-        """预览转换结果"""
+        """Preview conversion result"""
         row = self.config_table.currentRow()
         if row < 0:
             self.show_warning(tr("common.info"), tr("import.select_config_to_convert"))
@@ -22741,7 +22816,7 @@ class ImportPage(BasePage):
             self._last_converted = converted
 
             dialog = BaseDialog(self)
-            dialog.setWindowTitle("配置转换预览")
+            dialog.setWindowTitle("Config conversion preview")
             dialog.setMinimumSize(900, 520)
 
             layout = QVBoxLayout(dialog)
@@ -22751,7 +22826,7 @@ class ImportPage(BasePage):
             columns_layout.setSpacing(12)
 
             left_layout = QVBoxLayout()
-            left_layout.addWidget(SubtitleLabel("原始配置", dialog))
+            left_layout.addWidget(SubtitleLabel("Original config", dialog))
             source_edit = TextEdit(dialog)
             source_edit.setReadOnly(True)
             source_edit.setPlainText(
@@ -22791,7 +22866,7 @@ class ImportPage(BasePage):
             columns_layout.addLayout(right_layout, 1)
             layout.addLayout(columns_layout, 1)
 
-            close_btn = PrimaryPushButton("关闭", dialog)
+            close_btn = PrimaryPushButton("Close", dialog)
             close_btn.clicked.connect(dialog.accept)
             layout.addWidget(close_btn, alignment=Qt.AlignRight)
 
@@ -22802,10 +22877,10 @@ class ImportPage(BasePage):
             )
 
     def _import_selected(self):
-        """导入选中的配置"""
+        """Import selected configuration"""
         row = self.config_table.currentRow()
         if row < 0:
-            self.show_warning(tr("common.info"), "请先选择要导入的配置")
+            self.show_warning(tr("common.info"), "Please select a config to import first")
             return
 
         source = self.config_table.item(row, 0).text()
@@ -22828,7 +22903,7 @@ class ImportPage(BasePage):
             )
             return
 
-        # 打开确认映射对话框
+        # Open confirmation mapping dialog
         dialog = ImportMappingDialog(self.main_window, converted, parent=self)
         if not dialog.exec_():
             return
@@ -22842,20 +22917,20 @@ class ImportPage(BasePage):
         self._apply_import(source, confirmed)
 
     def _apply_import(self, source: str, converted: Dict[str, Any]):
-        """应用导入配置"""
-        # 确认导入
+        """Apply imported configuration"""
+        # Confirm import
         provider_count = len(converted.get("provider", {}))
         perm_count = len(converted.get("permission", {}))
 
         w = FluentMessageBox(
-            "确认导入",
-            f"将导入以下配置:\n• Provider: {provider_count} 个\n• 权限: {perm_count} 个\n\n是否继续?",
+            "Confirm import",
+            f"The following configs will be imported:\n• Provider: {provider_count}\n• Permissions: {perm_count}\n\nContinue?",
             self,
         )
         if not w.exec_():
             return
 
-        # 合并配置
+        # Merge configuration
         config = self.main_window.opencode_config
         if config is None:
             config = {}
@@ -22864,7 +22939,7 @@ class ImportPage(BasePage):
         for provider_name, provider_data in converted.get("provider", {}).items():
             if provider_name in config.get("provider", {}):
                 w2 = FluentMessageBox(
-                    "冲突", f'Provider "{provider_name}" 已存在，是否覆盖?', self
+                    "Conflict", f'Provider "{provider_name}" already exists. Overwrite?', self
                 )
                 if not w2.exec_():
                     continue
@@ -22873,7 +22948,7 @@ class ImportPage(BasePage):
         for tool, perm in converted.get("permission", {}).items():
             config.setdefault("permission", {})[tool] = perm
 
-        # 保存
+        # Save
         if self.main_window.save_opencode_config():
             self.show_success(
                 self.tr("common.success"),
@@ -22881,9 +22956,9 @@ class ImportPage(BasePage):
             )
 
     def _confirm_mapping(self):
-        """手动确认映射"""
+        """Manually confirm mapping"""
         if not self._last_converted:
-            self.show_warning(tr("common.info"), "请先预览转换结果")
+            self.show_warning(tr("common.info"), "Please preview conversion result first")
             return
         dialog = ImportMappingDialog(
             self.main_window, self._last_converted, parent=self
@@ -22896,12 +22971,12 @@ class ImportPage(BasePage):
                 self.tr("common.info"), self.tr("common.no_valid_import_config")
             )
             return
-        self._apply_import("手动确认", confirmed)
+        self._apply_import("Manual confirmation", confirmed)
 
 
-# ==================== Backup 对话框 ====================
+# ==================== Backup dialog ====================
 class ImportMappingDialog(BaseDialog):
-    """导入映射确认对话框（仅必需字段）"""
+    """Import mapping confirmation dialog (required fields only)"""
 
     def __init__(self, main_window, converted: Dict[str, Any], parent=None):
         super().__init__(parent)
@@ -22909,7 +22984,7 @@ class ImportMappingDialog(BaseDialog):
         self.converted = converted or {}
         self._confirmed: Dict[str, Any] = {}
 
-        self.setWindowTitle("确认导入映射")
+        self.setWindowTitle("Confirm import mapping")
         self.setMinimumWidth(560)
         self.setFixedHeight(520)
         self._setup_ui()
@@ -22918,7 +22993,7 @@ class ImportMappingDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
 
-        layout.addWidget(SubtitleLabel("请确认必要字段", self))
+        layout.addWidget(SubtitleLabel("Please confirm required fields", self))
 
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
@@ -22984,7 +23059,7 @@ class ImportMappingDialog(BaseDialog):
         cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(cancel_btn)
 
-        ok_btn = PrimaryPushButton("确认导入", self)
+        ok_btn = PrimaryPushButton("Confirm import", self)
         ok_btn.clicked.connect(self._on_confirm)
         btn_layout.addWidget(ok_btn)
 
@@ -23020,7 +23095,7 @@ class ImportMappingDialog(BaseDialog):
 
 
 class BackupDialog(BaseDialog):
-    """备份恢复对话框"""
+    """Backup and Restore Dialog"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
@@ -23036,7 +23111,7 @@ class BackupDialog(BaseDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 工具栏
+        # Toolbar
         toolbar = QHBoxLayout()
 
         backup_opencode_btn = PrimaryPushButton(
@@ -23065,7 +23140,7 @@ class BackupDialog(BaseDialog):
 
         layout.addLayout(toolbar)
 
-        # 备份列表
+        # Backup List
         layout.addWidget(SubtitleLabel(tr("backup.backup_list"), self))
 
         self.backup_table = TableWidget(self)
@@ -23078,22 +23153,22 @@ class BackupDialog(BaseDialog):
                 tr("backup.path"),
             ]
         )
-        # 设置列宽：配置文件固定，时间固定，标签增大，路径自适应
+        # Set column widths: config file fixed, time fixed, label expanded, path adaptive
         header = self.backup_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
-        header.resizeSection(0, 150)  # 配置文件列 120 → 150
+        header.resizeSection(0, 150)  # Config file column: 120 → 150
         header.setSectionResizeMode(1, QHeaderView.Fixed)
-        header.resizeSection(1, 160)  # 时间列 150 → 160
+        header.resizeSection(1, 160)  # Time column: 150 → 160
         header.setSectionResizeMode(2, QHeaderView.Fixed)
-        header.resizeSection(2, 120)  # 标签列 80 → 120（增大以完整显示）
-        header.setSectionResizeMode(3, QHeaderView.Stretch)  # 路径列自适应
+        header.resizeSection(2, 120)  # Label column: 80 → 120 (expanded for full display)
+        header.setSectionResizeMode(3, QHeaderView.Stretch)  # Path column: adaptive width
 
         self.backup_table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.backup_table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.backup_table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         layout.addWidget(self.backup_table)
 
-        # 操作按钮
+        # Action Buttons
         btn_layout = QHBoxLayout()
 
         restore_btn = PrimaryPushButton(tr("backup.restore_selected"), self)
@@ -23113,7 +23188,7 @@ class BackupDialog(BaseDialog):
         layout.addLayout(btn_layout)
 
     def _load_backups(self):
-        """加载备份列表"""
+        """Load Backup List"""
         self.backup_table.setRowCount(0)
         backups = self.backup_manager.list_backups()
 
@@ -23124,14 +23199,14 @@ class BackupDialog(BaseDialog):
             self.backup_table.setItem(row, 1, QTableWidgetItem(backup["timestamp"]))
             self.backup_table.setItem(row, 2, QTableWidgetItem(backup["tag"]))
 
-            # 路径列：显示完整路径，设置 tooltip
+            # Path column: display full path, set tooltip
             path_str = str(backup["path"])
             path_item = QTableWidgetItem(path_str)
-            path_item.setToolTip(path_str)  # 鼠标悬停显示完整路径
+            path_item.setToolTip(path_str)  # Show full path on mouse hover
             self.backup_table.setItem(row, 3, path_item)
 
     def _backup_opencode(self):
-        """备份 OpenCode 配置"""
+        """Backup OpenCode Configuration"""
         path = self.backup_manager.backup(
             ConfigPaths.get_opencode_config(), tag="manual"
         )
@@ -23144,7 +23219,7 @@ class BackupDialog(BaseDialog):
             InfoBar.error(tr("common.error"), tr("dialog.backup_failed"), parent=self)
 
     def _backup_ohmyopencode(self):
-        """备份 Oh My OpenCode 配置"""
+        """Backup Oh My OpenCode Configuration"""
         path = self.backup_manager.backup(
             ConfigPaths.get_ohmyopencode_config(), tag="manual"
         )
@@ -23157,13 +23232,13 @@ class BackupDialog(BaseDialog):
             InfoBar.error(tr("common.error"), tr("dialog.backup_failed"), parent=self)
 
     def _open_backup_dir(self):
-        """打开备份目录"""
+        """Open Backup Directory"""
         backup_dir = str(self.backup_manager.backup_dir)
         if backup_dir:
             QDesktopServices.openUrl(QUrl.fromLocalFile(backup_dir))
 
     def _preview_backup(self):
-        """预览选中备份内容"""
+        """Preview Selected Backup Content"""
         row = self.backup_table.currentRow()
         if row < 0:
             InfoBar.warning(
@@ -23180,11 +23255,11 @@ class BackupDialog(BaseDialog):
             with open(backup_path, "r", encoding="utf-8") as f:
                 content = f.read()
         except Exception as e:
-            InfoBar.error("错误", f"无法读取备份内容: {e}", parent=self)
+            InfoBar.error("Error", f"Failed to read backup content: {e}", parent=self)
             return
 
         dialog = BaseDialog(self)
-        dialog.setWindowTitle("备份内容预览")
+        dialog.setWindowTitle("Backup Content Preview")
         dialog.setMinimumSize(700, 500)
         layout = QVBoxLayout(dialog)
         layout.setSpacing(12)
@@ -23192,13 +23267,13 @@ class BackupDialog(BaseDialog):
         text_edit.setReadOnly(True)
         text_edit.setPlainText(content)
         layout.addWidget(text_edit)
-        close_btn = PrimaryPushButton("关闭", dialog)
+        close_btn = PrimaryPushButton("Close", dialog)
         close_btn.clicked.connect(dialog.accept)
         layout.addWidget(close_btn)
         dialog.exec_()
 
     def _restore_backup(self):
-        """恢复备份"""
+        """Restore Backup"""
         row = self.backup_table.currentRow()
         if row < 0:
             InfoBar.warning(
@@ -23209,15 +23284,15 @@ class BackupDialog(BaseDialog):
         backup_path = Path(self.backup_table.item(row, 3).text())
         config_name = self.backup_table.item(row, 0).text()
 
-        # 确定目标路径
+        # Determine target path
         if "opencode" in config_name and "oh-my" not in config_name:
             target_path = ConfigPaths.get_opencode_config()
         else:
             target_path = ConfigPaths.get_ohmyopencode_config()
 
         w = FluentMessageBox(
-            "确认恢复",
-            f"确定要恢复此备份吗？\n当前配置将被覆盖（会先自动备份）。",
+            "Confirm Restore",
+            f"Are you sure you want to restore this backup?\nCurrent configuration will be overwritten (auto backup will be performed first).",
             self,
         )
         if w.exec_():
@@ -23225,7 +23300,7 @@ class BackupDialog(BaseDialog):
                 InfoBar.success(
                     tr("common.success"), tr("dialog.backup_restored"), parent=self
                 )
-                # 重新加载配置
+                # Reload configuration
                 if target_path == ConfigPaths.get_opencode_config():
                     self.main_window.opencode_config = ConfigManager.load_json(
                         target_path
@@ -23240,7 +23315,7 @@ class BackupDialog(BaseDialog):
                 )
 
     def _delete_backup(self):
-        """删除备份"""
+        """Delete Backup"""
         row = self.backup_table.currentRow()
         if row < 0:
             InfoBar.warning(
@@ -23265,47 +23340,47 @@ class BackupDialog(BaseDialog):
                 )
 
 
-# ==================== Plugin 插件管理 ====================
+# ==================== Plugin Management ====================
 @dataclass
 class PluginConfig:
-    """插件配置数据类"""
+    """Plugin configuration data class"""
 
-    name: str  # 插件名称（npm包名或文件名）
-    version: str  # 版本号（npm插件）
-    type: str  # 类型：npm / local
-    source: str  # 来源：npm包名 / 本地文件路径
-    enabled: bool  # 是否启用
-    description: str  # 描述
-    homepage: str  # 主页链接
-    installed_at: str  # 安装时间
+    name: str  # Plugin name (npm package name or filename)
+    version: str  # Version number (npm plugin)
+    type: str  # Type: npm / local
+    source: str  # Source: npm package name / local file path
+    enabled: bool  # Enabled status
+    description: str  # Description
+    homepage: str  # Home page link
+    installed_at: str  # Installation time
 
 
 class PluginManager:
-    """插件管理器"""
+    """Plugin manager"""
 
     @staticmethod
     def get_installed_plugins(config: Dict[str, Any]) -> List[PluginConfig]:
-        """获取已安装的插件列表"""
+        """Get list of installed plugins"""
         plugins: List[PluginConfig] = []
 
-        # 1. 从opencode.json的plugin字段读取npm插件
+        # 1. Read npm plugins from the plugin field in opencode.json
         plugin_list = config.get("plugin", [])
         if isinstance(plugin_list, list):
             for plugin_entry in plugin_list:
                 if isinstance(plugin_entry, str):
-                    # 解析包名和版本（如opencode-skills@0.1.0）
+                    # Parse package name and version (e.g., opencode-skills@0.1.0)
                     if "@" in plugin_entry and not plugin_entry.startswith("@"):
-                        # 普通包带版本
+                        # Regular package with version
                         parts = plugin_entry.rsplit("@", 1)
                         name = parts[0]
                         version = parts[1] if len(parts) > 1 else "latest"
                     elif plugin_entry.startswith("@") and plugin_entry.count("@") > 1:
-                        # scoped包带版本（如@my-org/plugin@1.0.0）
+                        # Scoped package with version (e.g., @my-org/plugin@1.0.0)
                         parts = plugin_entry.rsplit("@", 1)
                         name = parts[0]
                         version = parts[1] if len(parts) > 1 else "latest"
                     else:
-                        # 无版本号
+                        # No version specified
                         name = plugin_entry
                         version = "latest"
 
@@ -23322,8 +23397,8 @@ class PluginManager:
                         )
                     )
 
-        # 2. 扫描本地插件目录（暂不实现，留待后续）
-        # TODO: 扫描~/.config/opencode/plugins/和.opencode/plugins/
+        # 2. Scan local plugin directory (not implemented yet, to be added later)
+        # TODO: Scan ~/.config/opencode/plugins/ and .opencode/plugins/
 
         return plugins
 
@@ -23331,15 +23406,15 @@ class PluginManager:
     def install_npm_plugin(
         config: Dict[str, Any], package_name: str, version: str = ""
     ) -> bool:
-        """安装npm插件"""
+        """Install npm plugin"""
         try:
-            # 构建完整的包名（带版本）
+            # Build full package name (with version)
             if version and version != "latest":
                 full_name = f"{package_name}@{version}"
             else:
                 full_name = package_name
 
-            # 读取plugin数组
+            # Read plugin array
             if "plugin" not in config:
                 config["plugin"] = []
 
@@ -23348,33 +23423,33 @@ class PluginManager:
                 plugin_list = []
                 config["plugin"] = plugin_list
 
-            # 检查是否已存在（去除版本号比较）
+            # Check if already exists (compare without version)
             base_name = package_name.split("@")[0]
             for i, existing in enumerate(plugin_list):
                 if isinstance(existing, str):
                     existing_base = existing.split("@")[0]
                     if existing_base == base_name:
-                        # 已存在，更新版本
+                        # Already exists, update version
                         plugin_list[i] = full_name
                         return True
 
-            # 不存在，添加新插件
+            # Does not exist, add new plugin
             plugin_list.append(full_name)
             return True
 
         except Exception as e:
-            print(f"安装插件失败: {e}")
+            print(f"Plugin installation failed: {e}")
             return False
 
     @staticmethod
     def uninstall_plugin(config: Dict[str, Any], plugin: PluginConfig) -> bool:
-        """卸载插件"""
+        """Uninstall plugin"""
         try:
             if plugin.type == "npm":
-                # 从plugin数组移除
+                # Remove from plugin array
                 plugin_list = config.get("plugin", [])
                 if isinstance(plugin_list, list):
-                    # 移除匹配的插件（忽略版本号）
+                    # Remove matching plugin (ignore version)
                     base_name = plugin.name.split("@")[0]
                     config["plugin"] = [
                         p
@@ -23383,18 +23458,18 @@ class PluginManager:
                     ]
                     return True
             elif plugin.type == "local":
-                # TODO: 删除本地文件和元数据
+                # TODO: Delete local files and metadata
                 pass
 
             return False
 
         except Exception as e:
-            print(f"卸载插件失败: {e}")
+            print(f"Plugin uninstallation failed: {e}")
             return False
 
     @staticmethod
     def check_npm_version(package_name: str) -> str:
-        """检查npm包的最新版本"""
+        """Check the latest version of an npm package"""
         try:
             import requests
 
@@ -23404,89 +23479,89 @@ class PluginManager:
                 data = response.json()
                 return data.get("version", "")
         except Exception as e:
-            print(f"检查版本失败: {e}")
+            print(f"Version check failed: {e}")
 
         return ""
 
 
-# 预设插件市场
+# Preset plugin marketplace
 PRESET_PLUGINS = [
     {
         "name": "opencode-skills",
         "display_name": "OpenCode Skills",
-        "description": "自动发现和注册Skills为动态工具，支持Anthropic Agent Skills规范",
+        "description": "Automatically discovers and registers Skills as dynamic tools, supporting the Anthropic Agent Skills specification",
         "npm_package": "opencode-skills",
         "homepage": "https://github.com/malhashemi/opencode-skills",
-        "category": "工具增强",
+        "category": "Tool Enhancement",
     },
     {
         "name": "opencode-sessions",
         "display_name": "OpenCode Sessions",
-        "description": "多Agent协作和工作流编排，支持回合制讨论和并行探索",
+        "description": "Multi-Agent collaboration and workflow orchestration, supporting turn-based discussion and parallel exploration",
         "npm_package": "opencode-sessions",
         "homepage": "https://github.com/malhashemi/opencode-sessions",
-        "category": "协作增强",
+        "category": "Collaboration Enhancement",
     },
     {
         "name": "opencode-helicone-session",
         "display_name": "Helicone Session",
-        "description": "自动注入Helicone会话ID和名称，用于LLM请求分组和追踪",
+        "description": "Automatically injects Helicone session IDs and names for LLM request grouping and tracing",
         "npm_package": "opencode-helicone-session",
         "homepage": "",
-        "category": "监控追踪",
+        "category": "Monitoring & Tracing",
     },
     {
         "name": "opencode-wakatime",
         "display_name": "WakaTime",
-        "description": "代码时间追踪，自动记录编码时间和项目统计",
+        "description": "Code time tracking, automatically records coding time and project statistics",
         "npm_package": "opencode-wakatime",
         "homepage": "",
-        "category": "监控追踪",
+        "category": "Monitoring & Tracing",
     },
 ]
 
 
 class PluginPage(BasePage):
-    """Plugin 插件管理页面 - 包含插件管理和Oh My OpenCode管理"""
+    """Plugin management page - includes plugin management and Oh My OpenCode management"""
 
     def __init__(self, main_window, parent=None):
-        super().__init__("Plugin 插件管理", parent)
+        super().__init__("Plugin Management", parent)
         self.main_window = main_window
         self._setup_ui()
         self._load_plugins()
-        # 连接配置变更信号
+        # Connect config change signal
         self.main_window.config_changed.connect(self._on_config_changed)
 
     def _on_config_changed(self):
-        """配置变更时刷新数据"""
+        """Refresh data when configuration changes"""
         self._load_plugins()
         self._load_ohmy_data()
 
     def _setup_ui(self):
-        """初始化UI"""
-        # 标签页切换
+        """Initialize UI"""
+        # Tab switching
         self.pivot = Pivot(self)
-        self.pivot.addItem(routeKey="plugins", text="插件管理")
+        self.pivot.addItem(routeKey="plugins", text="Plugin Management")
         self.pivot.addItem(routeKey="ohmyopencode", text="Oh My OpenCode")
         self.pivot.setCurrentItem("plugins")
         self.pivot.currentItemChanged.connect(self._on_tab_changed)
         self._layout.addWidget(self.pivot)
 
-        # 堆叠窗口
+        # Stacked widget
         self.stack = QStackedWidget(self)
 
-        # 插件管理页面
+        # Plugin Management Page
         self.plugins_widget = self._create_plugins_widget()
         self.stack.addWidget(self.plugins_widget)
 
-        # Oh My OpenCode 管理页面
+        # Oh My OpenCode Management Page
         self.ohmy_widget = self._create_ohmy_widget()
         self.stack.addWidget(self.ohmy_widget)
 
         self._layout.addWidget(self.stack, 1)
 
     def _on_tab_changed(self, route_key: str):
-        """切换标签页"""
+        """Switch tabs"""
         if route_key == "plugins":
             self.stack.setCurrentIndex(0)
         else:
@@ -23494,46 +23569,46 @@ class PluginPage(BasePage):
             self._load_ohmy_data()
 
     def _create_plugins_widget(self) -> QWidget:
-        """创建插件管理部件"""
+        """Create plugin management widget"""
         widget = QWidget(self)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 顶部按钮栏
+        # Top button bar
         btn_layout = QHBoxLayout()
 
-        # 搜索框
+        # Search Box
         self.search_edit = SearchLineEdit(widget)
-        self.search_edit.setPlaceholderText("搜索插件...")
+        self.search_edit.setPlaceholderText("Search plugins...")
         self.search_edit.setFixedWidth(300)
         self.search_edit.textChanged.connect(self._on_search)
         btn_layout.addWidget(self.search_edit)
 
         btn_layout.addStretch()
 
-        # 安装插件按钮
-        self.install_btn = PrimaryPushButton("+ 安装插件", widget)
+        # Install plugin button
+        self.install_btn = PrimaryPushButton("+ Install Plugin", widget)
         self.install_btn.clicked.connect(self._on_install)
         btn_layout.addWidget(self.install_btn)
 
-        # 检查更新按钮
-        self.check_update_btn = PushButton("Refresh 检查更新", widget)
+        # Check for updates button
+        self.check_update_btn = PushButton("Refresh Check for Updates", widget)
         self.check_update_btn.clicked.connect(self._on_check_updates)
         btn_layout.addWidget(self.check_update_btn)
 
-        # 插件市场按钮
-        self.market_btn = PushButton("Market 插件市场", widget)
+        # Plugin marketplace button
+        self.market_btn = PushButton("Market Plugin Marketplace", widget)
         self.market_btn.clicked.connect(self._on_open_market)
         btn_layout.addWidget(self.market_btn)
 
         layout.addLayout(btn_layout)
 
-        # 插件列表表格
+        # Plugin list table
         self.table = TableWidget(widget)
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels(
-            ["插件名称", "版本", "类型", "状态", "描述", "操作"]
+            ["Plugin Name", "Version", "Type", "Status", "Description", "Actions"]
         )
         self.table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.Stretch
@@ -23560,36 +23635,36 @@ class PluginPage(BasePage):
         return widget
 
     def _create_ohmy_widget(self) -> QWidget:
-        """创建Oh My OpenCode管理部件 - 使用标签页切换Agent和Category"""
+        """Create Oh My OpenCode management widget - uses tabs to switch between Agent and Category"""
         widget = QWidget(self)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # 顶部状态栏
+        # Top status bar
         status_row = QHBoxLayout()
-        self.ohmy_status_label = BodyLabel("检测中...", widget)
+        self.ohmy_status_label = BodyLabel("Detecting...", widget)
         status_row.addWidget(self.ohmy_status_label)
         status_row.addStretch()
 
-        # 启用/禁用按钮
-        self.ohmy_enable_btn = PushButton("启用插件", widget)
+        # Enable/Disable Button
+        self.ohmy_enable_btn = PushButton("Enable Plugin", widget)
         self.ohmy_enable_btn.clicked.connect(self._on_toggle_ohmy_enable)
         status_row.addWidget(self.ohmy_enable_btn)
 
-        # 刷新按钮
-        self.ohmy_refresh_btn = PushButton(FIF.SYNC, "刷新状态", widget)
+        # Refresh button
+        self.ohmy_refresh_btn = PushButton(FIF.SYNC, "Refresh Status", widget)
         self.ohmy_refresh_btn.clicked.connect(self._on_refresh_ohmy_status)
         status_row.addWidget(self.ohmy_refresh_btn)
 
-        # 配置按钮
-        self.ohmy_config_btn = PushButton("打开配置文件", widget)
+        # Configuration Button
+        self.ohmy_config_btn = PushButton("Open Config File", widget)
         self.ohmy_config_btn.clicked.connect(self._on_config_ohmy)
         status_row.addWidget(self.ohmy_config_btn)
 
         layout.addLayout(status_row)
 
-        # Agent/Category 标签页切换
+        # Agent/Category Tab Switching
         self.ohmy_pivot = Pivot(widget)
         self.ohmy_pivot.addItem(routeKey="agent", text=tr("ohmyagent.title"))
         self.ohmy_pivot.addItem(routeKey="category", text=tr("category.title"))
@@ -23597,33 +23672,33 @@ class PluginPage(BasePage):
         self.ohmy_pivot.currentItemChanged.connect(self._on_ohmy_tab_changed)
         layout.addWidget(self.ohmy_pivot)
 
-        # 堆叠窗口
+        # Stacked widget
         self.ohmy_stack = QStackedWidget(widget)
 
-        # Agent 管理页面
+        # Agent Management Page
         self.ohmy_agent_widget = self._create_ohmy_agent_widget(widget)
         self.ohmy_stack.addWidget(self.ohmy_agent_widget)
 
-        # Category 管理页面
+        # Category Management Page
         self.ohmy_category_widget = self._create_ohmy_category_widget(widget)
         self.ohmy_stack.addWidget(self.ohmy_category_widget)
 
         layout.addWidget(self.ohmy_stack, 1)
 
-        # 初始化状态
+        # Initialize Status
         self._ohmy_installed = False
         self._ohmy_enabled = False
 
         return widget
 
     def _on_toggle_ohmy_enable(self):
-        """切换Oh My OpenCode启用状态"""
+        """Toggle Oh My OpenCode enable status"""
         config = self.main_window.opencode_config
         if config is None:
             config = {}
             self.main_window.opencode_config = config
 
-        # 检测使用的是 plugin 还是 plugins 字段
+        # Detect whether plugin or plugins field is used
         if "plugin" in config:
             field_name = "plugin"
         else:
@@ -23634,11 +23709,11 @@ class PluginPage(BasePage):
             plugins = []
 
         if self._ohmy_enabled:
-            # 禁用：从plugins中移除oh-my-opencode
+            # Disable: remove oh-my-opencode from plugins
             new_plugins = []
             for plugin in plugins:
                 if isinstance(plugin, str):
-                    # 去掉连字符后比较
+                    # Compare after removing hyphen
                     plugin_normalized = plugin.lower().replace("-", "")
                     if "ohmyopencode" not in plugin_normalized:
                         new_plugins.append(plugin)
@@ -23651,56 +23726,56 @@ class PluginPage(BasePage):
                     new_plugins.append(plugin)
             config[field_name] = new_plugins
             self.main_window.save_opencode_config()
-            self.show_success("成功", "Oh My OpenCode 已禁用")
+            self.show_success("Success", "Oh My OpenCode is disabled")
         elif self._ohmy_installed:
-            # 已安装但未启用：添加到plugins
+            # Installed but not enabled: add to plugins
             plugins.append("oh-my-opencode")
             config[field_name] = plugins
             self.main_window.save_opencode_config()
-            self.show_success("成功", "Oh My OpenCode 已启用")
+            self.show_success("Success", "Oh My OpenCode is enabled")
         else:
-            # 未安装：提示安装
+            # Not installed: prompt to install
             self.show_warning(
-                "提示",
-                "请先通过npm安装oh-my-opencode插件:\nnpm install -g oh-my-opencode",
+                "Prompt",
+                "Please install oh-my-opencode plugin via npm first:\nnpm install -g oh-my-opencode",
             )
 
-        # 刷新状态
+        # Refresh status
         self._load_ohmy_data()
 
     def _on_refresh_ohmy_status(self):
-        """刷新Oh My OpenCode状态"""
-        # 重新加载opencode配置
+        """Refresh Oh My OpenCode status"""
+        # Reload opencode configuration
         from pathlib import Path
 
         opencode_path = ConfigPaths.get_opencode_config()
         if opencode_path.exists():
             self.main_window.opencode_config = ConfigManager.load_json(opencode_path)
 
-        # 重新加载ohmyopencode配置
+        # Reload ohmyopencode configuration
         ohmy_path = ConfigPaths.get_ohmyopencode_config()
         if ohmy_path.exists():
             self.main_window.ohmyopencode_config = ConfigManager.load_json(ohmy_path)
 
-        # 刷新显示
+        # Refresh display
         self._load_ohmy_data()
-        self.show_success("成功", "状态已刷新")
+        self.show_success("Success", "Status refreshed")
 
     def _on_ohmy_tab_changed(self, route_key: str):
-        """切换Oh My OpenCode标签页"""
+        """Switch Oh My OpenCode tab page"""
         if route_key == "agent":
             self.ohmy_stack.setCurrentIndex(0)
         else:
             self.ohmy_stack.setCurrentIndex(1)
 
     def _create_ohmy_agent_widget(self, parent) -> QWidget:
-        """创建Agent管理部件"""
+        """Create Agent management widget"""
         widget = QWidget(parent)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # Agent 工具栏
+        # Agent toolbar
         agent_toolbar = QHBoxLayout()
 
         self.ohmy_add_agent_btn = PrimaryPushButton(
@@ -23723,7 +23798,7 @@ class PluginPage(BasePage):
         self.ohmy_delete_btn.clicked.connect(self._on_delete_ohmy_agent)
         agent_toolbar.addWidget(self.ohmy_delete_btn)
 
-        # 批量绑定模型
+        # Batch bind models
         agent_toolbar.addWidget(BodyLabel(tr("ohmyagent.bulk_model"), widget))
         self.ohmy_bulk_model_combo = ComboBox(widget)
         self.ohmy_bulk_model_combo.setMinimumWidth(220)
@@ -23735,7 +23810,7 @@ class PluginPage(BasePage):
         agent_toolbar.addStretch()
         layout.addLayout(agent_toolbar)
 
-        # Agent 列表
+        # Agent list
         self.ohmy_agent_table = TableWidget(widget)
         self.ohmy_agent_table.setColumnCount(3)
         self.ohmy_agent_table.setHorizontalHeaderLabels(
@@ -23753,13 +23828,13 @@ class PluginPage(BasePage):
         return widget
 
     def _create_ohmy_category_widget(self, parent) -> QWidget:
-        """创建Category管理部件"""
+        """Create Category management widget"""
         widget = QWidget(parent)
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(8)
 
-        # Category 工具栏
+        # Category toolbar
         category_toolbar = QHBoxLayout()
 
         self.ohmy_add_category_btn = PrimaryPushButton(
@@ -23784,7 +23859,7 @@ class PluginPage(BasePage):
         self.ohmy_category_delete_btn.clicked.connect(self._on_delete_ohmy_category)
         category_toolbar.addWidget(self.ohmy_category_delete_btn)
 
-        # 批量绑定模型
+        # Batch bind models
         category_toolbar.addWidget(BodyLabel(tr("ohmyagent.bulk_model"), widget))
         self.ohmy_category_bulk_model_combo = ComboBox(widget)
         self.ohmy_category_bulk_model_combo.setMinimumWidth(220)
@@ -23796,7 +23871,7 @@ class PluginPage(BasePage):
         category_toolbar.addStretch()
         layout.addLayout(category_toolbar)
 
-        # Category 列表
+        # Category list
         self.ohmy_category_table = TableWidget(widget)
         self.ohmy_category_table.setColumnCount(4)
         self.ohmy_category_table.setHorizontalHeaderLabels(
@@ -23807,7 +23882,7 @@ class PluginPage(BasePage):
                 tr("common.description"),
             ]
         )
-        # 调整列宽
+        # Adjust column widths
         header = self.ohmy_category_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.Fixed)
         header.resizeSection(0, 160)
@@ -23824,21 +23899,21 @@ class PluginPage(BasePage):
         return widget
 
     def _load_ohmy_data(self):
-        """加载Oh My OpenCode数据"""
-        # 检测oh-my-opencode安装状态和启用状态
+        """Load Oh My OpenCode data"""
+        # Detect oh-my-opencode installation and enabled status
         config_path = ConfigPaths.get_ohmyopencode_config()
-        ohmy_installed = config_path.exists()  # 配置文件存在 = 已安装
+        ohmy_installed = config_path.exists()  # Config file exists = installed
 
-        # 检测启用状态：plugins数组中是否有oh-my-opencode
-        # 注意：需要同时检测 "oh-my-opencode" 和 "ohmyopencode" 两种写法
-        # 注意：字段名可能是 "plugins"（复数）或 "plugin"（单数）
+        # Detect enabled status: whether "oh-my-opencode" is in the plugins array
+        # Note: Both "oh-my-opencode" and "ohmyopencode" spellings must be checked
+        # Note: Field name may be "plugins" (plural) or "plugin" (singular)
         ohmy_enabled = False
         config = self.main_window.opencode_config or {}
         plugins = config.get("plugins") or config.get("plugin") or []
         if isinstance(plugins, list):
             for plugin in plugins:
                 if isinstance(plugin, str):
-                    # 去掉连字符后比较，兼容两种写法
+                    # Strip hyphens for comparison to support both spellings
                     plugin_normalized = plugin.lower().replace("-", "")
                     if "ohmyopencode" in plugin_normalized:
                         ohmy_enabled = True
@@ -23850,45 +23925,45 @@ class PluginPage(BasePage):
                         ohmy_enabled = True
                         break
 
-        # 根据安装和启用状态显示不同提示
+        # Display different messages based on installation and enabled status
         if ohmy_installed and ohmy_enabled:
-            self.ohmy_status_label.setText("[OK] 已安装且已启用")
+            self.ohmy_status_label.setText("[OK] Installed and enabled")
             self.ohmy_status_label.setStyleSheet("color: #4CAF50;")
-            self.ohmy_enable_btn.setText("禁用插件")
+            self.ohmy_enable_btn.setText("Disable plugin")
             self.ohmy_enable_btn.setEnabled(True)
         elif ohmy_installed and not ohmy_enabled:
-            self.ohmy_status_label.setText("[WARN] 已安装但未启用")
+            self.ohmy_status_label.setText("[WARN] Installed but not enabled")
             self.ohmy_status_label.setStyleSheet("color: #ff9800;")
-            self.ohmy_enable_btn.setText("启用插件")
+            self.ohmy_enable_btn.setText("Enable Plugin")
             self.ohmy_enable_btn.setEnabled(True)
         elif not ohmy_installed and ohmy_enabled:
-            self.ohmy_status_label.setText("[ERROR] 配置异常：已启用但配置文件不存在")
+            self.ohmy_status_label.setText("[ERROR] Configuration error: enabled but config file missing")
             self.ohmy_status_label.setStyleSheet("color: #f44336;")
-            self.ohmy_enable_btn.setText("禁用插件")
+            self.ohmy_enable_btn.setText("Disable plugin")
             self.ohmy_enable_btn.setEnabled(True)
         else:
-            self.ohmy_status_label.setText("[ERROR] 未安装")
+            self.ohmy_status_label.setText("[ERROR] Not installed")
             self.ohmy_status_label.setStyleSheet("color: #f44336;")
-            self.ohmy_enable_btn.setText("安装插件")
+            self.ohmy_enable_btn.setText("Install plugin")
             self.ohmy_enable_btn.setEnabled(True)
 
-        # 保存状态供按钮使用
+        # Save status for button usage
         self._ohmy_installed = ohmy_installed
         self._ohmy_enabled = ohmy_enabled
 
-        # 加载Agent数据
+        # Load Agent data
         self._load_ohmy_agents()
 
-        # 加载Category数据
+        # Load Category data
         self._load_ohmy_categories()
 
     def _get_ohmy_available_models(self) -> List[str]:
-        """获取可用的模型列表"""
+        """Get the list of available models"""
         registry = ModelRegistry(self.main_window.opencode_config)
         return registry.get_all_models()
 
     def _on_ohmy_bulk_model_changed(self):
-        """批量修改Agent模型"""
+        """Bulk modify Agent models"""
         model = self.ohmy_bulk_model_combo.currentText()
         if model == tr("common.keep_all"):
             return
@@ -23905,7 +23980,7 @@ class PluginPage(BasePage):
         self._load_ohmy_agents()
 
     def _on_ohmy_category_bulk_model_changed(self):
-        """批量修改Category模型"""
+        """Bulk modify Category models"""
         model = self.ohmy_category_bulk_model_combo.currentText()
         if model == tr("common.keep_all"):
             return
@@ -23922,7 +23997,7 @@ class PluginPage(BasePage):
         self._load_ohmy_categories()
 
     def _load_ohmy_agents(self):
-        """加载Oh My Agent数据"""
+        """Load Oh My Agent data"""
         self.ohmy_agent_table.setRowCount(0)
         config = self.main_window.ohmyopencode_config or {}
         agents = config.get("agents", {})
@@ -23930,7 +24005,7 @@ class PluginPage(BasePage):
         if not isinstance(agents, dict):
             agents = {}
 
-        # 刷新批量模型下拉框
+        # Refresh the bulk model combo box
         models = self._get_ohmy_available_models()
         current = self.ohmy_bulk_model_combo.currentText()
         self.ohmy_bulk_model_combo.blockSignals(True)
@@ -23949,7 +24024,7 @@ class PluginPage(BasePage):
             self.ohmy_agent_table.insertRow(row)
             self.ohmy_agent_table.setItem(row, 0, QTableWidgetItem(name))
 
-            # 模型下拉框
+            # Model combo box
             model_combo = ComboBox(self.ohmy_agent_table)
             model_combo.addItems(models)
             current_model = data.get("model", "")
@@ -23970,7 +24045,7 @@ class PluginPage(BasePage):
             self.ohmy_agent_table.setItem(row, 2, desc_item)
 
     def _on_ohmy_agent_model_changed(self, agent_name: str, combo: ComboBox):
-        """Agent模型变更"""
+        """Agent model changed"""
         config = self.main_window.ohmyopencode_config
         if config is None:
             config = {}
@@ -23982,7 +24057,7 @@ class PluginPage(BasePage):
         self.main_window.save_ohmyopencode_config()
 
     def _load_ohmy_categories(self):
-        """加载Oh My Category数据"""
+        """Load Oh My Category data"""
         self.ohmy_category_table.setRowCount(0)
         config = self.main_window.ohmyopencode_config or {}
         categories = config.get("categories", {})
@@ -23990,7 +24065,7 @@ class PluginPage(BasePage):
         if not isinstance(categories, dict):
             categories = {}
 
-        # 刷新批量模型下拉框
+        # Refresh the bulk model combo box
         models = self._get_ohmy_available_models()
         current = self.ohmy_category_bulk_model_combo.currentText()
         self.ohmy_category_bulk_model_combo.blockSignals(True)
@@ -24009,7 +24084,7 @@ class PluginPage(BasePage):
             self.ohmy_category_table.insertRow(row)
             self.ohmy_category_table.setItem(row, 0, QTableWidgetItem(name))
 
-            # 模型下拉框
+            # Model combo box
             model_combo = ComboBox(self.ohmy_category_table)
             model_combo.addItems(models)
             current_model = data.get("model", "")
@@ -24034,7 +24109,7 @@ class PluginPage(BasePage):
             self.ohmy_category_table.setItem(row, 3, desc_item)
 
     def _on_ohmy_category_model_changed(self, category_name: str, combo: ComboBox):
-        """Category模型变更"""
+        """Category model changed"""
         config = self.main_window.ohmyopencode_config
         if config is None:
             config = {}
@@ -24046,8 +24121,8 @@ class PluginPage(BasePage):
         self.main_window.save_ohmyopencode_config()
 
     def _on_config_ohmy(self):
-        """配置Oh My OpenCode"""
-        # 打开oh-my-opencode.json配置文件
+        """Configure Oh My OpenCode"""
+        # Open oh-my-opencode.json configuration file
         config_path = ConfigPaths.get_ohmyopencode_config()
         if config_path.exists():
             import subprocess
@@ -24060,24 +24135,24 @@ class PluginPage(BasePage):
             else:
                 subprocess.Popen(["xdg-open", str(config_path)])
         else:
-            self.show_warning("提示", "配置文件不存在，请先安装Oh My OpenCode插件")
+            self.show_warning("Prompt", "Configuration file does not exist. Please install the Oh My OpenCode plugin first.")
 
     def _on_add_ohmy_agent(self):
-        """添加Oh My Agent"""
+        """Add Oh My Agent"""
         dialog = OhMyAgentDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_ohmy_agents()
             self.show_success(tr("common.success"), tr("ohmyagent.agent_added"))
 
     def _on_add_ohmy_preset(self):
-        """从预设添加Oh My Agent"""
+        """Add Oh My Agent from preset"""
         dialog = PresetOhMyAgentDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_ohmy_agents()
             self.show_success(tr("common.success"), tr("ohmyagent.preset_agent_added"))
 
     def _on_edit_ohmy_agent(self):
-        """编辑Oh My Agent"""
+        """Edit Oh My Agent"""
         row = self.ohmy_agent_table.currentRow()
         if row < 0:
             self.show_warning(
@@ -24092,7 +24167,7 @@ class PluginPage(BasePage):
             self.show_success(tr("common.success"), tr("ohmyagent.agent_updated"))
 
     def _on_delete_ohmy_agent(self):
-        """删除Oh My Agent"""
+        """Delete Oh My Agent"""
         row = self.ohmy_agent_table.currentRow()
         if row < 0:
             self.show_warning(
@@ -24117,14 +24192,14 @@ class PluginPage(BasePage):
                 )
 
     def _on_add_ohmy_category(self):
-        """添加Oh My Category"""
+        """Add Oh My Category"""
         dialog = CategoryDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_ohmy_categories()
             self.show_success(tr("common.success"), tr("category.category_added"))
 
     def _on_add_ohmy_category_preset(self):
-        """从预设添加Oh My Category"""
+        """Add Oh My Category from preset"""
         dialog = PresetCategoryDialog(self.main_window, parent=self)
         if dialog.exec_():
             self._load_ohmy_categories()
@@ -24133,7 +24208,7 @@ class PluginPage(BasePage):
             )
 
     def _on_edit_ohmy_category(self):
-        """编辑Oh My Category"""
+        """Edit Oh My Category"""
         row = self.ohmy_category_table.currentRow()
         if row < 0:
             self.show_warning(
@@ -24148,7 +24223,7 @@ class PluginPage(BasePage):
             self.show_success(tr("common.success"), tr("category.category_updated"))
 
     def _on_delete_ohmy_category(self):
-        """删除Oh My Category"""
+        """Delete Oh My Category"""
         row = self.ohmy_category_table.currentRow()
         if row < 0:
             self.show_warning(
@@ -24173,7 +24248,7 @@ class PluginPage(BasePage):
                 )
 
     def _load_plugins(self):
-        """加载插件列表"""
+        """Load plugin list"""
         self.table.setRowCount(0)
         config = self.main_window.opencode_config or {}
         plugins = PluginManager.get_installed_plugins(config)
@@ -24182,33 +24257,33 @@ class PluginPage(BasePage):
             row = self.table.rowCount()
             self.table.insertRow(row)
 
-            # 插件名称
+            # Plugin name
             self.table.setItem(row, 0, QTableWidgetItem(plugin.name))
 
-            # 版本
+            # Version
             self.table.setItem(row, 1, QTableWidgetItem(plugin.version))
 
-            # 类型
-            type_text = "npm" if plugin.type == "npm" else "本地"
+            # Type
+            type_text = "npm" if plugin.type == "npm" else "Local"
             self.table.setItem(row, 2, QTableWidgetItem(type_text))
 
-            # 状态
-            status_text = "[OK] 已启用" if plugin.enabled else "[ERROR] 已禁用"
+            # Status
+            status_text = "[OK] Enabled" if plugin.enabled else "[ERROR] Disabled"
             self.table.setItem(row, 3, QTableWidgetItem(status_text))
 
-            # 描述
+            # Description
             self.table.setItem(row, 4, QTableWidgetItem(plugin.description))
 
-            # 操作按钮
+            # Action Buttons
             btn_widget = QWidget()
             btn_layout = QHBoxLayout(btn_widget)
             btn_layout.setContentsMargins(4, 4, 4, 4)
             btn_layout.setSpacing(4)
 
-            # 卸载按钮
+            # Uninstall button
             uninstall_btn = PushButton("Delete", btn_widget)
             uninstall_btn.setFixedSize(32, 28)
-            uninstall_btn.setToolTip("卸载插件")
+            uninstall_btn.setToolTip("Uninstall plugin")
             uninstall_btn.clicked.connect(
                 lambda checked, p=plugin: self._on_uninstall(p)
             )
@@ -24217,7 +24292,7 @@ class PluginPage(BasePage):
             self.table.setCellWidget(row, 5, btn_widget)
 
     def _on_search(self, text: str):
-        """搜索插件"""
+        """Search plugins"""
         text = text.lower()
         for row in range(self.table.rowCount()):
             name = self.table.item(row, 0).text().lower()
@@ -24226,103 +24301,103 @@ class PluginPage(BasePage):
             self.table.setRowHidden(row, not should_show)
 
     def _on_install(self):
-        """安装插件"""
+        """Install plugin"""
         dialog = PluginInstallDialog(self.main_window, self)
         if dialog.exec():
             self._load_plugins()
 
     def _on_uninstall(self, plugin: PluginConfig):
-        """卸载插件"""
+        """Uninstall plugin"""
         w = FluentMessageBox(
-            "确认卸载",
-            f"确定要卸载插件 {plugin.name} 吗？\n\n注意：OpenCode需要重启后才会生效。",
+            "Confirm uninstall",
+            f"Are you sure you want to uninstall the plugin {plugin.name}?\n\nNote: OpenCode requires a restart to take effect.",
             self,
         )
         if w.exec_():
             config = self.main_window.opencode_config or {}
             if PluginManager.uninstall_plugin(config, plugin):
                 self.main_window.save_opencode_config()
-                InfoBar.success("成功", f"插件 {plugin.name} 已卸载", parent=self)
+                InfoBar.success("Success", f"Plugin {plugin.name} has been uninstalled", parent=self)
                 self._load_plugins()
             else:
-                InfoBar.error("失败", "卸载插件失败", parent=self)
+                InfoBar.error("Failed", "Failed to uninstall plugin", parent=self)
 
     def _on_check_updates(self):
-        """检查更新"""
-        InfoBar.info("提示", "正在检查更新...", parent=self)
-        # TODO: 实现更新检测逻辑
+        """Check for updates"""
+        InfoBar.info("Prompt", "Checking for updates...", parent=self)
+        # TODO: Implement update check logic
         pass
 
     def _on_open_market(self):
-        """打开插件市场"""
+        """Open plugin marketplace"""
         dialog = PluginMarketDialog(self.main_window, self)
         if dialog.exec():
             self._load_plugins()
 
 
 class PluginInstallDialog(BaseDialog):
-    """插件安装对话框"""
+    """Plugin installation dialog"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
         self.main_window = main_window
-        self.setWindowTitle("安装插件")
+        self.setWindowTitle("Install plugin")
         self.setFixedWidth(500)
         self._setup_ui()
 
     def _setup_ui(self):
-        """初始化UI"""
+        """Initialize UI"""
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 安装方式选择
-        method_label = BodyLabel("安装方式:", self)
+        # Installation method selection
+        method_label = BodyLabel("Installation method: ", self)
         layout.addWidget(method_label)
 
-        self.npm_radio = RadioButton("从npm安装", self)
+        self.npm_radio = RadioButton("Install from npm", self)
         self.npm_radio.setChecked(True)
         self.npm_radio.toggled.connect(self._on_method_changed)
         layout.addWidget(self.npm_radio)
 
-        self.local_radio = RadioButton("从本地文件安装", self)
+        self.local_radio = RadioButton("Install from local file", self)
         self.local_radio.toggled.connect(self._on_method_changed)
         layout.addWidget(self.local_radio)
 
-        # npm安装区域
+        # npm installation area
         self.npm_widget = QWidget(self)
         npm_layout = QVBoxLayout(self.npm_widget)
         npm_layout.setContentsMargins(0, 0, 0, 0)
 
-        npm_label = BodyLabel("npm包名:", self)
+        npm_label = BodyLabel("npm package name: ", self)
         npm_layout.addWidget(npm_label)
 
         self.npm_edit = LineEdit(self)
         self.npm_edit.setPlaceholderText(
-            "例如: opencode-skills 或 opencode-skills@0.1.0"
+            "e.g., opencode-skills or opencode-skills@0.1.0"
         )
         npm_layout.addWidget(self.npm_edit)
 
-        hint_label = CaptionLabel("支持普通包和scoped包（如@my-org/plugin）", self)
+        hint_label = CaptionLabel("Supports regular and scoped packages (e.g., @my-org/plugin)", self)
         hint_label.setTextColor(QColor(150, 150, 150), QColor(150, 150, 150))
         npm_layout.addWidget(hint_label)
 
         layout.addWidget(self.npm_widget)
 
-        # 本地文件安装区域
+        # Local file installation area
         self.local_widget = QWidget(self)
         local_layout = QVBoxLayout(self.local_widget)
         local_layout.setContentsMargins(0, 0, 0, 0)
 
-        local_label = BodyLabel("本地文件:", self)
+        local_label = BodyLabel("Local file: ", self)
         local_layout.addWidget(local_label)
 
         file_layout = QHBoxLayout()
         self.file_edit = LineEdit(self)
-        self.file_edit.setPlaceholderText("选择.js或.ts文件")
+        self.file_edit.setPlaceholderText("Select .js or .ts file")
         self.file_edit.setReadOnly(True)
         file_layout.addWidget(self.file_edit)
 
-        self.browse_btn = PushButton("浏览...", self)
+        self.browse_btn = PushButton("Browse...", self)
         self.browse_btn.clicked.connect(self._on_browse_file)
         file_layout.addWidget(self.browse_btn)
 
@@ -24331,22 +24406,22 @@ class PluginInstallDialog(BaseDialog):
 
         self.local_widget.hide()
 
-        # 按钮
+        # Buttons
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
-        self.cancel_btn = PushButton("取消", self)
+        self.cancel_btn = PushButton("Cancel", self)
         self.cancel_btn.clicked.connect(self.reject)
         btn_layout.addWidget(self.cancel_btn)
 
-        self.install_btn = PrimaryPushButton("安装", self)
+        self.install_btn = PrimaryPushButton("Install", self)
         self.install_btn.clicked.connect(self._on_install)
         btn_layout.addWidget(self.install_btn)
 
         layout.addLayout(btn_layout)
 
     def _on_method_changed(self):
-        """安装方式改变"""
+        """Installation method changed"""
         if self.npm_radio.isChecked():
             self.npm_widget.show()
             self.local_widget.hide()
@@ -24355,32 +24430,32 @@ class PluginInstallDialog(BaseDialog):
             self.local_widget.show()
 
     def _on_browse_file(self):
-        """浏览文件"""
+        """Browse files"""
         from PyQt5.QtWidgets import QFileDialog
 
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "选择插件文件", "", "JavaScript/TypeScript Files (*.js *.ts)"
+            self, "Select plugin file", "", "JavaScript/TypeScript Files (*.js *.ts)"
         )
         if file_path:
             self.file_edit.setText(file_path)
 
     def _on_install(self):
-        """安装插件"""
+        """Install plugin"""
         if self.npm_radio.isChecked():
-            # npm安装
+            # npm installation
             package_name = self.npm_edit.text().strip()
             if not package_name:
-                InfoBar.error("错误", "请输入npm包名", parent=self)
+                InfoBar.error("Error", "Please enter the npm package name", parent=self)
                 return
 
-            # 解析包名和版本
+            # Parse package name and version
             if "@" in package_name and not package_name.startswith("@"):
-                # 普通包带版本
+                # Regular package with version
                 parts = package_name.rsplit("@", 1)
                 name = parts[0]
                 version = parts[1] if len(parts) > 1 else ""
             elif package_name.startswith("@") and package_name.count("@") > 1:
-                # scoped包带版本
+                # Scoped package with version
                 parts = package_name.rsplit("@", 1)
                 name = parts[0]
                 version = parts[1] if len(parts) > 1 else ""
@@ -24392,48 +24467,48 @@ class PluginInstallDialog(BaseDialog):
             if PluginManager.install_npm_plugin(config, name, version):
                 self.main_window.save_opencode_config()
                 InfoBar.success(
-                    "成功",
-                    f"插件 {package_name} 已添加到配置\n\nOpenCode将在下次启动时自动安装",
+                    "Success",
+                    f"Plugin {package_name} has been added to the configuration\n\nOpenCode will automatically install it on the next startup",
                     parent=self,
                 )
                 self.accept()
             else:
-                InfoBar.error("失败", "安装插件失败", parent=self)
+                InfoBar.error("Failed", "Failed to install plugin", parent=self)
 
         else:
-            # 本地文件安装
+            # Local file installation
             file_path = self.file_edit.text().strip()
             if not file_path:
-                InfoBar.error("错误", "请选择插件文件", parent=self)
+                InfoBar.error("Error", "Please select a plugin file", parent=self)
                 return
 
-            InfoBar.info("提示", "本地插件安装功能暂未实现", parent=self)
+            InfoBar.info("Prompt", "Local plugin installation is not yet implemented", parent=self)
 
 
 class PluginMarketDialog(BaseDialog):
-    """插件市场对话框"""
+    """Plugin market dialog"""
 
     def __init__(self, main_window, parent=None):
         super().__init__(parent)
         self.main_window = main_window
-        self.setWindowTitle("插件市场")
+        self.setWindowTitle("Plugin Market")
         self.setFixedSize(800, 600)
         self._setup_ui()
         self._load_market()
 
     def _setup_ui(self):
-        """初始化UI"""
+        """Initialize UI"""
         layout = QVBoxLayout(self)
         layout.setSpacing(16)
 
-        # 标题
-        title_label = SubtitleLabel("预设插件", self)
+        # Title
+        title_label = SubtitleLabel("Preset plugins", self)
         layout.addWidget(title_label)
 
-        # 插件列表
+        # Plugin list
         self.table = TableWidget(self)
         self.table.setColumnCount(4)
-        self.table.setHorizontalHeaderLabels(["插件名称", "分类", "描述", "操作"])
+        self.table.setHorizontalHeaderLabels(["Plugin Name", "Category", "Description", "Actions"])
         self.table.horizontalHeader().setSectionResizeMode(
             0, QHeaderView.ResizeMode.ResizeToContents
         )
@@ -24450,44 +24525,44 @@ class PluginMarketDialog(BaseDialog):
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         layout.addWidget(self.table, 1)
 
-        # 关闭按钮
+        # Close button
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
-        self.close_btn = PrimaryPushButton("关闭", self)
+        self.close_btn = PrimaryPushButton("Close", self)
         self.close_btn.clicked.connect(self.accept)
         btn_layout.addWidget(self.close_btn)
 
         layout.addLayout(btn_layout)
 
     def _load_market(self):
-        """加载插件市场"""
+        """Load plugin market"""
         self.table.setRowCount(0)
 
         for plugin_info in PRESET_PLUGINS:
             row = self.table.rowCount()
             self.table.insertRow(row)
 
-            # 插件名称
+            # Plugin name
             name_item = QTableWidgetItem(plugin_info["display_name"])
             self.table.setItem(row, 0, name_item)
 
-            # 分类
+            # Category
             category_item = QTableWidgetItem(plugin_info["category"])
             self.table.setItem(row, 1, category_item)
 
-            # 描述
+            # Description
             desc_item = QTableWidgetItem(plugin_info["description"])
             self.table.setItem(row, 2, desc_item)
 
-            # 操作按钮
+            # Action Buttons
             btn_widget = QWidget()
             btn_layout = QHBoxLayout(btn_widget)
             btn_layout.setContentsMargins(4, 4, 4, 4)
             btn_layout.setSpacing(4)
 
-            # 安装按钮
-            install_btn = PrimaryPushButton("安装", btn_widget)
+            # Install button
+            install_btn = PrimaryPushButton("Install", btn_widget)
             install_btn.setFixedSize(60, 28)
             install_btn.clicked.connect(
                 lambda checked, info=plugin_info: self._on_install_from_market(info)
@@ -24497,29 +24572,29 @@ class PluginMarketDialog(BaseDialog):
             self.table.setCellWidget(row, 3, btn_widget)
 
     def _on_install_from_market(self, plugin_info: Dict[str, Any]):
-        """从市场安装插件"""
+        """Install plugin from market"""
         package_name = plugin_info["npm_package"]
 
         config = self.main_window.opencode_config or {}
         if PluginManager.install_npm_plugin(config, package_name, ""):
             self.main_window.save_opencode_config()
             InfoBar.success(
-                "成功",
-                f"插件 {plugin_info['display_name']} 已添加到配置\n\nOpenCode将在下次启动时自动安装",
+                "Success",
+                f"Plugin {plugin_info['display_name']} has been added to the configuration\n\nOpenCode will automatically install it on the next startup",
                 parent=self,
             )
         else:
-            InfoBar.error("失败", "安装插件失败", parent=self)
+            InfoBar.error("Failed", "Failed to install plugin", parent=self)
 
 
-# ==================== 程序入口 ====================
+# ==================== Entry Point ====================
 def main():
-    # 抑制 Qt 字体枚举警告
+    # Suppress Qt font enumeration warnings
     import os
 
     os.environ["QT_LOGGING_RULES"] = "qt.qpa.fonts.warning=false"
 
-    # 启用高DPI支持
+    # Enable high DPI support
     QApplication.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
@@ -24530,7 +24605,7 @@ def main():
     app.setApplicationName("OpenCode Config Manager")
     app.setApplicationVersion(APP_VERSION)
 
-    # 启动时读取主题偏好（默认深色）
+    # Load theme preference on startup (default: dark)
     theme_mode = "dark"
     try:
         pref_path = ConfigPaths.get_config_base_dir() / "occm-ui.json"
@@ -24550,7 +24625,7 @@ def main():
         setTheme(Theme.DARK)
     setThemeColor("#2979FF")
 
-    # 设置全局字体 - 使用优化后的字体栈
+    # Set global font — optimized font stack
     font = QFont()
     font.setFamilies(
         [
@@ -24559,19 +24634,19 @@ def main():
             "Segoe UI",
             "Roboto",
             "Microsoft YaHei UI",
-            "微软雅黑",
+            "Microsoft YaHei UI",
             "PingFang SC",
         ]
     )
     font.setPointSize(10)
     app.setFont(font)
 
-    # 应用全局样式
+    # Apply global styles
     app.setStyleSheet(UIConfig.get_stylesheet())
 
     window = MainWindow()
 
-    # 确保窗口显示在屏幕上
+    # Ensure window is displayed on screen
     window.show()
     window.raise_()
     window.activateWindow()

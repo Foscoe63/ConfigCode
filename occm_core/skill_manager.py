@@ -8,12 +8,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from .config_paths import ConfigPaths
 from .i18n import tr
 
 
 @dataclass
 class DiscoveredSkill:
-    """发现的 Skill 信息"""
+    """Discovered Skill information"""
 
     name: str
     description: str
@@ -26,12 +27,19 @@ class DiscoveredSkill:
 
 
 class SkillDiscovery:
-    """Skill 发现器 - 扫描所有路径发现已有的 Skill"""
+    """Skill Discoverer — Scan all paths to discover existing Skills"""
 
     SKILL_PATHS = {
-        "opencode-global": Path.home() / ".config" / "opencode" / "skills",
         "claude-global": Path.home() / ".claude" / "skills",
     }
+
+    @classmethod
+    def get_skill_paths(cls) -> Dict[str, Path]:
+        """Skill search roots, honoring the configured base directory."""
+        return {
+            "opencode-global": ConfigPaths.get_config_base_dir() / "skills",
+            **cls.SKILL_PATHS,
+        }
 
     @staticmethod
     def get_project_paths() -> Dict[str, Path]:
@@ -44,19 +52,19 @@ class SkillDiscovery:
     @staticmethod
     def validate_skill_name(name: str) -> Tuple[bool, str]:
         if not name:
-            return False, "名称不能为空"
+            return False, "Name cannot be empty"
         if len(name) > 64:
-            return False, "名称不能超过 64 字符"
+            return False, "Name cannot exceed 64 characters"
         if not re.match(r"^[a-z0-9]+(-[a-z0-9]+)*$", name):
-            return False, "名称格式错误：只能使用小写字母、数字、单连字符分隔"
+            return False, "Invalid name format: only lowercase letters, digits, and single hyphens as separators are allowed"
         return True, ""
 
     @staticmethod
     def validate_description(desc: str) -> Tuple[bool, str]:
         if not desc:
-            return False, "描述不能为空"
+            return False, "Description cannot be empty"
         if len(desc) > 1024:
-            return False, "描述不能超过 1024 字符"
+            return False, "Description cannot exceed 1024 characters"
         return True, ""
 
     @staticmethod
@@ -102,7 +110,7 @@ class SkillDiscovery:
 
         skill_dir = skill_path.parent
         source = "unknown"
-        for src, base_path in SkillDiscovery.SKILL_PATHS.items():
+        for src, base_path in SkillDiscovery.get_skill_paths().items():
             try:
                 if skill_dir.is_relative_to(base_path):
                     source = src
@@ -137,7 +145,7 @@ class SkillDiscovery:
         skills = []
         seen_names = set()
 
-        all_paths = {**cls.SKILL_PATHS, **cls.get_project_paths()}
+        all_paths = {**cls.get_skill_paths(), **cls.get_project_paths()}
 
         for _, base_path in all_paths.items():
             if not base_path.exists():
@@ -164,10 +172,10 @@ class SkillDiscovery:
                             skills.append(skill)
                             seen_names.add(skill.name)
                     except Exception as e:
-                        print(f"解析 skill 失败 {skill_dir.name}: {e}")
+                        print(f"Failed to parse skill {skill_dir.name}: {e}")
                         continue
             except Exception as e:
-                print(f"遍历目录失败 {base_path}: {e}")
+                print(f"Failed to traverse directory {base_path}: {e}")
                 continue
 
         return skills
@@ -181,7 +189,7 @@ class SkillDiscovery:
 
 
 class SkillMarket:
-    """Skill 市场 - 内置常用 Skills 列表"""
+    """Skill Marketplace — Built-in list of commonly used Skills"""
 
     FEATURED_SKILLS = [
         {
@@ -320,7 +328,7 @@ class SkillMarket:
 
 
 class SkillSecurityScanner:
-    """Skill 安全扫描器 - 检测可疑代码模式"""
+    """Skill Security Scanner - Detects Suspicious Code Patterns"""
 
     DANGEROUS_PATTERNS = [
         {
@@ -420,7 +428,7 @@ class SkillSecurityScanner:
                         "line": 0,
                         "code": "",
                         "level": "critical",
-                        "description": f"扫描失败: {str(e)}",
+                        "description": f"Scan failed: {str(e)}",
                     }
                 ],
                 "level": "unknown",
@@ -441,7 +449,24 @@ class SkillSecurityScanner:
 
 
 class SkillInstaller:
-    """Skill 安装器 - 支持从 GitHub 和本地安装"""
+    """Skill Installer - Supports Installation from GitHub and Local Sources"""
+
+    @staticmethod
+    def _resolve_skill_target(
+        skill_name: str, target_dir: Path
+    ) -> Tuple[Optional[Path], str]:
+        """Validate the skill name and resolve its install directory safely."""
+        valid, message = SkillDiscovery.validate_skill_name(skill_name)
+        if not valid:
+            return None, f"Invalid skill name '{skill_name}': {message}"
+        try:
+            root = Path(target_dir).resolve()
+            target = (root / skill_name).resolve()
+        except OSError as exc:
+            return None, f"Invalid target directory: {exc}"
+        if target.parent != root:
+            return None, f"Invalid skill name '{skill_name}': path escapes target directory"
+        return target, ""
 
     @staticmethod
     def detect_default_branch(owner: str, repo: str) -> str:
@@ -494,7 +519,7 @@ class SkillInstaller:
         if os.path.exists(source):
             return "local", {"path": source}
 
-        raise ValueError(f"无法识别的来源格式: {source}")
+        raise ValueError(f"Unrecognized source format: {source}")
 
     @staticmethod
     def install_from_github(
@@ -513,7 +538,7 @@ class SkillInstaller:
 
         try:
             if progress_callback:
-                progress_callback("正在下载...")
+                progress_callback("Downloading...")
 
             zip_url = (
                 f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
@@ -522,11 +547,11 @@ class SkillInstaller:
 
             if response.status_code == 404:
                 if progress_callback:
-                    progress_callback("检测分支...")
+                    progress_callback("Detecting branch...")
                 detected_branch = SkillInstaller.detect_default_branch(owner, repo)
                 if detected_branch != branch:
                     if progress_callback:
-                        progress_callback(f"使用分支: {detected_branch}")
+                        progress_callback(f"Using branch: {detected_branch}")
                     branch = detected_branch
                     zip_url = f"https://github.com/{owner}/{repo}/archive/refs/heads/{branch}.zip"
                     response = requests.get(zip_url, stream=True, timeout=30)
@@ -534,7 +559,7 @@ class SkillInstaller:
             response.raise_for_status()
 
             if progress_callback:
-                progress_callback("正在解压...")
+                progress_callback("Extracting...")
 
             with tempfile.TemporaryDirectory() as temp_dir:
                 zip_path = Path(temp_dir) / "skill.zip"
@@ -550,7 +575,7 @@ class SkillInstaller:
                 if subdir:
                     skill_dir = extracted_dir / subdir
                     if not skill_dir.exists():
-                        return False, f"子目录不存在: {subdir}"
+                        return False, f"Subdirectory does not exist: {subdir}"
                 else:
                     skill_dir = extracted_dir
 
@@ -564,17 +589,21 @@ class SkillInstaller:
                 if not skill_file:
                     return (
                         False,
-                        f"未找到 SKILL.md 或 SKILL.txt 文件{f' (在 {subdir} 中)' if subdir else ''}",
+                        f"No SKILL.md or SKILL.txt file found{f' (in {subdir})' if subdir else ''}",
                     )
 
                 skill = SkillDiscovery.parse_skill_file(skill_file)
                 if not skill:
-                    return False, "SKILL 文件格式错误"
+                    return False, "SKILL file format error"
 
                 if progress_callback:
-                    progress_callback("正在安装...")
+                    progress_callback("Installing...")
 
-                skill_target = target_dir / skill.name
+                skill_target, error = SkillInstaller._resolve_skill_target(
+                    skill.name, target_dir
+                )
+                if skill_target is None:
+                    return False, error
                 if skill_target.exists():
                     shutil.rmtree(skill_target)
 
@@ -609,14 +638,14 @@ class SkillInstaller:
                     json.dump(meta, f, indent=2, ensure_ascii=False)
 
                 if progress_callback:
-                    progress_callback("安装完成！")
+                    progress_callback("Installation completed!")
 
-                return True, f"Skill '{skill.name}' 安装成功"
+                return True, f"Skill '{skill.name}' installed successfully"
 
         except requests.exceptions.RequestException as e:
-            return False, f"网络错误: {str(e)}"
+            return False, f"Network error: {str(e)}"
         except Exception as e:
-            return False, f"安装失败: {str(e)}"
+            return False, f"Installation failed: {str(e)}"
 
     @staticmethod
     def install_from_local(
@@ -627,20 +656,24 @@ class SkillInstaller:
         try:
             source = Path(source_path)
             if not source.exists():
-                return False, f"路径不存在: {source_path}"
+                return False, f"Path does not exist: {source_path}"
 
             skill_md = source / "SKILL.md"
             if not skill_md.exists():
-                return False, "未找到 SKILL.md 文件"
+                return False, "SKILL.md file not found"
 
             skill = SkillDiscovery.parse_skill_file(skill_md)
             if not skill:
-                return False, "SKILL.md 格式错误"
+                return False, "SKILL.md format error"
 
             if progress_callback:
-                progress_callback("正在复制...")
+                progress_callback("Copying...")
 
-            skill_target = target_dir / skill.name
+            skill_target, error = SkillInstaller._resolve_skill_target(
+                skill.name, target_dir
+            )
+            if skill_target is None:
+                return False, error
             if skill_target.exists():
                 shutil.rmtree(skill_target)
 
@@ -657,16 +690,16 @@ class SkillInstaller:
                 json.dump(meta, f, indent=2, ensure_ascii=False)
 
             if progress_callback:
-                progress_callback("安装完成！")
+                progress_callback("Installation completed!")
 
-            return True, f"Skill '{skill.name}' 安装成功"
+            return True, f"Skill '{skill.name}' installed successfully"
 
         except Exception as e:
-            return False, f"安装失败: {str(e)}"
+            return False, f"Installation failed: {str(e)}"
 
 
 class SkillUpdater:
-    """Skill 更新器 - 检查和更新 Skills"""
+    """Skill Updater - Checks and Updates Skills"""
 
     @staticmethod
     def check_updates(skills: List[DiscoveredSkill]) -> List[Dict[str, Any]]:
@@ -685,7 +718,7 @@ class SkillUpdater:
                         "current_commit": None,
                         "latest_commit": None,
                         "meta": None,
-                        "status": "本地",
+                        "status": "Local",
                     }
                 )
                 continue
@@ -702,7 +735,7 @@ class SkillUpdater:
                             "current_commit": None,
                             "latest_commit": None,
                             "meta": meta,
-                            "status": "本地",
+                            "status": "Local",
                         }
                     )
                     continue
@@ -728,15 +761,15 @@ class SkillUpdater:
                         "has_update": has_update,
                         "current_commit": current_commit[:7]
                         if current_commit
-                        else "未知",
+                        else "Unknown",
                         "latest_commit": latest_commit[:7],
                         "meta": meta,
-                        "status": "有更新" if has_update else "最新",
+                        "status": "Update available" if has_update else "Latest",
                     }
                 )
 
             except Exception as e:
-                print(f"检查更新失败 {skill.name}: {e}")
+                print(f"Update check failed {skill.name}: {e}")
                 updates.append(
                     {
                         "skill": skill,
@@ -744,7 +777,7 @@ class SkillUpdater:
                         "current_commit": None,
                         "latest_commit": None,
                         "meta": meta if "meta" in locals() else None,
-                        "status": "检查失败",
+                        "status": "Check failed",
                     }
                 )
 
@@ -755,7 +788,7 @@ class SkillUpdater:
         skill: DiscoveredSkill, meta: dict, progress_callback=None
     ) -> Tuple[bool, str]:
         if meta.get("source") != "github":
-            return False, "仅支持更新从 GitHub 安装的 Skills"
+            return False, "Only Skills installed from GitHub can be updated"
 
         try:
             target_dir = skill.path.parent.parent
@@ -773,4 +806,4 @@ class SkillUpdater:
             return success, message
 
         except Exception as e:
-            return False, f"更新失败: {str(e)}"
+            return False, f"Update failed: {str(e)}"

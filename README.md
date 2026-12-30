@@ -42,7 +42,17 @@
 
 ---
 
-## 🎯 v1.8.0 Latest Version
+## 🎯 v1.8.1 Latest Version
+
+### 🛠️ Stability & Codebase Polish
+- **macOS Stability** — Robust config saves, JSONC parsing with trailing-comma tolerance, and comment-preserving in-place edits
+- **Unified Provider/Model Flows** — Consistent model management across desktop and web with clearer fetch error messages (Cloudflare 1010 vs. invalid API key)
+- **Regression Tests** — Added tests for JSONC parsing, model-fetch parsing, web provider fetch, and locale/i18n integrity
+- **CI & Docs** — Added pytest CI workflow, documented OCCM Web source setup/testing, and installed full web requirements in web builds
+- **English Codebase** — Source comments, docstrings, UI strings, scripts, and CI workflow translated to English; Chinese translations preserved in `locales/zh_CN.json`
+- **Complete Bilingual Locales** — Filled all 24 missing `en_US` keys plus 15 keys missing from both locales; desktop translations now fall back to English and validate saved language preferences
+
+### 🎨 v1.8.0 Highlights (Recap)
 
 ### 🆕 OCCM Web Edition
 - **Full Web Interface** — 17 pages, NiceGUI-based, browser access with glassmorphism CSS design system
@@ -272,13 +282,47 @@ git clone https://github.com/icysaintdx/OpenCode-Config-Manager.git
 cd OpenCode-Config-Manager
 
 # Install dependencies
-pip install PyQt5 PyQt-Fluent-Widgets
+pip install -r requirements.txt
 
 # Run
 python opencode_config_manager_fluent.py
 ```
 
-**System Requirements**: Python 3.8+
+### Method 3: Run OCCM Web from Source
+
+OCCM Web requires Python 3.11+.
+
+```bash
+# Install web dependencies
+pip install -r requirements_web.txt
+
+# Run the web UI (http://127.0.0.1:8080 by default)
+python -m occm_web
+```
+
+**System Requirements**: Python 3.8+ (desktop) / Python 3.11+ (web)
+
+### Method 4: Build & Install the macOS App from Source
+
+Requires Python 3.11+ and macOS (Apple Silicon or Intel).
+
+```bash
+# Install build dependencies
+pip install PyQt5 PyQt-Fluent-Widgets requests pyinstaller
+
+# Build the .app bundle (output: dist/OCCM_v1.8.1.app)
+pyinstaller --noconfirm --clean OCCM_v1.8.1.spec
+
+# Clear extended attributes and ad-hoc sign with entitlements
+xattr -cr dist/OCCM_v1.8.1.app
+codesign --force --deep --sign - --entitlements entitlements.plist dist/OCCM_v1.8.1.app
+codesign -vvv dist/OCCM_v1.8.1.app
+
+# Install into /Applications as OCCM.app
+cp -R dist/OCCM_v1.8.1.app /Applications/OCCM.app
+xattr -cr /Applications/OCCM.app
+codesign --verify --deep --strict /Applications/OCCM.app
+```
 
 ---
 
@@ -332,6 +376,12 @@ According to [OpenCode Official Documentation](https://opencode.ai/docs/models/)
 ## 📋 Version History
 
 ### Latest Release
+
+**[v1.8.1](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.8.1)** - 2026-12-30
+- 🍎 macOS Stability - Robust JSONC parsing/saving, trailing-comma tolerance, comment-preserving edits, crash handling fixes
+- 🔌 Unified Provider/Model Flows - Consistent native/OpenCode/web model management and clearer fetch error messages
+- ✅ Regression Tests - Added tests for JSONC parsing, model-fetch parsing, and web provider fetch
+- 🌐 English Codebase - Translated source comments, docstrings, UI strings, scripts, and CI workflow to English; preserved zh_CN translations and completed en_US locale keys
 
 **[v1.8.0](https://github.com/icysaintdx/OpenCode-Config-Manager/releases/tag/v1.8.0)** - 2026-02-17
 - 🌐 OCCM Web Edition - Full 17-page web interface with NiceGUI, glassmorphism CSS, cross-platform builds
@@ -401,6 +451,15 @@ According to [OpenCode Official Documentation](https://opencode.ai/docs/models/)
 [View Full Changelog →](CHANGELOG_EN.md) | [查看中文更新日志 →](CHANGELOG.md)
 
 ---
+
+---
+
+## 🧪 Testing
+
+```bash
+pip install pytest -r requirements_web.txt
+pytest -q
+```
 
 ---
 

@@ -6,7 +6,7 @@ from typing import Any, Dict, List
 
 @dataclass
 class PluginConfig:
-    """插件配置数据类"""
+    """Plugin configuration data class"""
 
     name: str
     version: str
@@ -19,11 +19,11 @@ class PluginConfig:
 
 
 class PluginManager:
-    """插件管理器"""
+    """Plugin manager"""
 
     @staticmethod
     def get_installed_plugins(config: Dict[str, Any]) -> List[PluginConfig]:
-        """获取已安装的插件列表"""
+        """Get list of installed plugins"""
         plugins: List[PluginConfig] = []
 
         plugin_list = config.get("plugin", [])
@@ -61,7 +61,7 @@ class PluginManager:
     def install_npm_plugin(
         config: Dict[str, Any], package_name: str, version: str = ""
     ) -> bool:
-        """安装npm插件"""
+        """Install npm plugin"""
         try:
             if version and version != "latest":
                 full_name = f"{package_name}@{version}"
@@ -88,12 +88,12 @@ class PluginManager:
             return True
 
         except Exception as e:
-            print(f"安装插件失败: {e}")
+            print(f"Plugin installation failed: {e}")
             return False
 
     @staticmethod
     def uninstall_plugin(config: Dict[str, Any], plugin: PluginConfig) -> bool:
-        """卸载插件"""
+        """Uninstall plugin"""
         try:
             if plugin.type == "npm":
                 plugin_list = config.get("plugin", [])
@@ -111,12 +111,12 @@ class PluginManager:
             return False
 
         except Exception as e:
-            print(f"卸载插件失败: {e}")
+            print(f"Plugin uninstallation failed: {e}")
             return False
 
     @staticmethod
     def check_npm_version(package_name: str) -> str:
-        """检查npm包的最新版本"""
+        """Check the latest version of an npm package"""
         try:
             import requests
 
@@ -126,6 +126,6 @@ class PluginManager:
                 data = response.json()
                 return data.get("version", "")
         except Exception as e:
-            print(f"检查版本失败: {e}")
+            print(f"Version check failed: {e}")
 
         return ""

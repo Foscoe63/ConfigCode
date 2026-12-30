@@ -1,4 +1,4 @@
-"""Model 管理页面"""
+"""Model Management Page"""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def register_page(auth: WebAuth | None):
         config = _load_config()
 
         def content():
-            # 中文：当前选中的行（单选）
+            # Currently selected row (single selection)
             selected_row: dict[str, str | None] = {"value": None}
 
             def _providers_map() -> dict:
@@ -97,7 +97,7 @@ def register_page(auth: WebAuth | None):
                 {"name": "has_variants", "label": "Variants", "field": "has_variants"},
             ]
 
-            # 中文：表格开启单选能力，点击行后可用于编辑/删除
+            # Enable single selection for the table; rows can be edited/deleted after clicking
             table = ui.table(
                 columns=columns,
                 rows=_build_rows(),
@@ -142,7 +142,7 @@ def register_page(auth: WebAuth | None):
                 options_json_text: str | None = None,
                 variants_json_text: str | None = None,
             ) -> tuple[dict | None, str | None]:
-                # 中文：构建写入配置的模型对象，同时校验 JSON 字段
+                # Build a model object for writing configuration while validating JSON fields
                 model_cfg: dict = {}
 
                 context_num = int(context_value or 0)
@@ -331,7 +331,7 @@ def register_page(auth: WebAuth | None):
                         value=int(thinking.get("budgetTokens") or 16000),
                     ).classes("w-full")
 
-                    # 中文：编辑对话框增加 options / variants JSON 编辑能力
+                    # Add JSON editing capability for options/variants in the edit dialog
                     e_options_json = (
                         ui.textarea(
                             label="options (JSON)",
@@ -392,7 +392,7 @@ def register_page(auth: WebAuth | None):
                             ui.notify(error, type="warning")
                             return
 
-                        # 中文：先删旧键，再写入新键，支持 Provider/Model ID 改名
+                        # Delete the old key first, then write the new key to support renaming Provider/Model IDs
                         old_provider_cfg = providers_map.get(old_provider)
                         if isinstance(old_provider_cfg, dict):
                             old_models = old_provider_cfg.get("models")

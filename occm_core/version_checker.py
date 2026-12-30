@@ -15,7 +15,7 @@ GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/late
 
 
 class VersionChecker:
-    """GitHub 版本检查服务 - 纯 Python 版本（回调替代信号）"""
+    """GitHub Version Check Service — Pure Python version (callback-based instead of signals)"""
 
     def __init__(self, callback: Optional[Callable[[str, str], None]] = None):
         self.latest_version: Optional[str] = None
@@ -51,7 +51,7 @@ class VersionChecker:
                 pass
 
     def check_update_async(self):
-        """异步检查更新 - 带速率限制保护"""
+        """Asynchronous update check — with rate-limit protection"""
         if self.checking:
             return
 
@@ -67,7 +67,7 @@ class VersionChecker:
         thread.start()
 
     def _check_update(self):
-        """检查 GitHub 最新版本 - 带错误处理和速率限制"""
+        """Check GitHub latest version — with error handling and rate limiting"""
         try:
             req = urllib.request.Request(
                 GITHUB_RELEASES_API,
@@ -88,7 +88,7 @@ class VersionChecker:
         except urllib.error.HTTPError as e:
             error_msg = ""
             if e.code == 403:
-                error_msg = "GitHub API速率限制（403），将在6小时后重试"
+                error_msg = "GitHub API rate limit (403), retry in 6 hours"
                 print(f"Version check failed: {error_msg}")
                 self.check_interval = 21600
             else:
@@ -96,7 +96,7 @@ class VersionChecker:
                 print(f"Version check failed: {error_msg}")
             self._notify_error(error_msg)
         except urllib.error.URLError as e:
-            error_msg = f"网络错误 - {e.reason}"
+            error_msg = f"Network error - {e.reason}"
             print(f"Version check failed: {error_msg}")
             self._notify_error(error_msg)
         except Exception as e:
@@ -108,7 +108,7 @@ class VersionChecker:
 
     @staticmethod
     def compare_versions(current: str, latest: str) -> bool:
-        """比较版本号，返回 True 如果有新版本"""
+        """Compare version numbers, return True if a newer version exists"""
         try:
             current_parts = [int(x) for x in current.split(".")]
             latest_parts = [int(x) for x in latest.split(".")]

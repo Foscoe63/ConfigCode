@@ -29,12 +29,12 @@ def build_models_fetch_error_message(
 
     if status_code in (401, 403):
         if not api_key_present:
-            return f"{base}\n\n该API需要认证。请先配置Provider的API Key。"
+            return f"{base}\n\nThis API requires authentication. Please configure the Provider's API Key first."
 
         if "error code: 1010" in body_lower or "cloudflare" in body_lower:
             return (
-                f"{base}\n\n请求被访问策略拦截（Cloudflare 1010），"
-                "不一定是 API Key 问题。请检查网络/IP/地区限制。"
+                f"{base}\n\nThe request is blocked by the access policy (Cloudflare 1010). "
+                "It may not be an API Key issue. Please check network, IP, or region restrictions."
             )
 
         if any(
@@ -47,20 +47,20 @@ def build_models_fetch_error_message(
                 "incorrect api key",
             )
         ):
-            return f"{base}\n\nAPI Key 可能无效或已过期。"
+            return f"{base}\n\nThe API Key may be invalid or expired."
 
         snippet = _safe_snippet(body_text)
         if snippet:
             return (
-                f"{base}\n\n认证被拒绝，但返回内容未明确指向 API Key 失效：\n"
+                f"{base}\n\nAuthentication denied, but the response content does not clearly indicate API Key expiration:\n"
                 f"{snippet}"
             )
 
-        return f"{base}\n\n认证被拒绝，可能是 API Key、网络策略或服务端权限策略导致。"
+        return f"{base}\n\nAuthentication denied, possibly due to API Key, network policy, or server-side permission policy."
 
     snippet = _safe_snippet(body_text)
     if snippet:
-        return f"{base}\n\n响应摘要: {snippet}"
+        return f"{base}\n\nResponse summary: {snippet}"
     return base
 
 

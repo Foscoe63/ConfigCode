@@ -154,7 +154,7 @@ for _g in NAV_GROUPS:
     for _item in _g["items"]:  # type: ignore[union-attr]
         NAV_ITEMS.append(_item)  # type: ignore[arg-type]
 
-# 注册静态文件目录（仅一次）
+# Register static file directory (only once)
 _static_registered = False
 
 
@@ -176,7 +176,7 @@ def render_layout(
     theme = get_theme_manager()
     theme.apply()
 
-    # 注入全局样式
+    # Inject global styles
     ui.add_head_html('<link rel="stylesheet" href="/static/style.css">')
 
     current_path = request.url.path
@@ -210,10 +210,10 @@ def render_layout(
 
             def _switch_language() -> None:
                 i18n.toggle_language()
-                lang_button.set_text("中文" if i18n.get_language() == "zh_CN" else "EN")
+                lang_button.set_text("Chinese" if i18n.get_language() == "zh_CN" else "EN")
                 ui.navigate.to(request.url.path)
 
-            lang_button.set_text("中文" if i18n.get_language() == "zh_CN" else "EN")
+            lang_button.set_text("Chinese" if i18n.get_language() == "zh_CN" else "EN")
 
             if auth_enabled:
 

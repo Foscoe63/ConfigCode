@@ -8,9 +8,14 @@ from typing import Literal, cast
 
 from nicegui import ui
 
+from occm_core.config_paths import ConfigPaths
+
 
 ThemeMode = Literal["dark", "light", "auto"]
-CONFIG_PATH = Path.home() / ".config" / "opencode" / "occm-ui.json"
+
+
+def _config_path() -> Path:
+    return ConfigPaths.get_config_base_dir() / "occm-ui.json"
 
 
 class ThemeManager:
@@ -19,16 +24,18 @@ class ThemeManager:
         self._mode = self._load_mode()
 
     def _load_config(self) -> dict[str, str]:
-        if not CONFIG_PATH.exists():
+        config_path = _config_path()
+        if not config_path.exists():
             return {}
         try:
-            return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            return json.loads(config_path.read_text(encoding="utf-8"))
         except Exception:
             return {}
 
     def _save_config(self, config: dict[str, str]) -> None:
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(
+        config_path = _config_path()
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(
             json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
@@ -63,8 +70,8 @@ class ThemeManager:
             dark.disable()
             return
 
-        # 跟随系统：优先使用 NiceGUI dark_mode 的 auto 能力；
-        # 若当前版本无 auto 方法，则退化为前端检测后刷新。
+        # Follow system: prefer NiceGUI dark_mode auto capability;
+        # If current version lacks auto method, fallback to frontend detection and refresh.
         if hasattr(dark, "auto"):
             dark.auto()  # type: ignore[attr-defined]
             return
